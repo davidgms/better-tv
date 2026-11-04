@@ -1,4 +1,26 @@
-# Free My TV: notes for Claude
+# Better TV: notes for Claude
+
+Better TV is a fork of [Free My TV](https://github.com/simbasjungles/free-my-tv) (MIT), with more features. Its main
+objectives, in this order:
+
+1. **Better performance.** Nothing may make the TV slower: no heavy work at start, no big files, no always-on polling
+   that costs CPU, memory or network. Measure on the TV before and after (the web inspector over SSH, see below).
+   A feature that makes the TV underperform is not wanted, however nice it looks.
+2. **Better to use, per user.** Fewer presses, Free My TV as the real home screen (webos/home-helper), the user's own
+   apps and order.
+3. **A better looking home.** Dark only (there is no light mode), clean, fast to draw.
+4. **Useful things to add,** when they pass point 1.
+
+The user's own TV: LG 50QNED80SRA, webOS 25 (10.3.2-33), not rooted, Developer Mode.
+- `webos/home-helper/`: a native Developer Mode app that makes Free My TV the home screen (Home key, LG Home coming
+  to the front, start after a restart). Install: `python3 webos/install.py <IP> --helper`.
+- Photos for the banner go in `photos.local/` (git-ignored), packed by `webos/build.py`. Keep them small (~1920 px).
+- Debugging the page on the TV: `ssh -f -N -L 9998:127.0.0.1:9998` with the Developer Mode key, then the Chrome
+  DevTools protocol on 127.0.0.1:9998 (screenshots, timings, evaluating code).
+
+The notes below are Free My TV's, and still apply.
+
+## Free My TV: notes for Claude
 
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
 Free My TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.

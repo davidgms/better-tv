@@ -86,7 +86,7 @@
   ];
   // Apps shown at once, as on Android: 8 (today's smallest tiles, 178 wide); the shelf scrolls for the rest. The
   // built-in list keeps 8 too.
-  var SHELF_VISIBLE = 8, FEW_APPS = 8;
+  var SHELF_VISIBLE = 10, FEW_APPS = 10;
 
   function shelfKey(app) {
     for (var i = 0; i < SHELF.length; i++) if (SHELF[i][1].test(app.id) || SHELF[i][2].test(app.title)) return SHELF[i];
@@ -110,7 +110,26 @@
   // The TV's icons are small squares with their own background (white behind Netflix, black behind Max). Like the
   // Android app does with the TV art, the logo is lifted off it once: the background goes transparent and the rest is
   // cropped to the logo, which then fills the tile on the brand's color.
+  var STARTED = Date.now();
   var lifted = {};   // icon url -> {src, bg: [r, g, b], ink: luminance histogram} or false (keep the icon as it is)
+  // The same, by app id, kept between starts: the TV's icon urls change at each restart, the logos don't.
+  var LOGOS_KEY = 'fmtv.logos', logos = {};
+  try { logos = JSON.parse(localStorage.getItem(LOGOS_KEY) || '{}') || {}; } catch (e) {}
+  var saveLogosTimer = 0;
+  function keepLogo(id, logo) {
+    if (!id || !logo || (logos[id] && logos[id].src === logo.src)) return;
+    logos[id] = logo;
+    clearTimeout(saveLogosTimer);
+    saveLogosTimer = setTimeout(function () {
+      try { localStorage.setItem(LOGOS_KEY, JSON.stringify(logos)); } catch (e) {}
+    }, 1000);
+  }
+
+  /** A loading placeholder: a dark shape with a light sweeping across it. */
+  function skeleton(box, on) {
+    setClass(box, 'skel', on);
+    if (on && !box.querySelector('.shine')) el('div', 'shine', box);
+  }
   var LIFT_SIZE = 240;
 
   // sRGB (0-255) to linear light, computed once: lift() needs it for every pixel, and old TVs are slow at Math.pow.
@@ -261,22 +280,33 @@
 
   /** An app's face: its logo on its brand color (or its name, when the icon can't be read). */
   function face(app, box, wordSize) {
+    if (app.skel) { skeleton(box, true); return; }
     var k = shelfKey(app);
     var top = k ? k[3][0] : app.color ? darken(app.color, 0.92) : '#2A2A2E';
     var bottom = k ? k[3][1] : app.color ? darken(app.color, 0.62) : '#161618';
     paint(box, top, bottom);
     var word = el('div', 'word', box, app.title);
     if (wordSize) word.style.fontSize = wordSize + 'px';
+    if (logos[app.id]) {   // kept from an earlier start: at once, and the same logo the TV's icon would give
+      word.style.visibility = 'hidden';
+      showLogo(el('img', '', box), box, top, bottom, logos[app.id], !k);
+      return;
+    }
+    if (!app.icon && app.cached) { word.style.visibility = 'hidden'; skeleton(box, true); return; }
     if (app.icon) {
       var img = el('img', '', box), url = app.icon;
       word.style.visibility = 'hidden';
+      img.style.visibility = 'hidden';   // the TV's raw icon shows only if no logo can be lifted off it
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); word.style.visibility = ''; };
-      if (lifted[url]) { showLogo(img, box, top, bottom, lifted[url], !k); return; }
-      if (lifted[url] !== false) {
+      if (lifted[url] !== undefined) {   // this icon was read already
+        img.style.visibility = '';
+        if (lifted[url]) { keepLogo(app.id, lifted[url]); showLogo(img, box, top, bottom, lifted[url], !k); return; }
+      } else {
         img.onload = function () {
           img.onload = null;
           if (lifted[url] === undefined) lifted[url] = lift(img);
-          if (lifted[url]) showLogo(img, box, top, bottom, lifted[url], !k);
+          if (lifted[url]) { keepLogo(app.id, lifted[url]); showLogo(img, box, top, bottom, lifted[url], !k); }
+          img.style.visibility = '';
         };
       }
       img.src = url;
@@ -320,7 +350,7 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about'};
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -339,6 +369,7 @@
     layoutCards();
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
+    setClass($('recent'), 'focus', st.zone === Z.RECENT);
     list = $('tiles').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SHELF && st.shelf === i);
     revealShelf();
@@ -412,6 +443,7 @@
     q.innerHTML = '';
     for (var i = 0; i < coins.length; i++) {
       var item = el('span', 'q', q);
+      if (Data.prices[coins[i]] == null) { skeleton(item, true); continue; }   // not loaded yet
       coin(coins[i], item);
       el('span', '', item, Data.compact(Data.prices[coins[i]]));
     }
@@ -420,7 +452,8 @@
   // MARK: - Picks and background
 
   function renderCards() {
-    var list = Data.picks(TAB_KIND[st.tab]);
+    // This home screen shows your photos and your last app where the picks were: no picks.
+    var list = [];
     var holder = $('cards');
     setClass(body, 'no-picks', !list.length);
     setClass(body, 'no-key', !Data.hasKey());   // as on Android: no title or tabs that could never show anything
@@ -516,12 +549,66 @@
     setTimeout(tickClock, 60000 - Date.now() % 60000 + 50);
   }
 
+  // MARK: - Banner: your photos (photos.local/ on the computer, packed by webos/build.py), one after another
+
+  var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0;
+
+  function renderBanner() {
+    var b = $('banner'), photos = CONFIG.photos || [];
+    b.innerHTML = '';
+    clearInterval(bannerTimer);
+    if (!photos.length) {
+      el('div', 'empty', b, tr('My Photos'));
+      return;
+    }
+    var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
+    skeleton(b, true);
+    function show() {
+      var layer = layers[1 - front], url = 'photos/' + photos[bannerIndex++ % photos.length], img = new Image();
+      img.onload = function () {
+        layer.style.backgroundImage = 'url("' + url + '")';
+        setClass(layer, 'on', true);
+        setClass(layers[front], 'on', false);
+        front = 1 - front;
+        skeleton(b, false);
+      };
+      img.src = url;
+    }
+    show();
+    if (photos.length > 1) bannerTimer = setInterval(show, BANNER_EVERY);
+  }
+
+  // MARK: - Recent: the last app opened from here, big, on its brand color
+
+  var RECENT_KEY = 'fmtv.recent', recent = null;
+  try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) {}
+
+  function setRecent(app) {
+    recent = {id: app.id, title: app.title, color: app.color};
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
+    renderRecent();
+  }
+
+  function renderRecent() {
+    var r = $('recent');
+    r.innerHTML = '';
+    setClass(body, 'has-recent', !!recent);
+    if (!recent) return;
+    var app = null;
+    for (var i = 0; i < apps.length; i++) if (apps[i].id === recent.id) app = apps[i];
+    var art = el('div', 'art', r);
+    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 64);
+    el('div', 'label', r, tr('Continue watching'));
+    el('div', 'name', r, (app || recent).title);
+    hover(r, Z.RECENT, 0);
+  }
+
   // MARK: - Shelf
 
   var shelfFirst = 0, tileStep = 0, tileLeft = 0;
 
   function renderShelf() {
-    var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 48, pad = 40;
+    var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 28, pad = 36;
     // 16:9 tiles, as on Android: never taller than 126, and the glass keeps its bottom edge.
     var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n)), th = tw * 9 / 16;
     var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width) / 2;
@@ -645,6 +732,7 @@
   function renderWeather(card) {
     el('div', 'head', card, Data.city || tr('Weather'));
     var w = Data.weather;
+    if (!w && Date.now() - STARTED < 20000) { skeleton(card, true); return; }   // still loading
     if (!w) {
       el('div', 'cond', card, tr('No weather data right now.')).style.top = '96px';
       return;
@@ -753,8 +841,6 @@
         step: function (d) { if (d >= 0) openLanguages(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); }},
-      {label: tr('Theme'), value: theme === 'light' ? tr('Light') : theme === 'dark' ? tr('Dark') : auto,
-        step: function (d) { cycle('theme', ['auto', 'light', 'dark'], theme, d); checkNight(); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
@@ -1264,6 +1350,7 @@
 
   function launcher(id, name, params) {
     return function () {
+      for (var i = 0; i < apps.length; i++) if (apps[i].id === id) { setRecent(apps[i]); break; }
       TV.launch(id, params || null, function (ok) {
         if (!ok) toast(trf("Couldn't open {app}.", {app: name || id}));
       });
@@ -1293,8 +1380,11 @@
         var target = pickTarget(cards[st.card]);
         if (target) launcher(target.app.id, target.app.title, target.params)();
         return;
+      case Z.RECENT:
+        if (recent) launcher(recent.id, recent.title)();
+        return;
       case Z.SHELF:
-        if (shelf[st.shelf]) launcher(shelf[st.shelf].id, shelf[st.shelf].title)();
+        if (shelf[st.shelf] && !shelf[st.shelf].skel) launcher(shelf[st.shelf].id, shelf[st.shelf].title)();
         return;
       case Z.DRAWER:
         if (drawerItems[st.drawer]) drawerItems[st.drawer].run();
@@ -1344,8 +1434,13 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
+          else if (recent) st.zone = Z.RECENT;
           else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : 3; }
         }
+        break;
+      case Z.RECENT:
+        if (dy < 0) { st.zone = Z.TOP; st.top = 3; }
+        else if (dy > 0 && shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
         if (dx) st.card = Math.max(0, Math.min(cards.length - 1, st.card + dx));
@@ -1358,7 +1453,7 @@
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
-          else st.zone = Z.SHELF;
+          else st.zone = recent ? Z.RECENT : Z.SHELF;
         }
         break;
       case Z.DRAWER:
@@ -1451,7 +1546,7 @@
   var lastNight = null;
 
   function checkNight() {
-    var night = Data.isNight(Date.now());
+    var night = true;   // dark only: this home screen has no light look
     setClass(body, 'night', night);
     if (night === lastNight) return;
     lastNight = night;
@@ -1623,6 +1718,7 @@
   // MARK: - Start
 
   function renderAll() {
+    renderRecent();
     renderTop();
     renderQuotes();
     cards = [];
@@ -1643,16 +1739,35 @@
     return false;
   }
 
+  // The last app and input lists, so a cold start draws the shelf at once instead of after the TV lists its apps
+  // (about 2 s on webOS 25). The fresh lists replace them right after.
+  var LISTS = 'fmtv.lists';
+
+  function useApps(list) {
+    apps = list.filter(function (a) { return !hidden(a); });
+    Data.setApps(apps);
+    pickShelf();
+  }
+
   function loadApps(done) {
     TV.apps(function (list) {
-      apps = list.filter(function (a) { return !hidden(a); });
-      Data.setApps(apps);
-      pickShelf();
+      useApps(list);
       TV.inputs(function (list2) {
         inputs = list2;
+        try { localStorage.setItem(LISTS, JSON.stringify({apps: list, inputs: list2})); } catch (e) {}
         if (done) done();
       });
     });
+  }
+
+  function lastLists() {
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem(LISTS) || 'null'); } catch (e) {}
+    if (!last || !last.apps || !last.apps.length) return false;
+    // The TV's icon urls only last until it restarts: draw the kept logos (or a placeholder) until the fresh list.
+    useApps(last.apps.map(function (a) { return {id: a.id, title: a.title, icon: '', color: a.color, cached: true}; }));
+    inputs = last.inputs || [];
+    return true;
   }
 
   /** Back to the home screen (the app was opened again): the shelf, everything closed, the first tab at its first pick. */
@@ -1707,6 +1822,12 @@
   renderTop();
   applyDim();
   tickClock();
+  if (!lastLists()) {   // the first start: placeholders where the apps go
+    shelf = [];
+    for (var sk = 0; sk < FEW_APPS; sk++) shelf.push({id: '', title: '', skel: true});
+  }
+  renderAll();
+  renderBanner();
   loadApps(function () {
     renderAll();
     restInDrawer();

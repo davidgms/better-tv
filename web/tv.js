@@ -52,6 +52,10 @@ var TV = (function () {
     bridge.call(uri, JSON.stringify(params || {}));
   }
 
+  // The Home helper (webos/home-helper), when installed: it starts once and stays, so Home keeps opening Free My TV.
+  // Opening Free My TV after a restart brings it back. Not installed, the call just fails.
+  luna('luna://com.webos.applicationManager/launch', {id: 'io.freemytv.homehelper'});
+
   // LG's own screensaver asks every subscribed app first. While Free My TV is on screen and its own screensaver will
   // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
   var saverBridge = null;

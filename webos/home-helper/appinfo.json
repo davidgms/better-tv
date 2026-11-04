@@ -1,0 +1,13 @@
+{
+  "id": "io.freemytv.homehelper",
+  "version": "0.4.0",
+  "vendor": "Free My TV",
+  "type": "native",
+  "main": "start",
+  "title": "Home Helper",
+  "icon": "icon.png",
+  "noWindow": true,
+  "noSplashOnLaunch": true,
+  "spinnerOnLaunch": false,
+  "requiredPermissions": ["applications.launcher"]
+}

@@ -3,6 +3,7 @@
 
     python3 webos/install.py 192.168.1.50              # install or update, then open it
     python3 webos/install.py 192.168.1.50 --uninstall  # remove it
+    python3 webos/install.py 192.168.1.50 --helper     # the Home helper instead (webos/home-helper); --uninstall too
 
 Before the first install, on the TV: install "Developer Mode" from the LG Content Store, sign in with a free LG
 developer account (webostv.developer.lge.com), turn on Dev Mode Status (the TV restarts), then turn on Key Server.
@@ -28,8 +29,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'webos'))
 import build  # noqa: E402  (reads and changes the package's appinfo.json)
 
-IPK = os.path.join(ROOT, 'FreeMyTV-webos.ipk')
-with open(os.path.join(ROOT, 'webos', 'appinfo.json'), encoding='utf-8') as f:
+# --helper installs the Home helper (webos/home-helper) instead of Free My TV.
+HELPER = '--helper' in sys.argv
+IPK = os.path.join(ROOT, 'HomeHelper-webos.ipk' if HELPER else 'FreeMyTV-webos.ipk')
+with open(os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'appinfo.json'), encoding='utf-8') as f:
     APP_ID = json.load(f)['id']
 TEMP = '/media/developer/temp/freemytv.ipk'
 SSH_OPTS = ['-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=' + os.devnull, '-o', 'LogLevel=ERROR',
@@ -114,11 +117,11 @@ def main():
         return
 
     if not os.path.exists(IPK):
-        subprocess.run([sys.executable, os.path.join(ROOT, 'webos', 'build.py')], check=True)
+        subprocess.run([sys.executable, os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'build.py')], check=True)
     with open(IPK, 'rb') as f:
         package = f.read()
     # Full HD and HD LGs draw apps at 1280 x 720, and some show one that asks for 1920 x 1080 only in the top left (#402).
-    if '--1080p' not in sys.argv and build.resolution(package) != '1280x720':
+    if not HELPER and '--1080p' not in sys.argv and build.resolution(package) != '1280x720':
         info = luna(ip, key, 'luna://com.webos.service.tv.systemproperty/getSystemInfo', {'keys': ['UHD']}, wait=5)
         if re.search(r'"UHD"\s*:\s*"?false', info):
             package = build.with_resolution(package, '1280x720')
@@ -135,6 +138,19 @@ def main():
         sys.exit('The TV didn\'t finish installing. It said:\n' + out.strip())
     ssh(ip, key, 'rm -f ' + TEMP)
     luna(ip, key, 'luna://com.webos.applicationManager/launch', {'id': APP_ID})
+    if HELPER:
+        # A kept (persist) activity starts the helper again after the TV restarts, about a minute after it's on.
+        # It fires once per start (applicationManager never completes it), which is all it needs.
+        boot = {'activity': {'name': APP_ID + '.boot', 'description': 'Starts the Home helper when the TV starts',
+                             'type': {'foreground': True, 'persist': True},
+                             'schedule': {'interval': '10s', 'precise': True},
+                             'callback': {'method': 'luna://com.webos.applicationManager/launch', 'params': {'id': APP_ID}}},
+                'start': True, 'replace': True}
+        out = luna(ip, key, 'luna://com.palm.activitymanager/create', boot, wait=5)
+        if '"returnValue":true' not in out:
+            print('The TV didn\'t set the helper to start by itself (open Free My TV after a restart). It said: ' + out.strip())
+        print('Installed and started: Home now opens Free My TV (press Home twice quickly to stay on LG Home).')
+        return
     print('Installed and open on the TV.')
     print('Tip: while Free My TV is open, hold a number key on the remote to open it with that key from anywhere.')
     print('Developer Mode lasts about 40 days: open the Developer Mode app now and then and press EXTEND.')

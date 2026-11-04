@@ -8,13 +8,9 @@
 </head>
 <body>
 <script>
-  // The look the home screen last had, before anything is drawn, so a night start doesn't flash the day one first.
-  try {
-    if (localStorage.getItem('fmtv.night') === 'true') {
-      document.documentElement.style.background = '#0B0B0D';
-      document.body.className = 'night';
-    }
-  } catch (e) {}
+  // Dark only: the night look from the first frame.
+  document.documentElement.style.background = '#0B0B0D';
+  document.body.className = 'night';
 </script>
 <div id="stage">
   <div id="sky" class="layer">
@@ -33,6 +29,8 @@
       <div id="buttons"></div>
       <div id="cards"></div>
       <div id="clock"><span class="time"></span><span class="date"></span></div>
+      <div id="banner"></div>
+      <div id="recent"></div>
     </div>
     <div id="platter"></div>
     <div id="tiles"></div>

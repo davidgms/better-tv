@@ -17,3 +17,6 @@ __pycache__/
 # macOS
 .DS_Store
 tools/.i18n-cache.json
+temp/
+photos.local/
+webos/home-helper/*.log

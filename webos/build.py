@@ -27,6 +27,24 @@ IPK = os.path.join(ROOT, 'FreeMyTV-webos.ipk')
 # A TV's app list and icons from webos/apps.py, for TVs that won't list their apps to the app (webOS 3).
 APP_LIST = os.path.join(ROOT, 'webos-apps.local.json')
 APP_ICONS = os.path.join(ROOT, 'webos-icons.local')
+# Your photos for the home screen's banner: put them in photos.local/ (git-ignored) and build again.
+PHOTOS = os.path.join(ROOT, 'photos.local')
+PHOTO_TYPES = ('.jpg', '.jpeg', '.png', '.webp')
+BIG_PHOTO = 1500 * 1024   # the TV decodes every photo it shows: past this, a photo is slow to show (resize to ~1920 px)
+
+
+def photos():
+    """{file name: bytes} of photos.local/, in name order ({} when the folder isn't there)."""
+    if not os.path.isdir(PHOTOS):
+        return {}
+    out = {}
+    for name in sorted(os.listdir(PHOTOS)):
+        if name.lower().endswith(PHOTO_TYPES):
+            with open(os.path.join(PHOTOS, name), 'rb') as f:
+                out[name] = f.read()
+            if len(out[name]) > BIG_PHOTO:
+                print('Big photo (%d KB, slow on the TV; resize it to about 1920 px wide): %s' % (len(out[name]) // 1024, name))
+    return out
 
 
 def tv_apps():
@@ -48,11 +66,12 @@ def tv_apps():
 
 
 def tar_gz(entries):
-    """A .tar.gz from [(name, bytes or None for a directory)], owned by root, as ares-package makes them."""
+    """A .tar.gz from [(name, bytes or None for a directory[, mode])], owned by root, as ares-package makes them."""
     buf = io.BytesIO()
     now = int(time.time())
     with tarfile.open(fileobj=buf, mode='w:gz', format=tarfile.PAX_FORMAT) as tar:
-        for name, data in entries:
+        for entry in entries:
+            name, data = entry[:2]
             info = tarfile.TarInfo(name)
             info.mtime = now
             info.uid = info.gid = 0
@@ -62,7 +81,7 @@ def tar_gz(entries):
                 tar.addfile(info)
             else:
                 info.size = len(data)
-                info.mode = 0o644
+                info.mode = entry[2] if len(entry) > 2 else 0o644
                 tar.addfile(info, io.BytesIO(data))
     return buf.getvalue()
 
@@ -128,8 +147,11 @@ def build(preview, config, generic=False, hd=False):
     apps, icons = ([], {}) if generic else tv_apps()   # one TV's list never goes in a release
     if apps:
         config = dict(config, installedApps=apps)
+    mine = {} if generic else photos()   # one person's photos never go in a release
+    config = dict(config, photos=sorted(mine))
     app = webapp.files(config, 'webos/build.py')
     app.update(icons)
+    app.update({'photos/' + name: data for name, data in mine.items()})
     for name in ('appinfo.json', 'icon.png', 'largeIcon.png'):
         with open(os.path.join(ROOT, 'webos', name), 'rb') as f:
             app[name] = f.read()
@@ -178,6 +200,8 @@ def build(preview, config, generic=False, hd=False):
     print('Built %s (%s %s, %d KB%s)' % (os.path.basename(IPK), app_id, version, len(data) // 1024, ', 1280 x 720' if hd else ''))
     if apps:
         print('With the TV\'s app list from webos/apps.py (%d apps).' % len(apps))
+    print('With %d photos from photos.local/ for the banner.' % len(mine) if mine else
+          'No photos for the banner yet: put them in photos.local/ and build again.')
     if not config['tmdbKey']:
         print('No TMDB key built in: the picks come once one is typed on the TV (Home Settings > TMDB key).')
 

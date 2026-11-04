@@ -624,3 +624,64 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .flat .cell.focus .face { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4) !important; }
 .flat #home, .flat #drawer, .flat #cards, .flat .card, .flat #tiles, .flat .tile { will-change: transform; }
 .flat #top { will-change: opacity; }
+
+/* MARK: - This home screen: dark only, the clock up top, your photos and your last app in the middle. */
+
+/* The clock, small, top left (always: the picks it stood in for are off). */
+#clock { display: block; top: 64px; font-size: 64px; font-weight: 300; }
+#clock .date { display: inline-block; font-size: 28px; margin: 0 0 0 24px; vertical-align: 12px; }
+
+#banner, #recent {
+  position: absolute;
+  top: 236px;
+  height: 548px;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #1C1C1E;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+#banner { left: 76px; width: 1768px; }
+.has-recent #banner { width: 1172px; }
+
+#banner .photo {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  background-size: cover; background-position: center;
+  opacity: 0; -webkit-transition: opacity 1.2s; transition: opacity 1.2s;
+}
+#banner .photo.on { opacity: 1; }
+#banner .empty {
+  position: absolute; left: 0; right: 0; top: 50%; margin-top: -24px; text-align: center;
+  font-size: 40px; font-weight: 500; color: rgba(245, 245, 247, 0.4);
+}
+
+#recent {
+  left: 1284px; width: 560px; display: none;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
+}
+.has-recent #recent { display: block; }
+#recent .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: #FFF; }
+#recent .art img.logo { position: absolute; left: 50%; top: 44%; width: 62%; height: 36%; object-fit: contain;
+  -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+#recent .art .word { position: absolute; left: 8%; right: 8%; top: 44%; -webkit-transform: translateY(-50%); transform: translateY(-50%);
+  text-align: center; font-weight: 700; }
+#recent .label, #recent .name {
+  position: absolute; left: 40px; right: 40px; color: #FFF; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#recent .label { bottom: 92px; font-size: 26px; font-weight: 500; opacity: 0.8; }
+#recent .name { bottom: 40px; font-size: 44px; font-weight: 700; }
+#recent.focus { -webkit-transform: scale(1.04); transform: scale(1.04); box-shadow: 0 0 0 6px #FFF, 0 24px 60px rgba(0, 0, 0, 0.6); }
+
+/* Loading placeholders: a dark shape with a soft light sweeping across. */
+.skel { overflow: hidden; background: #1C1C1E !important; color: transparent !important; }
+.skel > :not(.shine) { visibility: hidden; }
+.skel .shine {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; visibility: visible;
+  background: -webkit-linear-gradient(left, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0) 100%);
+  -webkit-animation: shine 1.4s ease-in-out infinite; animation: shine 1.4s ease-in-out infinite;
+}
+@-webkit-keyframes shine { from { -webkit-transform: translateX(-100%); } to { -webkit-transform: translateX(100%); } }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+#quotes .q.skel { position: relative; display: inline-block; width: 92px; height: 24px; border-radius: 12px; vertical-align: middle; }

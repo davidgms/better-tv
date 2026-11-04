@@ -1,0 +1,229 @@
+'use strict';
+// Free My TV Home helper (no root). Runs on the TV as the Developer Mode user, and makes Free My TV the home screen:
+// - The Home key opens Free My TV. The helper only listens: it never grabs the remote, so every key still reaches
+//   the TV. It opens Free My TV at once, and again a moment later in case LG Home (started by the same press) lands
+//   on top.
+// - Whenever LG Home comes to the front some other way (the TV turns on, Back out of an app), it opens Free My TV.
+//   It sees the app in front through the TV's remote control API (127.0.0.1:3000, the one LG's phone app uses): the
+//   TV asks once to allow "Free My TV Home helper", and the key it gives back is kept in KEY.
+// - Home twice quickly stays on LG Home, until a single Home or another app.
+//
+//   node home-helper.js          run it
+//   node home-helper.js --test   self-check of the logic, no TV needed
+process.env.UV_THREADPOOL_SIZE = '16';   // one blocking read per remote device; the default pool is 4
+var fs = require('fs'), cp = require('child_process'), net = require('net');
+
+var APP = 'io.freemytv';
+var LG_HOME = 'com.webos.app.home';
+var HOME = 773;   // Linux key code of the Home key on LG remotes
+// ponytail: fixed second open; the foreground watch below covers it once paired, this is for before (or without) it
+var DELAY = +(process.env.FMTV_HOME_DELAY || 700);
+var SAME_PRESS = 150;   // one press can arrive from two devices at once
+var SIZE = /64/.test(process.arch) ? 24 : 16;   // struct input_event: 32-bit userspace on webOS is 16 bytes
+var LOG = process.env.FMTV_HOME_LOG || __dirname + '/home-helper.log';
+var KEY = process.env.FMTV_HOME_KEY || LOG.replace(/\.log$/, '') + '.key';   // next to the log: the app's folder is read-only
+
+function log(text) {
+  try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + text + '\n'); } catch (e) {}
+}
+
+/** The decisions: home() for each Home key press, foreground(appId) for each app that comes to the front. */
+function helper(launch, now) {
+  var pending = null, last = -Infinity, stayOnLG = false, noneSince = null;
+  var ASLEEP = 3000;   // no app in front this long: the TV was off (between apps it's a moment)
+  return {
+    home: function () {
+      var t = now();
+      if (t - last < SAME_PRESS) return;
+      last = t;
+      if (pending) {   // second press while waiting: the person wants LG Home
+        clearTimeout(pending);
+        pending = null;
+        stayOnLG = true;
+        log('double Home: staying on LG Home');
+        return;
+      }
+      stayOnLG = false;
+      launch();
+      pending = setTimeout(function () { pending = null; launch(); }, DELAY);
+    },
+    foreground: function (id) {
+      if (!id) { if (noneSince === null) noneSince = now(); return; }
+      if (noneSince !== null && now() - noneSince >= ASLEEP) stayOnLG = false;   // a double Home lasts until the TV sleeps
+      noneSince = null;
+      if (id === LG_HOME) {
+        if (!stayOnLG && !pending) launch();   // pending: the key press already opens it
+      } else if (id !== APP) {
+        stayOnLG = false;
+      }
+    }
+  };
+}
+
+var apiLaunch = null;   // set while the remote control API is connected: opening through it skips starting a process
+
+function launch() {
+  if (apiLaunch) { apiLaunch(); return; }
+  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.applicationManager/launch', JSON.stringify({ id: APP })],
+    { timeout: 5000 }, function (error, out) { log('launch ' + APP + ': ' + (error ? String(error) : out.trim())); });
+}
+
+function remotes() {
+  // "N: Name=..." then "H: Handlers=... eventN" for each device
+  var list = [], name = '';
+  fs.readFileSync('/proc/bus/input/devices', 'utf8').split('\n').forEach(function (line) {
+    var n = /^N: Name="(.*)"/.exec(line), h = /^H: Handlers=.*\b(event\d+)/.exec(line);
+    if (n) name = n[1];
+    if (h && /^LGE /.test(name)) list.push({ name: name, path: '/dev/input/' + h[1] });
+  });
+  return list;
+}
+
+function listen(device, home) {
+  var stream = fs.createReadStream(device.path);
+  stream.on('data', function (chunk) {
+    for (var at = 0; at + SIZE <= chunk.length; at += SIZE) {
+      var type = chunk.readUInt16LE(at + SIZE - 8), code = chunk.readUInt16LE(at + SIZE - 6);
+      var value = chunk.readInt32LE(at + SIZE - 4);
+      if (type === 1 && code === HOME && value === 1) { log('Home from ' + device.name); home(); }
+    }
+  });
+  stream.on('error', function (e) { log('cannot read ' + device.path + ' (' + device.name + '): ' + e.code); });
+}
+
+/** Masked client text frame (as webos/service/service.js sends them). */
+function frame(text) {
+  var data = Buffer.from(text), n = data.length;
+  var mask = Buffer.from([Math.random() * 256, Math.random() * 256, Math.random() * 256, Math.random() * 256]);
+  for (var i = 0; i < n; i++) data[i] ^= mask[i % 4];
+  return Buffer.concat([Buffer.from(n < 126 ? [0x81, 0x80 | n] : [0x81, 0xfe, n >> 8, n & 0xff]), mask, data]);
+}
+
+var askAgain = null;   // set while the TV said no to pairing: the next Home press asks again
+
+/** Calls onApp(appId) for each app that comes to the front, reconnecting if the TV closes the connection. */
+function watchForeground(onApp) {
+  var key = '';
+  try { key = fs.readFileSync(KEY, 'utf8').trim(); } catch (e) {}
+  var socket = net.connect(3000, '127.0.0.1'), buf = Buffer.alloc(0), open = false, text = '', refused = false;
+  function send(obj) { socket.write(frame(JSON.stringify(obj))); }
+  var sentAt = 0;
+  function onMessage(m) {
+    if (m.type === 'registered') {
+      if (m.payload['client-key'] !== key) {
+        key = m.payload['client-key'];
+        try { fs.writeFileSync(KEY, key, { mode: 384 }); log('paired with the remote control API'); }
+        catch (e) { log('paired, but cannot keep the key in ' + KEY + ': ' + e.code); }
+      }
+      send({ type: 'subscribe', id: 'fg', uri: 'ssap://com.webos.applicationManager/getForegroundAppInfo' });
+      apiLaunch = function () {
+        sentAt = Date.now();
+        send({ type: 'request', id: 'launch', uri: 'ssap://system.launcher/launch', payload: { id: APP } });
+      };
+    } else if (m.id === 'launch') {
+      log('launch ' + APP + ' (API, ' + (Date.now() - sentAt) + ' ms): ' + (m.type === 'error' ? m.error : 'ok'));
+      if (m.type === 'error') { apiLaunch = null; launch(); }   // without the LAUNCH permission: the usual way
+    } else if (m.id === 'fg' && m.payload && typeof m.payload.appId === 'string') {
+      log('foreground ' + (m.payload.appId || '(none)'));
+      onApp(m.payload.appId);
+    } else if (m.type === 'error') {
+      log('remote control API: ' + m.error);
+      // A "no" (or the prompt timing out, which says the same) is asked again only at the next Home press, when
+      // someone is at the TV; "too many pairing requests" and the like pass by themselves.
+      if (m.id === 'register') refused = /denied|reject|cancel/i.test(m.error);
+      socket.destroy();
+    } else if (m.payload && m.payload.pairingType) {
+      log('waiting for "Allow" on the TV');
+    }
+  }
+  socket.on('connect', function () {
+    socket.write('GET / HTTP/1.1\r\nHost: 127.0.0.1:3000\r\nOrigin: file://\r\nUpgrade: websocket\r\n' +
+      'Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ZnJlZW15dHYtaG9tZS1oZWxwZXI=\r\n\r\n');
+  });
+  socket.on('data', function (chunk) {
+    buf = Buffer.concat([buf, chunk]);
+    if (!open) {
+      var end = buf.toString('binary').indexOf('\r\n\r\n');
+      if (end < 0) return;
+      if (!/^HTTP\/1\.1 101/.test(buf.toString('utf8', 0, 12))) { socket.destroy(); return; }
+      open = true;
+      buf = buf.slice(end + 4);
+      var payload = { forcePairing: false, pairingType: 'PROMPT',
+        manifest: { manifestVersion: 1, appVersion: '1.0', appId: 'io.freemytv.homehelper',
+          localizedAppNames: { '': 'Free My TV Home helper' }, permissions: ['READ_RUNNING_APPS', 'READ_CURRENT_CHANNEL', 'LAUNCH'] } };
+      if (key) payload['client-key'] = key;
+      send({ type: 'register', id: 'register', payload: payload });
+    }
+    while (buf.length >= 2) {   // server frames: unmasked, a message possibly in several (until FIN)
+      var fin = buf[0] & 0x80, op = buf[0] & 0x0f, n = buf[1] & 0x7f, off = 2;
+      if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); off = 4; }
+      else if (n === 127) { if (buf.length < 10) return; n = buf.readUInt32BE(6); off = 10; }
+      if (buf.length < off + n) return;
+      var data = buf.slice(off, off + n);
+      buf = buf.slice(off + n);
+      if (op === 8) { socket.destroy(); return; }
+      if (op === 9) { socket.write(Buffer.concat([Buffer.from([0x8a, 0x80 | data.length, 0, 0, 0, 0]), data])); continue; }
+      if (op !== 1 && op !== 0) continue;
+      text += data.toString('utf8');
+      if (!fin) continue;
+      var m = null;
+      try { m = JSON.parse(text); } catch (e) {}
+      text = '';
+      if (m) onMessage(m);
+    }
+  });
+  socket.on('error', function (e) { log('remote control API connection: ' + e.code); });
+  socket.on('close', function () {
+    apiLaunch = null;
+    var again = function () { askAgain = null; watchForeground(onApp); };
+    if (refused) askAgain = again; else setTimeout(again, open ? 10000 : 60000);
+  });
+}
+
+function main() {
+  if (process.env.FMTV_HOME_PID) fs.writeFileSync(process.env.FMTV_HOME_PID, String(process.pid));
+  // An update replaces this file: start the new one and leave (the Developer Mode user can't stop this process).
+  fs.watchFile(__filename, { interval: 5000 }, function () {
+    log('updated: restarting');
+    cp.spawn(process.execPath, [__filename], { detached: true, stdio: 'ignore' }).unref();
+    process.exit(0);
+  });
+  var h = helper(launch, Date.now);
+  var list = remotes();
+  log('start pid ' + process.pid + ', arch ' + process.arch + ', delay ' + DELAY + ' ms, devices: ' +
+    list.map(function (d) { return d.path + ' ' + d.name; }).join(', '));
+  list.forEach(function (d) { listen(d, function () { h.home(); if (askAgain) askAgain(); }); });
+  watchForeground(h.foreground);
+}
+
+function test() {
+  var assert = require('assert'), clock = 0, launched = 0;
+  var h = helper(function () { launched++; }, function () { return clock; });
+  h.foreground(LG_HOME);
+  assert.strictEqual(launched, 1, 'LG Home in front opens Free My TV');
+  h.foreground('youtube.leanback.v4');
+  h.home(); clock += 50; h.home();            // the same press from two devices
+  assert.strictEqual(launched, 2, 'a press opens Free My TV at once');
+  h.foreground(LG_HOME);
+  assert.strictEqual(launched, 2, 'not again while the press opens it');
+  setTimeout(function () {
+    assert.strictEqual(launched, 3, 'and once more after the delay');
+    clock += 1000; h.home(); clock += 300; h.home();   // double press
+    h.foreground(APP); h.foreground(LG_HOME);
+    setTimeout(function () {
+      assert.strictEqual(launched, 4, 'a double press opens it only at once, then stays on LG Home');
+      h.foreground(LG_HOME);
+      assert.strictEqual(launched, 4, 'and LG Home stays');
+      h.foreground('youtube.leanback.v4'); h.foreground(LG_HOME);
+      assert.strictEqual(launched, 5, 'until another app: then LG Home opens Free My TV again');
+      clock += 1000; h.home(); clock += 300; h.home();   // double press again, then the TV sleeps and wakes
+      h.foreground(LG_HOME); h.foreground(''); clock += 500; h.foreground(LG_HOME);
+      assert.strictEqual(launched, 6, 'a moment without an app keeps LG Home');
+      h.foreground(''); clock += 8000; h.foreground(LG_HOME);
+      assert.strictEqual(launched, 7, 'waking up on LG Home opens Free My TV');
+      console.log('home-helper self-check passed');
+    }, DELAY + 50);
+  }, DELAY + 50);
+}
+
+if (process.argv[2] === '--test') test(); else main();
