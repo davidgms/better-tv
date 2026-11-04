@@ -1,5 +1,6 @@
-# Free My TV: guide for AI assistants
+# Better TV: guide for AI assistants
 
-The full guide is [CLAUDE.md](CLAUDE.md): read it first and follow it (it is written for any assistant, not only
-Claude Code). Most people ask in plain words, like "Install Free My TV on my TV at 192.168.1.50. I live in Lisbon.",
-and don't know what a terminal is: explain each step simply, and ask before anything that changes their TV or computer.
+Read [CLAUDE.md](CLAUDE.md): it is the guide for every assistant (Claude Code, Codex, others). In short: Better TV is
+an LG webOS home screen, installed through Developer Mode; performance on the TV comes first; never commit
+`config.properties`, photos or keys; run `tools/check.sh` before you push. Most people ask in plain words and don't
+know what a terminal is: explain each step simply, and ask before anything that changes their TV or computer.

@@ -4,10 +4,10 @@
 # Files go in /media/developer/temp: open to all, and the Developer Mode SSH user can read the log there.
 D=$(dirname "$0")
 T=/media/developer/temp
-PID=$T/fmtv-home-helper.pid
-exec >>"$T/fmtv-home-helper.out" 2>&1
+PID=$T/btv-home-helper.pid
+exec >>"$T/btv-home-helper.out" 2>&1
 echo "$(date) start uid=$(id -u) PATH=$PATH"
 # After a restart the old number can belong to another process, so check that it is this helper.
 grep -q home-helper "/proc/$(cat "$PID" 2>/dev/null)/cmdline" 2>/dev/null && { echo "already running"; exit 0; }
-FMTV_HOME_PID=$PID FMTV_HOME_LOG=$T/fmtv-home-helper.log FMTV_HOME_KEY=$T/fmtv-home-helper.key /usr/bin/setsid /usr/bin/node "$D/home-helper.js" </dev/null &
+BTV_HOME_PID=$PID BTV_HOME_LOG=$T/btv-home-helper.log BTV_HOME_KEY=$T/btv-home-helper.key /usr/bin/setsid /usr/bin/node "$D/home-helper.js" </dev/null &
 echo "started"

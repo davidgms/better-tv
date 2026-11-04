@@ -1,11 +1,11 @@
 'use strict';
-// Free My TV Home helper (no root). Runs on the TV as the Developer Mode user, and makes Free My TV the home screen:
-// - The Home key opens Free My TV. The helper only listens: it never grabs the remote, so every key still reaches
-//   the TV. It opens Free My TV at once, and again a moment later in case LG Home (started by the same press) lands
+// Better TV Home helper (no root). Runs on the TV as the Developer Mode user, and makes Better TV the home screen:
+// - The Home key opens Better TV. The helper only listens: it never grabs the remote, so every key still reaches
+//   the TV. It opens Better TV at once, and again a moment later in case LG Home (started by the same press) lands
 //   on top.
-// - Whenever LG Home comes to the front some other way (the TV turns on, Back out of an app), it opens Free My TV.
+// - Whenever LG Home comes to the front some other way (the TV turns on, Back out of an app), it opens Better TV.
 //   It sees the app in front through the TV's remote control API (127.0.0.1:3000, the one LG's phone app uses): the
-//   TV asks once to allow "Free My TV Home helper", and the key it gives back is kept in KEY.
+//   TV asks once to allow "Better TV Home helper", and the key it gives back is kept in KEY.
 // - Home twice quickly stays on LG Home, until a single Home or another app.
 //
 //   node home-helper.js          run it
@@ -13,15 +13,15 @@
 process.env.UV_THREADPOOL_SIZE = '16';   // one blocking read per remote device; the default pool is 4
 var fs = require('fs'), cp = require('child_process'), net = require('net');
 
-var APP = 'io.freemytv';
+var APP = 'io.bettertv';
 var LG_HOME = 'com.webos.app.home';
 var HOME = 773;   // Linux key code of the Home key on LG remotes
 // ponytail: fixed second open; the foreground watch below covers it once paired, this is for before (or without) it
-var DELAY = +(process.env.FMTV_HOME_DELAY || 700);
+var DELAY = +(process.env.BTV_HOME_DELAY || 700);
 var SAME_PRESS = 150;   // one press can arrive from two devices at once
 var SIZE = /64/.test(process.arch) ? 24 : 16;   // struct input_event: 32-bit userspace on webOS is 16 bytes
-var LOG = process.env.FMTV_HOME_LOG || __dirname + '/home-helper.log';
-var KEY = process.env.FMTV_HOME_KEY || LOG.replace(/\.log$/, '') + '.key';   // next to the log: the app's folder is read-only
+var LOG = process.env.BTV_HOME_LOG || __dirname + '/home-helper.log';
+var KEY = process.env.BTV_HOME_KEY || LOG.replace(/\.log$/, '') + '.key';   // next to the log: the app's folder is read-only
 
 function log(text) {
   try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + text + '\n'); } catch (e) {}
@@ -149,8 +149,8 @@ function watchForeground(onApp) {
       open = true;
       buf = buf.slice(end + 4);
       var payload = { forcePairing: false, pairingType: 'PROMPT',
-        manifest: { manifestVersion: 1, appVersion: '1.0', appId: 'io.freemytv.homehelper',
-          localizedAppNames: { '': 'Free My TV Home helper' }, permissions: ['READ_RUNNING_APPS', 'READ_CURRENT_CHANNEL', 'LAUNCH'] } };
+        manifest: { manifestVersion: 1, appVersion: '1.0', appId: 'io.bettertv.homehelper',
+          localizedAppNames: { '': 'Better TV Home helper' }, permissions: ['READ_RUNNING_APPS', 'READ_CURRENT_CHANNEL', 'LAUNCH'] } };
       if (key) payload['client-key'] = key;
       send({ type: 'register', id: 'register', payload: payload });
     }
@@ -181,7 +181,7 @@ function watchForeground(onApp) {
 }
 
 function main() {
-  if (process.env.FMTV_HOME_PID) fs.writeFileSync(process.env.FMTV_HOME_PID, String(process.pid));
+  if (process.env.BTV_HOME_PID) fs.writeFileSync(process.env.BTV_HOME_PID, String(process.pid));
   // An update replaces this file: start the new one and leave (the Developer Mode user can't stop this process).
   fs.watchFile(__filename, { interval: 5000 }, function () {
     log('updated: restarting');
@@ -200,10 +200,10 @@ function test() {
   var assert = require('assert'), clock = 0, launched = 0;
   var h = helper(function () { launched++; }, function () { return clock; });
   h.foreground(LG_HOME);
-  assert.strictEqual(launched, 1, 'LG Home in front opens Free My TV');
+  assert.strictEqual(launched, 1, 'LG Home in front opens Better TV');
   h.foreground('youtube.leanback.v4');
   h.home(); clock += 50; h.home();            // the same press from two devices
-  assert.strictEqual(launched, 2, 'a press opens Free My TV at once');
+  assert.strictEqual(launched, 2, 'a press opens Better TV at once');
   h.foreground(LG_HOME);
   assert.strictEqual(launched, 2, 'not again while the press opens it');
   setTimeout(function () {
@@ -215,12 +215,12 @@ function test() {
       h.foreground(LG_HOME);
       assert.strictEqual(launched, 4, 'and LG Home stays');
       h.foreground('youtube.leanback.v4'); h.foreground(LG_HOME);
-      assert.strictEqual(launched, 5, 'until another app: then LG Home opens Free My TV again');
+      assert.strictEqual(launched, 5, 'until another app: then LG Home opens Better TV again');
       clock += 1000; h.home(); clock += 300; h.home();   // double press again, then the TV sleeps and wakes
       h.foreground(LG_HOME); h.foreground(''); clock += 500; h.foreground(LG_HOME);
       assert.strictEqual(launched, 6, 'a moment without an app keeps LG Home');
       h.foreground(''); clock += 8000; h.foreground(LG_HOME);
-      assert.strictEqual(launched, 7, 'waking up on LG Home opens Free My TV');
+      assert.strictEqual(launched, 7, 'waking up on LG Home opens Better TV');
       console.log('home-helper self-check passed');
     }, DELAY + 50);
   }, DELAY + 50);

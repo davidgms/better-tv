@@ -58,7 +58,7 @@ var Place = (function () {
 
 var Prefs = (function () {
   'use strict';
-  var KEY = 'fmtv.prefs';
+  var KEY = 'btv.prefs';
   var v = {};
   try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
@@ -115,8 +115,8 @@ var Prefs = (function () {
 var Data = (function () {
   'use strict';
 
-  function store(key, value) { try { localStorage.setItem('fmtv.' + key, JSON.stringify(value)); } catch (e) {} }
-  function stored(key) { try { return JSON.parse(localStorage.getItem('fmtv.' + key)); } catch (e) { return null; } }
+  function store(key, value) { try { localStorage.setItem('btv.' + key, JSON.stringify(value)); } catch (e) {} }
+  function stored(key) { try { return JSON.parse(localStorage.getItem('btv.' + key)); } catch (e) { return null; } }
 
   /** GET a JSON document; done(error, json). */
   function get(url, headers, done) {

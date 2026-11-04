@@ -52,11 +52,11 @@ var TV = (function () {
     bridge.call(uri, JSON.stringify(params || {}));
   }
 
-  // The Home helper (webos/home-helper), when installed: it starts once and stays, so Home keeps opening Free My TV.
-  // Opening Free My TV after a restart brings it back. Not installed, the call just fails.
-  luna('luna://com.webos.applicationManager/launch', {id: 'io.freemytv.homehelper'});
+  // The Home helper (webos/home-helper), when installed: it starts once and stays, so Home keeps opening Better TV.
+  // Opening Better TV after a restart brings it back. Not installed, the call just fails.
+  luna('luna://com.webos.applicationManager/launch', {id: 'io.bettertv.homehelper'});
 
-  // LG's own screensaver asks every subscribed app first. While Free My TV is on screen and its own screensaver will
+  // LG's own screensaver asks every subscribed app first. While Better TV is on screen and its own screensaver will
   // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
   var saverBridge = null;
 
@@ -79,7 +79,7 @@ var TV = (function () {
   // The TV asks once to allow it; the key it gives back is kept. Newer firmware gives the page its own origin
   // (file://<app id>-webos), which the API refuses with 1008 "invalid origin": there our JS service (webos/service)
   // makes the call.
-  var SSAP_KEY = 'fmtv.ssapKey', SSAP_REFUSED = 'fmtv.ssapRefused';
+  var SSAP_KEY = 'btv.ssapKey', SSAP_REFUSED = 'btv.ssapRefused';
 
   /** One call to the remote control API; done(result) with null on failure. */
   function ssap(uri, done) {
@@ -248,7 +248,7 @@ var TV = (function () {
     });
   }
 
-  var self = 'io.freemytv';
+  var self = 'io.bettertv';
   if (webos && window.PalmSystem && window.PalmSystem.identifier) self = window.PalmSystem.identifier.split(' ')[0];
   if (samsung) {
     try { self = window.tizen.application.getCurrentApplication().appInfo.id; } catch (e) {}

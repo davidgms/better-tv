@@ -113,7 +113,7 @@
   var STARTED = Date.now();
   var lifted = {};   // icon url -> {src, bg: [r, g, b], ink: luminance histogram} or false (keep the icon as it is)
   // The same, by app id, kept between starts: the TV's icon urls change at each restart, the logos don't.
-  var LOGOS_KEY = 'fmtv.logos', logos = {};
+  var LOGOS_KEY = 'btv.logos', logos = {};
   try { logos = JSON.parse(localStorage.getItem(LOGOS_KEY) || '{}') || {}; } catch (e) {}
   var saveLogosTimer = 0;
   function keepLogo(id, logo) {
@@ -580,7 +580,7 @@
 
   // MARK: - Recent: the last app opened from here, big, on its brand color
 
-  var RECENT_KEY = 'fmtv.recent', recent = null;
+  var RECENT_KEY = 'btv.recent', recent = null;
   try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) {}
 
   function setRecent(app) {
@@ -1238,7 +1238,7 @@
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     var rows = [
       [tr('Model'), info && info.model], [tr('Firmware'), info && info.firmware], [tr('System'), info && info.system],
-      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['Free My TV', info && info.version]
+      [tr('IP address'), info && info.ip], [tr('Time zone'), TV.zone()], ['Better TV', info && info.version]
     ];
     for (var i = 0; i < rows.length; i++) {
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
@@ -1551,7 +1551,7 @@
     if (night === lastNight) return;
     lastNight = night;
     document.documentElement.style.background = night ? '#0B0B0D' : '';
-    try { localStorage.setItem('fmtv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
+    try { localStorage.setItem('btv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
   }
 
   var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverPick = null, SAVER_AFTER = 5 * 60000;
@@ -1741,7 +1741,7 @@
 
   // The last app and input lists, so a cold start draws the shelf at once instead of after the TV lists its apps
   // (about 2 s on webOS 25). The fresh lists replace them right after.
-  var LISTS = 'fmtv.lists';
+  var LISTS = 'btv.lists';
 
   function useApps(list) {
     apps = list.filter(function (a) { return !hidden(a); });
@@ -1845,6 +1845,6 @@
   }, 30000);
 
   // For the browser preview and tests.
-  window.FreeMyTV = {state: st, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
+  window.BetterTV = {state: st, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
     showAmbient: showAmbient, hideAmbient: hideAmbient, applyDim: applyDim};
 })();

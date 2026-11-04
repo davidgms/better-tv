@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Installs Free My TV on an LG TV in Developer Mode, over your Wi-Fi.
+"""Installs Better TV on an LG TV in Developer Mode, over your Wi-Fi.
 
     python3 webos/install.py 192.168.1.50              # install or update, then open it
     python3 webos/install.py 192.168.1.50 --uninstall  # remove it
@@ -10,7 +10,7 @@ developer account (webostv.developer.lge.com), turn on Dev Mode Status (the TV r
 The app shows the TV's IP address and a passphrase.
 
 The first time, this downloads the TV's key from its Key Server and asks for that passphrase (type it here; it is
-not stored). The unlocked key is kept in ~/.ssh/freemytv_webos_<IP>, so updates need neither. The app is copied over
+not stored). The unlocked key is kept in ~/.ssh/bettertv_webos_<IP>, so updates need neither. The app is copied over
 SSH (port 9922) and installed with the TV's own installer (com.webos.appInstallService), the way LG's tools do it.
 On a TV that isn't 4K (Full HD or HD), it goes in at 1280 x 720, the size those TVs draw apps at (--1080p: as built).
 Install flow based on FreeMyTvWebOS by danielthejoker18 (MIT). Needs Python 3 and OpenSSH (ssh, ssh-keygen).
@@ -29,18 +29,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'webos'))
 import build  # noqa: E402  (reads and changes the package's appinfo.json)
 
-# --helper installs the Home helper (webos/home-helper) instead of Free My TV.
+# --helper installs the Home helper (webos/home-helper) instead of Better TV.
 HELPER = '--helper' in sys.argv
-IPK = os.path.join(ROOT, 'HomeHelper-webos.ipk' if HELPER else 'FreeMyTV-webos.ipk')
+IPK = os.path.join(ROOT, 'HomeHelper-webos.ipk' if HELPER else 'BetterTV-webos.ipk')
 with open(os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'appinfo.json'), encoding='utf-8') as f:
     APP_ID = json.load(f)['id']
-TEMP = '/media/developer/temp/freemytv.ipk'
+TEMP = '/media/developer/temp/bettertv.ipk'
 SSH_OPTS = ['-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=' + os.devnull, '-o', 'LogLevel=ERROR',
             '-o', 'HostKeyAlgorithms=+ssh-rsa', '-o', 'PubkeyAcceptedKeyTypes=+ssh-rsa', '-p', '9922']
 
 
 def key_path(ip):
-    return os.path.join(os.path.expanduser('~'), '.ssh', 'freemytv_webos_' + ip.replace('.', '_'))
+    return os.path.join(os.path.expanduser('~'), '.ssh', 'bettertv_webos_' + ip.replace('.', '_'))
 
 
 def lock(path):
@@ -148,11 +148,11 @@ def main():
                 'start': True, 'replace': True}
         out = luna(ip, key, 'luna://com.palm.activitymanager/create', boot, wait=5)
         if '"returnValue":true' not in out:
-            print('The TV didn\'t set the helper to start by itself (open Free My TV after a restart). It said: ' + out.strip())
-        print('Installed and started: Home now opens Free My TV (press Home twice quickly to stay on LG Home).')
+            print('The TV didn\'t set the helper to start by itself (open Better TV after a restart). It said: ' + out.strip())
+        print('Installed and started: Home now opens Better TV (press Home twice quickly to stay on LG Home).')
         return
     print('Installed and open on the TV.')
-    print('Tip: while Free My TV is open, hold a number key on the remote to open it with that key from anywhere.')
+    print('Tip: while Better TV is open, hold a number key on the remote to open it with that key from anywhere.')
     print('Developer Mode lasts about 40 days: open the Developer Mode app now and then and press EXTEND.')
 
 
