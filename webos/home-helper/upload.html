@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better TV photos</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.4 -apple-system, system-ui, sans-serif; background: #0b0b0d; color: #f5f5f7; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .meter { color: rgba(245, 245, 247, 0.65); margin: 0 0 20px; }
+  .bar { display: block; height: 8px; border-radius: 4px; background: #2c2c2e; overflow: hidden; margin: 8px 0 0; }
+  .bar i { display: block; height: 100%; background: #0a84ff; width: 0; }
+  .warn { background: #3a1d1d; color: #ffb4ab; border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; display: none; }
+  label.pick { display: block; text-align: center; background: #0a84ff; color: #fff; font-weight: 600; font-size: 18px;
+    padding: 16px; border-radius: 14px; cursor: pointer; }
+  label.pick.off { background: #3a3a3c; color: #8e8e93; pointer-events: none; }
+  input[type=file] { display: none; }
+  .progress { margin: 14px 0; color: rgba(245, 245, 247, 0.8); min-height: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+  .cell { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #1c1c1e; }
+  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cell button { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 15px; border: 0;
+    background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 16px; line-height: 30px; padding: 0; }
+  .empty { color: rgba(245, 245, 247, 0.5); margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="title">Photos for your TV</h1>
+  <p class="meter"><span id="meter">…</span><span class="bar"><i id="bar"></i></span></p>
+  <p class="warn" id="warn"></p>
+  <label class="pick" id="pick"><span data-t="pick">Choose photos</span>
+    <input type="file" id="files" accept="image/*" multiple></label>
+  <p class="progress" id="progress"></p>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" data-t="empty">No photos on the TV yet.</p>
+</main>
+<script>
+// Better TV: the phone's side of sending photos to the TV (webos/home-helper/photos.js serves it).
+// Each photo is made at most MAX px on its long side here, as a JPEG, so the TV stores small files and draws them fast.
+var MAX = 1920, QUALITY = 0.85;
+var base = location.pathname.replace(/\/$/, '');
+var pt = /^pt/i.test(navigator.language || '');
+var T = {
+  title: ['Photos for your TV', 'Fotos para a sua TV'],
+  pick: ['Choose photos', 'Escolher fotos'],
+  empty: ['No photos on the TV yet.', 'Ainda não há fotos na TV.'],
+  meter: ['Photos: {used} · TV free space: {free}', 'Fotos: {used} · Espaço livre na TV: {free}'],
+  sending: ['Sending {n} of {total}…', 'Enviando {n} de {total}…'],
+  done: ['Done: {n} sent.', 'Pronto: {n} enviadas.'],
+  full: ['The TV is almost out of space ({reserve} must stay free for the TV itself). Delete some photos to add more.',
+         'A TV está quase sem espaço ({reserve} precisam ficar livres para a própria TV). Apague algumas fotos para adicionar mais.'],
+  failed: ['A photo could not be sent ({why}).', 'Uma foto não pôde ser enviada ({why}).'],
+  remove: ['Delete this photo from the TV?', 'Apagar esta foto da TV?'],
+  gone: ['The TV is not answering. Is it on? Scan the QR code again.', 'A TV não está respondendo. Ela está ligada? Leia o QR code de novo.']
+};
+function t(key, vars) {
+  var s = T[key][pt ? 1 : 0];
+  for (var k in vars || {}) s = s.replace('{' + k + '}', vars[k]);
+  return s;
+}
+document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.getAttribute('data-t')); });
+document.documentElement.lang = pt ? 'pt-BR' : 'en';
+
+function size(b) {
+  if (b == null) return '?';
+  var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toLocaleString(document.documentElement.lang, { maximumFractionDigits: i < 2 ? 0 : 1 }) + ' ' + u[i];
+}
+
+var full = false;
+function show(s) {
+  full = s.full;
+  document.getElementById('meter').textContent = t('meter', { used: size(s.used), free: size(s.free) });
+  document.getElementById('bar').style.width = s.total ? Math.min(100, 100 * (s.total - s.free) / s.total) + '%' : '0';
+  var warn = document.getElementById('warn');
+  warn.textContent = t('full', { reserve: size(s.reserve) });
+  warn.style.display = s.full ? 'block' : 'none';
+  document.getElementById('pick').className = 'pick' + (s.full ? ' off' : '');
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  s.photos.slice().reverse().forEach(function (name) {
+    var cell = document.createElement('div'), img = document.createElement('img'), x = document.createElement('button');
+    cell.className = 'cell';
+    img.loading = 'lazy';
+    img.src = base + '/photos/' + name;
+    x.textContent = '✕';
+    x.onclick = function () {
+      if (!confirm(t('remove'))) return;
+      fetch(base + '/photos/' + name, { method: 'DELETE' }).then(function (r) { return r.json(); })
+        .then(function (j) { if (j.status) show(j.status); }, offline);
+    };
+    cell.appendChild(img);
+    cell.appendChild(x);
+    grid.appendChild(cell);
+  });
+  document.getElementById('empty').style.display = s.photos.length ? 'none' : 'block';
+}
+function offline() { document.getElementById('progress').textContent = t('gone'); }
+function refresh() { fetch(base + '/status').then(function (r) { return r.json(); }).then(show, offline); }
+
+/** The photo as a JPEG at most MAX px on its long side (the orientation the phone shows is kept). */
+function shrink(file) {
+  return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+    var f = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    var c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * f);
+    c.height = Math.round(bmp.height * f);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close && bmp.close();
+    return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', QUALITY); });
+  });
+}
+
+document.getElementById('files').onchange = function () {
+  var files = Array.prototype.slice.call(this.files), sent = 0, progress = document.getElementById('progress');
+  this.value = '';
+  var chain = Promise.resolve();
+  files.forEach(function (file, i) {
+    chain = chain.then(function () {
+      if (full) return;
+      progress.textContent = t('sending', { n: i + 1, total: files.length });
+      return shrink(file).then(function (blob) {
+        return fetch(base + '/photos', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      }).then(function (r) {
+        return r.json().then(function (j) {
+          if (j.status) { sent++; show(j.status); }
+          else if (j.error === 'full') { full = true; refresh(); }
+          else progress.textContent = t('failed', { why: j.error || r.status });
+        });
+      }).catch(function (e) { progress.textContent = t('failed', { why: e && e.message || 'error' }); });
+    });
+  });
+  chain.then(function () { if (!full) progress.textContent = t('done', { n: sent }); });
+};
+
+refresh();
+</script>
+</body>
+</html>

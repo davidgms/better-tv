@@ -350,11 +350,11 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS; }
 
   function updateFocus() {
     var i, list;
@@ -553,8 +553,37 @@
 
   var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0;
 
+  // The Home helper keeps the photos sent from a phone and serves them here (webos/home-helper/photos.js).
+  var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], bannerShown = null;
+
+  /** The helper's photos and disk: done(status) or done(null) without the helper. */
+  function photoStatus(done) {
+    var x = new XMLHttpRequest(), finished = false;
+    function end(v) { if (!finished) { finished = true; done(v); } }
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var s = null;
+      try { s = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) {}
+      end(s);
+    };
+    x.timeout = 3000;
+    x.ontimeout = function () { end(null); };
+    try { x.open('GET', HELPER + '/api/status'); x.send(); } catch (e) { end(null); }
+  }
+
+  /** Fresh photos from the helper; the banner changes only when the list does. */
+  function loadPhotos(done) {
+    photoStatus(function (s) {
+      helperPhotos = s && s.photos ? s.photos.map(function (n) { return HELPER + '/photos/' + n; }) : [];
+      renderBanner();
+      if (done) done(s);
+    });
+  }
+
   function renderBanner() {
-    var b = $('banner'), photos = CONFIG.photos || [];
+    var b = $('banner'), photos = (CONFIG.photos || []).map(function (n) { return 'photos/' + n; }).concat(helperPhotos);
+    if (photos.join('\n') === bannerShown) return;
+    bannerShown = photos.join('\n');
     b.innerHTML = '';
     clearInterval(bannerTimer);
     if (!photos.length) {
@@ -564,7 +593,7 @@
     var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
     skeleton(b, true);
     function show() {
-      var layer = layers[1 - front], url = 'photos/' + photos[bannerIndex++ % photos.length], img = new Image();
+      var layer = layers[1 - front], url = photos[bannerIndex++ % photos.length], img = new Image();
       img.onload = function () {
         layer.style.backgroundImage = 'url("' + url + '")';
         setClass(layer, 'on', true);
@@ -839,18 +868,14 @@
     var rows = [
       {label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true, language: true,
         step: function (d) { if (d >= 0) openLanguages(); }},
+      {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
         step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
-      {label: tr('Picks per tab'), value: String(Prefs.cards()),
-        step: function (d) { Prefs.set('cards', 3 + (Prefs.cards() - 3 + (d || 1) + 4) % 4); renderCards(); }},
-      {label: tr('Cartoons and anime'), toggle: !Prefs.hideAnimation(),
-        step: function () { Prefs.set('hideAnimation', !Prefs.hideAnimation()); Data.refresh(); }},
-      {label: tr('Watch from the screensaver'), toggle: Prefs.saverWatch(),
-        step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }},
       {label: tr('Weather widget'), toggle: Prefs.weather(),
         step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
       {label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
@@ -868,27 +893,7 @@
           step: function () { if (Prefs.quotes()) { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); } }});
       })(i);
     }
-    rows.push({label: tr('TMDB key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : tr('Not set'), opens: true, tmdb: true,
-      step: function (d) { if (d >= 0) openKey(); }});
-    var sv = Data.services();
-    if (sv.length) {
-      var someOff = false;   // only the services this TV has count
-      for (var q = 0; q < sv.length; q++) someOff = someOff || Prefs.serviceOff(sv[q].key);
-      rows.push({label: tr('Picks from'), value: someOff ? tr('services|Some') : tr('services|All'),
-        step: function () { Prefs.set('servicesOff', []); Data.settingsChanged(); }});
-      for (var j = 0; j < sv.length; j++) {
-        (function (key, name) {
-          rows.push({label: name, toggle: !Prefs.serviceOff(key),
-            step: function () { Prefs.setServiceOff(key, !Prefs.serviceOff(key)); Data.refresh(); Data.settingsChanged(); }});
-        })(sv[j].key, sv[j].name);
-      }
-    }
-    if (nuvio()) {
-      var open = Prefs.openPicks();
-      rows.push({label: tr('Open picks in'), value: open === 'nuvio' ? 'Nuvio' : tr('Streaming apps'),
-        step: function (d) { cycle('openPicks', ['apps', 'nuvio'], open, d); }});
-    }
-    rows.push({label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }});
+    // The picks (TMDB) are off on this home screen, and so are their settings.
     rows.push({label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }});
     if (TV.canOpenSettings) rows.push({label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }});
     return rows;
@@ -1270,6 +1275,72 @@
     updateFocus();
   }
 
+  // MARK: - My Photos: a QR code for the phone, and how much of the TV's disk the photos take
+
+  var photosTimer = 0;
+
+  function sizeText(bytes) {
+    if (bytes == null) return '?';
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+    return (i < 3 ? Math.round(bytes) : Math.round(bytes * 10) / 10).toLocaleString() + ' ' + units[i];   // 912,3 in pt
+  }
+
+  /** The QR code on a canvas, with its quiet zone, `px` wide. */
+  function qrCanvas(text, px) {
+    var m = QR.encode(text), n = m.length + 8, c = el('canvas', 'qr');
+    c.width = c.height = n;
+    var g = c.getContext('2d');
+    g.fillStyle = '#FFF';
+    g.fillRect(0, 0, n, n);
+    g.fillStyle = '#000';
+    for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++) if (m[y][x]) g.fillRect(x + 4, y + 4, 1, 1);
+    c.style.width = c.style.height = px + 'px';
+    return c;
+  }
+
+  function renderPhotos(s) {
+    var box = $('photopick').firstChild;
+    box.innerHTML = '';
+    el('div', 'title', box, tr('My Photos'));
+    if (s === undefined) {   // asking the helper
+      skeleton(el('div', 'qr', box), true);
+    } else if (!s || !s.url) {
+      el('div', 'hint warn', box, tr('Photos from your phone need Better TV Helper.'));
+    } else {
+      box.appendChild(qrCanvas(s.url, 360));
+      el('div', 'hint', box, tr('Scan with your phone to send photos to the TV.'));
+      el('div', 'hint meter', box, trf('Photos: {used} · TV free space: {free}', {used: sizeText(s.used), free: sizeText(s.free)}));
+      if (s.full) el('div', 'hint warn', box, tr('The TV is almost out of space: delete photos on your phone to add more.'));
+    }
+    el('div', 'hint', box, tr('Back closes.'));
+  }
+
+  function openPhotos() {
+    setClass($('settings'), 'open', false);
+    st.zone = Z.PHOTOS;
+    renderPhotos(undefined);
+    setClass($('photopick'), 'open', true);
+    updateFocus();
+    // While it's open, the meter and the banner follow what the phone sends (only then: nothing polls otherwise).
+    function poll() {
+      loadPhotos(function (s) {
+        if (st.zone !== Z.PHOTOS) return;
+        renderPhotos(s);
+        photosTimer = setTimeout(poll, 3000);
+      });
+    }
+    poll();
+  }
+
+  function closePhotos() {
+    clearTimeout(photosTimer);
+    setClass($('photopick'), 'open', false);
+    openSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].photos) st.row = i;
+    updateFocus();
+  }
+
   // MARK: - Shelf editor: which apps, in what order
 
   function editList() {
@@ -1500,6 +1571,7 @@
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
+    if (st.zone === Z.PHOTOS) { closePhotos(); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
     if (st.zone !== Z.SHELF && shelf.length) { st.zone = Z.SHELF; updateFocus(); return; }
@@ -1509,7 +1581,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -1811,6 +1883,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hideSaver(); hideAmbient(); return; }
     idleAt = Date.now();
+    loadPhotos();
     loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
   });
 
@@ -1828,6 +1901,7 @@
   }
   renderAll();
   renderBanner();
+  loadPhotos();
   loadApps(function () {
     renderAll();
     restInDrawer();

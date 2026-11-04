@@ -498,7 +498,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cell.focus .face { -webkit-transform: scale(1.08); transform: scale(1.08); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .cell.focus .label { color: #FFF; }
 
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box {
   position: absolute;
   left: 560px;
   top: 150px;
@@ -685,3 +685,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @-webkit-keyframes shine { from { -webkit-transform: translateX(-100%); } to { -webkit-transform: translateX(100%); } }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 #quotes .q.skel { position: relative; display: inline-block; width: 92px; height: 24px; border-radius: 12px; vertical-align: middle; }
+
+/* My Photos: the QR code for the phone, sharp at any size, and the disk meter. */
+#photopick .qr { display: block; width: 360px; height: 360px; margin: 6px auto 10px; border-radius: 18px; image-rendering: pixelated; }
+#photopick .hint { text-align: center; }
+#photopick .hint.meter { color: rgba(255, 255, 255, 0.85); font-feature-settings: 'tnum'; }

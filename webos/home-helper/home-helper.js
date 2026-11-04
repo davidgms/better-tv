@@ -194,6 +194,8 @@ function main() {
     list.map(function (d) { return d.path + ' ' + d.name; }).join(', '));
   list.forEach(function (d) { listen(d, function () { h.home(); if (askAgain) askAgain(); }); });
   watchForeground(h.foreground);
+  // Photos sent from a phone, next to the log (the app's own folder is read-only): webos/home-helper/photos.js.
+  require('./photos').photos(require('path').dirname(LOG) + '/btv-photos', log).listen();
 }
 
 function test() {
@@ -221,9 +223,58 @@ function test() {
       assert.strictEqual(launched, 6, 'a moment without an app keeps LG Home');
       h.foreground(''); clock += 8000; h.foreground(LG_HOME);
       assert.strictEqual(launched, 7, 'waking up on LG Home opens Better TV');
-      console.log('home-helper self-check passed');
+      testPhotos(function () { console.log('home-helper self-check passed'); });
     }, DELAY + 50);
   }, DELAY + 50);
+}
+
+/** The photo server, on a free port with a folder in the system's temp dir and a fake disk. */
+function testPhotos(done) {
+  var assert = require('assert'), http = require('http'), os = require('os'), path = require('path');
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-photos-'));
+  var free = 600 * 1024 * 1024;
+  var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); });
+  function call(method, url, body, type, cb) {
+    var req = http.request({ host: '127.0.0.1', port: p.server.address().port, method: method, path: url,
+      headers: body ? { 'Content-Type': type || 'image/jpeg', 'Content-Length': body.length } : {} }, function (res) {
+      var data = '';
+      res.on('data', function (c) { data += c; });
+      res.on('end', function () { cb(res.statusCode, data); });
+    });
+    req.end(body);
+  }
+  var u = '/u/' + p.token, jpeg = Buffer.alloc(50 * 1024, 7);
+  p.listen(0, function () {
+    call('GET', '/u/' + '0'.repeat(32) + '/status', null, null, function (code) {
+      assert.strictEqual(code, 404, 'a wrong token gets nothing');
+      call('POST', u + '/photos', jpeg, null, function (code, body) {
+        assert.strictEqual(code, 200, 'a photo goes in');
+        var name = JSON.parse(body).name;
+        call('GET', '/api/status', null, null, function (code, body) {
+          var s = JSON.parse(body);
+          assert.deepStrictEqual(s.photos, [name], 'the TV lists it');
+          assert.strictEqual(s.used, jpeg.length);
+          call('POST', u + '/photos', Buffer.from('x'), 'text/plain', function (code) {
+            assert.strictEqual(code, 415, 'only images');
+            free = 500 * 1024 * 1024 + 10 * 1024;   // less than RESERVE once this photo is in
+            call('POST', u + '/photos', jpeg, null, function (code) {
+              assert.strictEqual(code, 507, 'the TV keeps its reserve free');
+              call('DELETE', u + '/photos/' + name, null, null, function (code) {
+                assert.strictEqual(code, 200, 'a photo goes out');
+                assert.deepStrictEqual(fs.readdirSync(dir), [], 'and its file too');
+                p.server.close();
+                require('./photos').df(dir)(function (error, d) {   // the real disk, as on the TV
+                  assert.ok(!error && d.free > 0 && d.total >= d.free, 'df reads the disk');
+                  fs.rmdirSync(dir);
+                  done();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
 }
 
 if (process.argv[2] === '--test') test(); else main();

@@ -27,6 +27,8 @@ def main():
     base = 'usr/palm/applications/' + app_id
     files = [('appinfo.json', read(os.path.join(HERE, 'appinfo.json')), 0o644),
              ('home-helper.js', read(os.path.join(HERE, 'home-helper.js')), 0o644),
+             ('photos.js', read(os.path.join(HERE, 'photos.js')), 0o644),
+             ('upload.html', read(os.path.join(HERE, 'upload.html')), 0o644),
              ('icon.png', read(os.path.join(ROOT, 'webos', 'icon.png')), 0o644),
              ('start', read(os.path.join(HERE, 'start')), 0o755)]
     package = json.dumps({'id': app_id, 'version': version, 'app': app_id}, indent=2).encode('utf-8')
