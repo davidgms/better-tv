@@ -594,6 +594,8 @@
     skeleton(b, true);
     function show() {
       var layer = layers[1 - front], url = photos[bannerIndex++ % photos.length], img = new Image();
+      // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
+      img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
       img.onload = function () {
         layer.style.backgroundImage = 'url("' + url + '")';
         setClass(layer, 'on', true);
@@ -851,6 +853,9 @@
     setClass($('shelfedit'), 'open', false);
     setClass($('langpick'), 'open', false);
     setClass($('about'), 'open', false);
+    setClass($('photopick'), 'open', false);
+    photosGen++;   // stops the Photos sheet's polling
+    clearTimeout(photosTimer);
     closeField('citypick');
     closeField('keypick');
     setClass($('citypick'), 'open', false);
@@ -1277,7 +1282,7 @@
 
   // MARK: - My Photos: a QR code for the phone, and how much of the TV's disk the photos take
 
-  var photosTimer = 0;
+  var photosTimer = 0, photosGen = 0, photosShown = null, qrFor = null, qrMade = null;
 
   function sizeText(bytes) {
     if (bytes == null) return '?';
@@ -1300,16 +1305,22 @@
   }
 
   function renderPhotos(s) {
+    var key = s === undefined ? 'loading' : JSON.stringify(s);
+    if (key === photosShown) return;   // polled every few seconds: redrawn only when something changed
+    photosShown = key;
     var box = $('photopick').firstChild;
     box.innerHTML = '';
     el('div', 'title', box, tr('My Photos'));
     if (s === undefined) {   // asking the helper
       skeleton(el('div', 'qr', box), true);
-    } else if (!s || !s.url) {
+    } else if (!s) {
       el('div', 'hint warn', box, tr('Photos from your phone need Better TV Helper.'));
     } else {
-      box.appendChild(qrCanvas(s.url, 360));
-      el('div', 'hint', box, tr('Scan with your phone to send photos to the TV.'));
+      if (s.url) {   // none when the TV has no network: then only the meter
+        if (qrFor !== s.url) { qrFor = s.url; qrMade = qrCanvas(s.url, 360); }
+        box.appendChild(qrMade);
+        el('div', 'hint', box, tr('Scan with your phone to send photos to the TV.'));
+      }
       el('div', 'hint meter', box, trf('Photos: {used} · TV free space: {free}', {used: sizeText(s.used), free: sizeText(s.free)}));
       if (s.full) el('div', 'hint warn', box, tr('The TV is almost out of space: delete photos on your phone to add more.'));
     }
@@ -1319,13 +1330,15 @@
   function openPhotos() {
     setClass($('settings'), 'open', false);
     st.zone = Z.PHOTOS;
+    photosShown = null;
     renderPhotos(undefined);
     setClass($('photopick'), 'open', true);
     updateFocus();
     // While it's open, the meter and the banner follow what the phone sends (only then: nothing polls otherwise).
+    var gen = ++photosGen;   // a poll from an earlier opening stops itself
     function poll() {
       loadPhotos(function (s) {
-        if (st.zone !== Z.PHOTOS) return;
+        if (gen !== photosGen || st.zone !== Z.PHOTOS) return;
         renderPhotos(s);
         photosTimer = setTimeout(poll, 3000);
       });
@@ -1334,6 +1347,7 @@
   }
 
   function closePhotos() {
+    photosGen++;
     clearTimeout(photosTimer);
     setClass($('photopick'), 'open', false);
     openSettings();

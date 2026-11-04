@@ -19,7 +19,8 @@ var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'im
 /** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). */
 function photos(dir, log, disk) {
   var token = crypto.randomBytes(16).toString('hex');
-  disk = disk || df(dir);
+  var inFlight = 0;   // bytes of uploads under way: the reserve counts them before they land
+  disk = disk || cached(df(dir), 5000);
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { log('photos folder ' + dir + ': ' + e.code); }
 
   function list() {
@@ -53,9 +54,15 @@ function photos(dir, log, disk) {
     var file = path.join(dir, name);
     fs.stat(file, function (error, st) {
       if (error) return json(res, 404, { error: 'not found' });
-      res.writeHead(200, { 'Content-Type': TYPES[name.split('.').pop()], 'Content-Length': st.size,
-        'Cache-Control': 'max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' });
-      fs.createReadStream(file).pipe(res);
+      var stream = fs.createReadStream(file);
+      // Deleted from the phone in between, or the TV went away: never an unhandled error (it would stop the helper).
+      stream.on('error', function () { if (!res.headersSent) json(res, 404, { error: 'not found' }); else res.destroy(); });
+      stream.on('open', function () {
+        res.writeHead(200, { 'Content-Type': TYPES[name.split('.').pop()], 'Content-Length': st.size,
+          'Cache-Control': 'max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' });
+        stream.pipe(res);
+      });
+      res.on('close', function () { stream.destroy(); });
     });
   }
 
@@ -65,25 +72,34 @@ function photos(dir, log, disk) {
     var length = +req.headers['content-length'];
     if (!ext) return json(res, 415, { error: 'type' });
     if (!length || length > MAX_PHOTO) return json(res, 413, { error: 'size' });
+    var gone = false, out = null, part = null, settled = false;
+    req.on('aborted', function () { gone = true; if (out) fail(400, 'aborted'); });
+    inFlight += length;
+    function settle() { if (!settled) { settled = true; inFlight -= length; } }
+    function fail(code, why) {
+      settle();
+      if (out) { out.destroy(); fs.unlink(part, function () {}); }
+      if (!res.headersSent) json(res, code, { error: why });
+    }
     disk(function (error, d) {
-      if (!error && d.free - length <= RESERVE) return json(res, 507, { error: 'full' });
+      if (gone) return fail(400, 'aborted');
+      // Unknown free space counts as none: the reserve is what keeps the TV working.
+      if (error || d.free - inFlight <= RESERVE) return fail(507, 'full');
       var name = Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex') + '.' + ext;
-      var file = path.join(dir, name), part = file + '.part', got = 0, out = fs.createWriteStream(part);
-      function fail(code, why) {
-        out.destroy();
-        fs.unlink(part, function () {});
-        if (!res.headersSent) json(res, code, { error: why });
-      }
+      var file = path.join(dir, name), got = 0;
+      part = file + '.part';
+      out = fs.createWriteStream(part);
       req.on('data', function (chunk) {
         got += chunk.length;
-        if (got > length || got > MAX_PHOTO) { req.destroy(); fail(413, 'size'); }
+        if (got > length) { req.destroy(); fail(413, 'size'); }
       });
-      req.on('aborted', function () { fail(400, 'aborted'); });
       out.on('error', function (e) { req.destroy(); fail(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'full' : 'write'); });
       out.on('finish', function () {
         if (got !== length) return fail(400, 'short');
         fs.rename(part, file, function (e) {
           if (e) return fail(500, 'write');
+          settle();
+          if (disk.reset) disk.reset();
           log('photo in: ' + name + ' (' + Math.round(got / 1024) + ' KB)');
           status(function (s) { json(res, 200, { name: name, status: s }); });
         });
@@ -96,6 +112,7 @@ function photos(dir, log, disk) {
     if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
     fs.unlink(path.join(dir, name), function (e) {
       if (e) return json(res, 404, { error: 'not found' });
+      if (disk.reset) disk.reset();
       log('photo out: ' + name);
       status(function (s) { json(res, 200, { status: s }); });
     });
@@ -146,14 +163,36 @@ function photos(dir, log, disk) {
   }
 
   var server = http.createServer(handle);
+  server.requestTimeout = 60000;   // a phone that stops sending mid-photo doesn't hold a socket and a file forever
+  server.maxConnections = 8;
   return {
     server: server,
     token: token,
     listen: function (port, done) {
-      server.on('error', function (e) { log('photo server: ' + e.code); });
-      server.listen(port === undefined ? PORT : port, '0.0.0.0', done);
+      port = port === undefined ? PORT : port;
+      var tries = 0;
+      // After an update the old helper may hold the port for a moment while it leaves: try again a few times.
+      server.on('error', function (e) {
+        log('photo server: ' + e.code);
+        if (e.code === 'EADDRINUSE' && ++tries <= 10) setTimeout(function () { server.listen(port, '0.0.0.0'); }, 2000);
+      });
+      server.listen(port, '0.0.0.0', done);
     }
   };
+}
+
+/** disk() answers again within ms from the last answer (status is asked every few seconds while the TV shows it). */
+function cached(disk, ms) {
+  var at = 0, last = null;
+  function ask(done) {
+    if (last && Date.now() - at < ms) return done(null, last);
+    disk(function (error, d) {
+      if (!error) { last = d; at = Date.now(); }
+      done(error, d);
+    });
+  }
+  ask.reset = function () { last = null; };   // after a write or a delete: the next answer is fresh
+  return ask;
 }
 
 /** The TV's disk where dir is: busybox df, in 1 KB blocks. */

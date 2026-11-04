@@ -116,7 +116,7 @@ function shrink(file) {
 }
 
 document.getElementById('files').onchange = function () {
-  var files = Array.prototype.slice.call(this.files), sent = 0, progress = document.getElementById('progress');
+  var files = Array.prototype.slice.call(this.files), sent = 0, failed = 0, progress = document.getElementById('progress');
   this.value = '';
   var chain = Promise.resolve();
   files.forEach(function (file, i) {
@@ -129,12 +129,12 @@ document.getElementById('files').onchange = function () {
         return r.json().then(function (j) {
           if (j.status) { sent++; show(j.status); }
           else if (j.error === 'full') { full = true; refresh(); }
-          else progress.textContent = t('failed', { why: j.error || r.status });
+          else { failed++; progress.textContent = t('failed', { why: j.error || r.status }); }
         });
-      }).catch(function (e) { progress.textContent = t('failed', { why: e && e.message || 'error' }); });
+      }).catch(function (e) { failed++; progress.textContent = t('failed', { why: e && e.message || 'error' }); });
     });
   });
-  chain.then(function () { if (!full) progress.textContent = t('done', { n: sent }); });
+  chain.then(function () { if (!full && !failed) progress.textContent = t('done', { n: sent }); });   // a failure stays shown
 };
 
 refresh();
