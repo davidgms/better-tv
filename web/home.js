@@ -961,13 +961,19 @@
     focusGames();
   }
 
-  /** id: ESPN's team (its logo resized by ESPN to 64 px; the original is 500); logo: Liquipedia's, for esports. */
+  /** id: ESPN's team (its square logo resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
+   *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
+   *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot. */
   function sportsTeam(box, name, id, logo) {
     var t = el('span', 'team', box);
-    var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=64&h=64' : logo;
+    var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96'
+        : logo && logo.replace(/\/\d+px-([^\/]+)$/, '/200px-$1');
     if (src) {
       var img = el('img', '', t);
-      img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      img.onerror = function () {
+        if (logo && img.src !== logo) img.src = logo;
+        else if (img.parentNode) img.parentNode.removeChild(img);
+      };
       img.src = src;
     }
     el('span', '', t, name);
