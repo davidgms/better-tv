@@ -20,9 +20,11 @@
  "Dim": "Dim",
  "Dollar": "Dollar",
  "Drizzle": "Drizzle",
+ "Esports": "Esports",
  "Explore": "Explore",
  "Firmware": "Firmware",
  "Fog": "Fog",
+ "Football": "Football",
  "For You": "For You",
  "Forecast": "Forecast",
  "Free, and it takes two minutes:": "Free, and it takes two minutes:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK adds or removes an app. ← → change the order.",
  "OK or the arrows change the value.": "OK or the arrows change the value.",
  "OK picks, Back cancels.": "OK picks, Back cancels.",
+ "OK turns a championship on or off.": "OK turns a championship on or off.",
  "Off": "Off",
  "Open Settings → API and request a developer key.": "Open Settings → API and request a developer key.",
  "Partly Cloudy": "Partly Cloudy",
@@ -76,6 +79,7 @@
  "Shortcuts": "Shortcuts",
  "Shows": "Shows",
  "Snow": "Snow",
+ "Sports": "Sports",
  "Sunrise {time}": "Sunrise {time}",
  "Sunset {time}": "Sunset {time}",
  "System": "System",
@@ -157,5 +161,6 @@
  "{m}m": "{m}m",
  "{n} cores": "{n} cores",
  "{n} h ago": "{n} h ago",
- "{n} min ago": "{n} min ago"
+ "{n} min ago": "{n} min ago",
+ "← → switch tabs · OK opens": "← → switch tabs · OK opens"
 }

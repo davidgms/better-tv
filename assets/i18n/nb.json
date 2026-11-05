@@ -20,9 +20,11 @@
  "Dim": "Demp",
  "Dollar": "Dollar",
  "Drizzle": "Yr",
+ "Esports": "E-sport",
  "Explore": "Utforsk",
  "Firmware": "Fastvare",
  "Fog": "Tåke",
+ "Football": "Fotball",
  "For You": "For deg",
  "Forecast": "Værvarsel",
  "Free, and it takes two minutes:": "Gratis, og det tar to minutter:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK legger til eller fjerner en app. ← → endrer rekkefølgen.",
  "OK or the arrows change the value.": "OK eller pilene endrer verdien.",
  "OK picks, Back cancels.": "OK velger, Tilbake avbryter.",
+ "OK turns a championship on or off.": "OK slår et mesterskap av eller på.",
  "Off": "Av",
  "Open Settings → API and request a developer key.": "Åpne Innstillinger → API og be om en utviklernøkkel.",
  "Partly Cloudy": "Delvis skyet",
@@ -76,6 +79,7 @@
  "Shortcuts": "Snarveier",
  "Shows": "Serier",
  "Snow": "Snø",
+ "Sports": "Sport",
  "Sunrise {time}": "Soloppgang {time}",
  "Sunset {time}": "Solnedgang {time}",
  "System": "System",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} kjerner",
  "{n} h ago": "for {n} t siden",
- "{n} min ago": "for {n} min siden"
+ "{n} min ago": "for {n} min siden",
+ "← → switch tabs · OK opens": "← → bytter fane · OK åpner"
 }

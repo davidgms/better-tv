@@ -20,9 +20,11 @@
  "Dim": "Przyciemnienie",
  "Dollar": "Dolar",
  "Drizzle": "Mżawka",
+ "Esports": "E-sport",
  "Explore": "Odkrywaj",
  "Firmware": "Oprogramowanie układowe",
  "Fog": "Mgła",
+ "Football": "Piłka nożna",
  "For You": "Dla Ciebie",
  "Forecast": "Prognoza",
  "Free, and it takes two minutes:": "Za darmo, zajmuje dwie minuty:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK dodaje lub usuwa aplikację. ← → zmieniają kolejność.",
  "OK or the arrows change the value.": "OK lub strzałki zmieniają wartość.",
  "OK picks, Back cancels.": "OK wybiera, Wstecz anuluje.",
+ "OK turns a championship on or off.": "OK włącza lub wyłącza rozgrywki.",
  "Off": "Wył.",
  "Open Settings → API and request a developer key.": "Otwórz Ustawienia → API i poproś o klucz dewelopera.",
  "Partly Cloudy": "Częściowe zachmurzenie",
@@ -76,6 +79,7 @@
  "Shortcuts": "Skróty",
  "Shows": "Seriale",
  "Snow": "Śnieg",
+ "Sports": "Sport",
  "Sunrise {time}": "Wschód {time}",
  "Sunset {time}": "Zachód {time}",
  "System": "System",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "Rdzenie: {n}",
  "{n} h ago": "{n} godz. temu",
- "{n} min ago": "{n} min temu"
+ "{n} min ago": "{n} min temu",
+ "← → switch tabs · OK opens": "← → zmieniają kartę · OK otwiera"
 }

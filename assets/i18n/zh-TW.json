@@ -20,9 +20,11 @@
  "Dim": "調暗",
  "Dollar": "美元",
  "Drizzle": "毛毛雨",
+ "Esports": "電競",
  "Explore": "探索",
  "Firmware": "韌體",
  "Fog": "有霧",
+ "Football": "足球",
  "For You": "為你推薦",
  "Forecast": "天氣預報",
  "Free, and it takes two minutes:": "免費，只要兩分鐘：",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "按下 OK 可新增或移除應用程式。按 ← → 可調整順序。",
  "OK or the arrows change the value.": "按下 OK 或方向鍵可變更數值。",
  "OK picks, Back cancels.": "按下 OK 可選取，按返回可取消。",
+ "OK turns a championship on or off.": "按 OK 開啟或關閉賽事。",
  "Off": "關閉",
  "Open Settings → API and request a developer key.": "開啟 設定 → API，申請開發者金鑰。",
  "Partly Cloudy": "局部多雲",
@@ -76,6 +79,7 @@
  "Shortcuts": "捷徑",
  "Shows": "節目",
  "Snow": "下雪",
+ "Sports": "運動",
  "Sunrise {time}": "日出時間 {time}",
  "Sunset {time}": "日落時間 {time}",
  "System": "系統",
@@ -157,5 +161,6 @@
  "{m}m": "{m} 分鐘",
  "{n} cores": "{n} 核",
  "{n} h ago": "{n} 小時前",
- "{n} min ago": "{n} 分鐘前"
+ "{n} min ago": "{n} 分鐘前",
+ "← → switch tabs · OK opens": "← → 切換分頁 · OK 開啟"
 }

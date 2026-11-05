@@ -20,9 +20,11 @@
  "Dim": "Himmennä",
  "Dollar": "Dollari",
  "Drizzle": "Tihkusadetta",
+ "Esports": "E-urheilu",
  "Explore": "Tutki",
  "Firmware": "Laiteohjelmisto",
  "Fog": "Sumua",
+ "Football": "Jalkapallo",
  "For You": "Sinulle",
  "Forecast": "Ennuste",
  "Free, and it takes two minutes:": "Ilmainen, ja vie kaksi minuuttia:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK lisää tai poistaa sovelluksen. ← → muuttavat järjestystä.",
  "OK or the arrows change the value.": "OK tai nuolet muuttavat arvoa.",
  "OK picks, Back cancels.": "OK valitsee, Takaisin peruuttaa.",
+ "OK turns a championship on or off.": "OK kytkee sarjan päälle tai pois.",
  "Off": "Pois",
  "Open Settings → API and request a developer key.": "Avaa Asetukset → API ja pyydä kehittäjäavain.",
  "Partly Cloudy": "Puolipilvistä",
@@ -76,6 +79,7 @@
  "Shortcuts": "Pikakuvakkeet",
  "Shows": "Sarjat",
  "Snow": "Lunta",
+ "Sports": "Urheilu",
  "Sunrise {time}": "Aurinko nousee {time}",
  "Sunset {time}": "Aurinko laskee {time}",
  "System": "Järjestelmä",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} ydintä",
  "{n} h ago": "{n} h sitten",
- "{n} min ago": "{n} min sitten"
+ "{n} min ago": "{n} min sitten",
+ "← → switch tabs · OK opens": "← → vaihtavat välilehteä · OK avaa"
 }

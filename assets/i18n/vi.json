@@ -20,9 +20,11 @@
  "Dim": "Làm mờ",
  "Dollar": "Đô la",
  "Drizzle": "Mưa phùn",
+ "Esports": "Thể thao điện tử",
  "Explore": "Khám phá",
  "Firmware": "Chương trình cơ sở",
  "Fog": "Sương mù",
+ "Football": "Bóng đá",
  "For You": "Dành cho bạn",
  "Forecast": "Dự báo",
  "Free, and it takes two minutes:": "Miễn phí, chỉ mất hai phút:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK để thêm hoặc bỏ ứng dụng. ← → để đổi thứ tự.",
  "OK or the arrows change the value.": "OK hoặc phím mũi tên để đổi giá trị.",
  "OK picks, Back cancels.": "OK để chọn, Quay lại để hủy.",
+ "OK turns a championship on or off.": "OK bật hoặc tắt một giải đấu.",
  "Off": "Tắt",
  "Open Settings → API and request a developer key.": "Mở Settings → API và yêu cầu khóa nhà phát triển.",
  "Partly Cloudy": "Có mây",
@@ -76,6 +79,7 @@
  "Shortcuts": "Lối tắt",
  "Shows": "Phim bộ",
  "Snow": "Tuyết",
+ "Sports": "Thể thao",
  "Sunrise {time}": "Bình minh {time}",
  "Sunset {time}": "Hoàng hôn {time}",
  "System": "Hệ thống",
@@ -157,5 +161,6 @@
  "{m}m": "{m} phút",
  "{n} cores": "{n} lõi",
  "{n} h ago": "{n} giờ trước",
- "{n} min ago": "{n} phút trước"
+ "{n} min ago": "{n} phút trước",
+ "← → switch tabs · OK opens": "← → chuyển tab · OK mở"
 }

@@ -20,9 +20,11 @@
  "Dim": "Dimmen",
  "Dollar": "Dollar",
  "Drizzle": "Motregen",
+ "Esports": "E-sport",
  "Explore": "Ontdekken",
  "Firmware": "Firmware",
  "Fog": "Mist",
+ "Football": "Voetbal",
  "For You": "Voor jou",
  "Forecast": "Verwachting",
  "Free, and it takes two minutes:": "Gratis, en het duurt twee minuten:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK voegt een app toe of haalt hem weg. ← → wijzigen de volgorde.",
  "OK or the arrows change the value.": "OK of de pijlen wijzigen de waarde.",
  "OK picks, Back cancels.": "OK kiest, Terug annuleert.",
+ "OK turns a championship on or off.": "OK zet een competitie aan of uit.",
  "Off": "Uit",
  "Open Settings → API and request a developer key.": "Open Instellingen → API en vraag een ontwikkelaarssleutel aan.",
  "Partly Cloudy": "Half bewolkt",
@@ -76,6 +79,7 @@
  "Shortcuts": "Snelkoppelingen",
  "Shows": "Series",
  "Snow": "Sneeuw",
+ "Sports": "Sport",
  "Sunrise {time}": "Zonsopkomst {time}",
  "Sunset {time}": "Zonsondergang {time}",
  "System": "Systeem",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} kernen",
  "{n} h ago": "{n} u geleden",
- "{n} min ago": "{n} min geleden"
+ "{n} min ago": "{n} min geleden",
+ "← → switch tabs · OK opens": "← → wisselen van tab · OK opent"
 }

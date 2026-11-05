@@ -20,9 +20,11 @@
  "Dim": "调暗",
  "Dollar": "美元",
  "Drizzle": "毛毛雨",
+ "Esports": "电竞",
  "Explore": "发现",
  "Firmware": "固件",
  "Fog": "雾",
+ "Football": "足球",
  "For You": "为你推荐",
  "Forecast": "预报",
  "Free, and it takes two minutes:": "免费，只需两分钟：",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "按 OK 添加或移除应用。← → 调整顺序。",
  "OK or the arrows change the value.": "按 OK 或方向键更改数值。",
  "OK picks, Back cancels.": "OK 选择，返回取消。",
+ "OK turns a championship on or off.": "按 OK 开启或关闭赛事。",
  "Off": "关",
  "Open Settings → API and request a developer key.": "打开 设置 → API，申请开发者密钥。",
  "Partly Cloudy": "多云",
@@ -76,6 +79,7 @@
  "Shortcuts": "快捷方式",
  "Shows": "剧集",
  "Snow": "雪",
+ "Sports": "体育",
  "Sunrise {time}": "日出 {time}",
  "Sunset {time}": "日落 {time}",
  "System": "系统",
@@ -157,5 +161,6 @@
  "{m}m": "{m} 分钟",
  "{n} cores": "{n} 核",
  "{n} h ago": "{n} 小时前",
- "{n} min ago": "{n} 分钟前"
+ "{n} min ago": "{n} 分钟前",
+ "← → switch tabs · OK opens": "← → 切换标签 · OK 打开"
 }

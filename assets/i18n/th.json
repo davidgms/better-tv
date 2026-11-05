@@ -20,9 +20,11 @@
  "Dim": "หรี่จอ",
  "Dollar": "ดอลลาร์",
  "Drizzle": "ฝนปรอย ๆ",
+ "Esports": "อีสปอร์ต",
  "Explore": "สำรวจ",
  "Firmware": "เฟิร์มแวร์",
  "Fog": "หมอก",
+ "Football": "ฟุตบอล",
  "For You": "สำหรับคุณ",
  "Forecast": "พยากรณ์",
  "Free, and it takes two minutes:": "ฟรี และใช้เวลาแค่สองนาที:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK เพิ่มหรือเอาแอปออก ← → เปลี่ยนลำดับ",
  "OK or the arrows change the value.": "กด OK หรือปุ่มลูกศรเพื่อเปลี่ยนค่า",
  "OK picks, Back cancels.": "OK เลือก, ย้อนกลับ ยกเลิก",
+ "OK turns a championship on or off.": "OK เปิดหรือปิดรายการแข่งขัน",
  "Off": "ปิด",
  "Open Settings → API and request a developer key.": "เปิด Settings → API แล้วขอคีย์สำหรับนักพัฒนา",
  "Partly Cloudy": "มีเมฆบางส่วน",
@@ -76,6 +79,7 @@
  "Shortcuts": "ทางลัด",
  "Shows": "ซีรีส์",
  "Snow": "หิมะ",
+ "Sports": "กีฬา",
  "Sunrise {time}": "พระอาทิตย์ขึ้น {time}",
  "Sunset {time}": "พระอาทิตย์ตก {time}",
  "System": "ระบบ",
@@ -157,5 +161,6 @@
  "{m}m": "{m} นาที",
  "{n} cores": "{n} คอร์",
  "{n} h ago": "{n} ชม.ที่แล้ว",
- "{n} min ago": "{n} นาทีที่แล้ว"
+ "{n} min ago": "{n} นาทีที่แล้ว",
+ "← → switch tabs · OK opens": "← → สลับแท็บ · OK เปิด"
 }

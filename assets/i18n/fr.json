@@ -20,9 +20,11 @@
  "Dim": "Atténuer",
  "Dollar": "Dollar",
  "Drizzle": "Bruine",
+ "Esports": "eSports",
  "Explore": "Explorer",
  "Firmware": "Micrologiciel",
  "Fog": "Brouillard",
+ "Football": "Football",
  "For You": "Pour vous",
  "Forecast": "Prévisions",
  "Free, and it takes two minutes:": "Gratuit, et ça prend deux minutes :",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK ajoute ou retire une appli. ← → changent l'ordre.",
  "OK or the arrows change the value.": "OK ou les flèches changent la valeur.",
  "OK picks, Back cancels.": "OK choisit, Retour annule.",
+ "OK turns a championship on or off.": "OK active ou désactive un championnat.",
  "Off": "Désactivé",
  "Open Settings → API and request a developer key.": "Ouvrez Paramètres → API et demandez une clé de développeur.",
  "Partly Cloudy": "Partiellement nuageux",
@@ -76,6 +79,7 @@
  "Shortcuts": "Raccourcis",
  "Shows": "Séries",
  "Snow": "Neige",
+ "Sports": "Sports",
  "Sunrise {time}": "Lever {time}",
  "Sunset {time}": "Coucher {time}",
  "System": "Système",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} cœurs",
  "{n} h ago": "il y a {n} h",
- "{n} min ago": "il y a {n} min"
+ "{n} min ago": "il y a {n} min",
+ "← → switch tabs · OK opens": "← → changent d’onglet · OK ouvre"
 }

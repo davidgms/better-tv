@@ -20,9 +20,11 @@
  "Dim": "Ztlumit",
  "Dollar": "Dolar",
  "Drizzle": "Mrholení",
+ "Esports": "E-sport",
  "Explore": "Objevovat",
  "Firmware": "Firmware",
  "Fog": "Mlha",
+ "Football": "Fotbal",
  "For You": "Pro vás",
  "Forecast": "Předpověď",
  "Free, and it takes two minutes:": "Zdarma, a zabere to dvě minuty:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK přidá nebo odebere aplikaci. ← → mění pořadí.",
  "OK or the arrows change the value.": "OK nebo šipky mění hodnotu.",
  "OK picks, Back cancels.": "OK vybere, Zpět zruší.",
+ "OK turns a championship on or off.": "OK zapne nebo vypne soutěž.",
  "Off": "Vypnuto",
  "Open Settings → API and request a developer key.": "Otevřete Nastavení → API a požádejte o vývojářský klíč.",
  "Partly Cloudy": "Polojasno",
@@ -76,6 +79,7 @@
  "Shortcuts": "Zkratky",
  "Shows": "Seriály",
  "Snow": "Sníh",
+ "Sports": "Sport",
  "Sunrise {time}": "Východ {time}",
  "Sunset {time}": "Západ {time}",
  "System": "Systém",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} jader",
  "{n} h ago": "před {n} h",
- "{n} min ago": "před {n} min"
+ "{n} min ago": "před {n} min",
+ "← → switch tabs · OK opens": "← → přepínají kartu · OK otevře"
 }

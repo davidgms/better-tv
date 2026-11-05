@@ -20,9 +20,11 @@
  "Dim": "Затемнення",
  "Dollar": "Долар",
  "Drizzle": "Мряка",
+ "Esports": "Кіберспорт",
  "Explore": "Огляд",
  "Firmware": "Прошивка",
  "Fog": "Туман",
+ "Football": "Футбол",
  "For You": "Для вас",
  "Forecast": "Прогноз",
  "Free, and it takes two minutes:": "Безкоштовно, і це займе дві хвилини:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK додає або прибирає застосунок. ← → змінюють порядок.",
  "OK or the arrows change the value.": "OK або стрілки змінюють значення.",
  "OK picks, Back cancels.": "OK — вибрати, «Назад» — скасувати.",
+ "OK turns a championship on or off.": "OK вмикає або вимикає турнір.",
  "Off": "Вимк.",
  "Open Settings → API and request a developer key.": "Відкрийте Налаштування → API і запросіть ключ розробника.",
  "Partly Cloudy": "Мінлива хмарність",
@@ -76,6 +79,7 @@
  "Shortcuts": "Ярлики",
  "Shows": "Серіали",
  "Snow": "Сніг",
+ "Sports": "Спорт",
  "Sunrise {time}": "Схід {time}",
  "Sunset {time}": "Захід {time}",
  "System": "Система",
@@ -157,5 +161,6 @@
  "{m}m": "{m} хв",
  "{n} cores": "Ядер: {n}",
  "{n} h ago": "{n} год тому",
- "{n} min ago": "{n} хв тому"
+ "{n} min ago": "{n} хв тому",
+ "← → switch tabs · OK opens": "← → змінюють вкладку · OK відкриває"
 }

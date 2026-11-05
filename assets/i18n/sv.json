@@ -20,9 +20,11 @@
  "Dim": "Dämpa",
  "Dollar": "Dollar",
  "Drizzle": "Duggregn",
+ "Esports": "E-sport",
  "Explore": "Utforska",
  "Firmware": "Firmware",
  "Fog": "Dimma",
+ "Football": "Fotboll",
  "For You": "För dig",
  "Forecast": "Prognos",
  "Free, and it takes two minutes:": "Gratis, och det tar två minuter:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK lägger till eller tar bort en app. ← → ändrar ordningen.",
  "OK or the arrows change the value.": "OK eller pilarna ändrar värdet.",
  "OK picks, Back cancels.": "OK väljer, Tillbaka avbryter.",
+ "OK turns a championship on or off.": "OK slår på eller av ett mästerskap.",
  "Off": "Av",
  "Open Settings → API and request a developer key.": "Öppna Inställningar → API och ansök om en utvecklarnyckel.",
  "Partly Cloudy": "Växlande molnighet",
@@ -76,6 +79,7 @@
  "Shortcuts": "Genvägar",
  "Shows": "Serier",
  "Snow": "Snö",
+ "Sports": "Sport",
  "Sunrise {time}": "Soluppgång {time}",
  "Sunset {time}": "Solnedgång {time}",
  "System": "System",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} kärnor",
  "{n} h ago": "för {n} h sedan",
- "{n} min ago": "för {n} min sedan"
+ "{n} min ago": "för {n} min sedan",
+ "← → switch tabs · OK opens": "← → byter flik · OK öppnar"
 }

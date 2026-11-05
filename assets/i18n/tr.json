@@ -20,9 +20,11 @@
  "Dim": "Karartma",
  "Dollar": "Dolar",
  "Drizzle": "Çiseleme",
+ "Esports": "E-spor",
  "Explore": "Keşfet",
  "Firmware": "Donanım yazılımı",
  "Fog": "Sisli",
+ "Football": "Futbol",
  "For You": "Senin İçin",
  "Forecast": "Tahmin",
  "Free, and it takes two minutes:": "Ücretsiz ve iki dakika sürer:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK bir uygulama ekler veya çıkarır. ← → sırayı değiştirir.",
  "OK or the arrows change the value.": "OK veya oklar değeri değiştirir.",
  "OK picks, Back cancels.": "OK seçer, Geri iptal eder.",
+ "OK turns a championship on or off.": "OK bir şampiyonayı açar veya kapatır.",
  "Off": "Kapalı",
  "Open Settings → API and request a developer key.": "Ayarlar → API'yi açın ve geliştirici anahtarı isteyin.",
  "Partly Cloudy": "Parçalı bulutlu",
@@ -76,6 +79,7 @@
  "Shortcuts": "Kısayollar",
  "Shows": "Diziler",
  "Snow": "Kar",
+ "Sports": "Spor",
  "Sunrise {time}": "Gün doğumu {time}",
  "Sunset {time}": "Gün batımı {time}",
  "System": "Sistem",
@@ -157,5 +161,6 @@
  "{m}m": "{m} dk",
  "{n} cores": "{n} çekirdek",
  "{n} h ago": "{n} sa önce",
- "{n} min ago": "{n} dk önce"
+ "{n} min ago": "{n} dk önce",
+ "← → switch tabs · OK opens": "← → sekme değiştirir · OK açar"
 }

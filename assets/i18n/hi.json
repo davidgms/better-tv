@@ -20,9 +20,11 @@
  "Dim": "मंद",
  "Dollar": "डॉलर",
  "Drizzle": "बूँदाबाँदी",
+ "Esports": "ई-स्पोर्ट्स",
  "Explore": "खोजें",
  "Firmware": "फ़र्मवेयर",
  "Fog": "कोहरा",
+ "Football": "फ़ुटबॉल",
  "For You": "आपके लिए",
  "Forecast": "पूर्वानुमान",
  "Free, and it takes two minutes:": "मुफ़्त, और दो मिनट लगते हैं:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK से ऐप जोड़ें या हटाएँ। ← → से क्रम बदलें।",
  "OK or the arrows change the value.": "OK या तीर से मान बदलें।",
  "OK picks, Back cancels.": "OK से चुनें, Back से रद्द करें।",
+ "OK turns a championship on or off.": "OK किसी चैंपियनशिप को चालू या बंद करता है।",
  "Off": "बंद",
  "Open Settings → API and request a developer key.": "Settings → API खोलें और डेवलपर कुंजी का अनुरोध करें।",
  "Partly Cloudy": "आंशिक बादल",
@@ -76,6 +79,7 @@
  "Shortcuts": "शॉर्टकट",
  "Shows": "शो",
  "Snow": "बर्फ़",
+ "Sports": "खेल",
  "Sunrise {time}": "सूर्योदय {time}",
  "Sunset {time}": "सूर्यास्त {time}",
  "System": "सिस्टम",
@@ -157,5 +161,6 @@
  "{m}m": "{m} मि",
  "{n} cores": "{n} कोर",
  "{n} h ago": "{n} घं पहले",
- "{n} min ago": "{n} मि पहले"
+ "{n} min ago": "{n} मि पहले",
+ "← → switch tabs · OK opens": "← → टैब बदलते हैं · OK खोलता है"
 }

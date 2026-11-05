@@ -86,6 +86,8 @@ var Prefs = (function () {
     shelf: function () { return pick('shelf', null); },
     /** The games card's filters: the kinds of games it shows. */
     sportsOn: function () { var v = pick('sportsOn', null); return v && v.length ? v : ['football', 'lol', 'valorant']; },
+    /** The championships the games card follows (Data.catalog ids). */
+    leaguesOn: function () { return pick('leaguesOn', ['uefa.champions', 'worlds', 'cblol', 'vctchampions', 'vctamericas']); },
     /** The shelf_apps of the build that last set the shelf, so a new one wins once over the TV's choice. */
     shelfConfig: function () { return pick('shelfConfig', ''); },
     /** The weather's city, picked on the TV (Home Settings → City), or config.properties' (or the time zone's). */
@@ -652,13 +654,44 @@ var Data = (function () {
   // ponytail: the teams are fixed here (ESPN ids); a setting when someone else wants their own.
   var TEAMS = ['3458', '2029', '363'];   // Athletico Paranaense, Palmeiras, Chelsea
   var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
-  var sports = stored('sports'), fetchingSports = false;   // {at, games: [{t, a, b, aId | aLogo, bId | bLogo, league, kind}]}
-  // The esports followed, by Liquipedia's tournament page: Worlds and CBLOL (LoL), Champions and VCT Americas (Valorant).
-  var ESPORTS = {
-    leagueoflegends: [[/^World Championship\/\d{4}\//, 'Worlds'], [/^CBLOL\/\d{4}\//, 'CBLOL']],
-    valorant: [[/^VCT\/\d{4}\/Champions\b/, 'VCT Champions'], [/^VCT\/\d{4}\/Americas League\b/, 'VCT Americas']]
-  };
-  var KIND = {leagueoflegends: 'lol', valorant: 'valorant'};
+  var sports = stored('sports2'), fetchingSports = false, sportsAgain = false;   // again: the championships changed meanwhile   // {at, games: [{t, a, b, aId | aLogo, bId | bLogo, league, kind, group}]}
+  // The championships the games card can follow, the ten most watched of each game (Home Settings → Next games picks
+  // them). Football from ESPN (its league ids); LoL and Valorant from Liquipedia (its tournament pages, any year).
+  var CATALOG = [
+    {kind: 'football', sym: 'soccer', tab: 0, leagues: [
+      {id: 'uefa.champions', name: 'UEFA Champions League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/2.png&w=64&h=64'},
+      {id: 'eng.1', name: 'Premier League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/23.png&w=64&h=64'},
+      {id: 'esp.1', name: 'LALIGA', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/15.png&w=64&h=64'},
+      {id: 'bra.1', name: 'Campeonato Brasileiro Série A', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/85.png&w=64&h=64'},
+      {id: 'ita.1', name: 'Serie A', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/12.png&w=64&h=64'},
+      {id: 'ger.1', name: 'Bundesliga', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/10.png&w=64&h=64'},
+      {id: 'fra.1', name: 'Ligue 1', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/9.png&w=64&h=64'},
+      {id: 'conmebol.libertadores', name: 'CONMEBOL Libertadores', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/58.png&w=64&h=64'},
+      {id: 'uefa.europa', name: 'UEFA Europa League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/2310.png&w=64&h=64'},
+      {id: 'bra.copa_do_brazil', name: 'Copa do Brasil', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/528.png&w=64&h=64'}]},
+    {kind: 'lol', sym: 'lol', tab: 1, title: 'League of Legends', wiki: 'leagueoflegends', leagues: [
+      {id: 'worlds', name: 'Worlds', match: /^World Championship\/\d{4}\//, logo: 'https://liquipedia.net/commons/images/thumb/7/7b/League_of_Legends_Worlds_darkmode.png/64px-League_of_Legends_Worlds_darkmode.png'},
+      {id: 'msi', name: 'MSI', match: /^Mid-Season Invitational\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5b/Mid-Season_Invitational_2026_darkmode.png/120px-Mid-Season_Invitational_2026_darkmode.png'},
+      {id: 'firststand', name: 'First Stand', match: /^First Stand Tournament\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/46/First_Stand_Tournament_icon_allmode.png/64px-First_Stand_Tournament_icon_allmode.png'},
+      {id: 'lck', name: 'LCK', match: /^LCK\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a9/LCK_2021_darkmode.png/64px-LCK_2021_darkmode.png'},
+      {id: 'lpl', name: 'LPL', match: /^LPL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/aa/LPL_2024_darkmode.png/120px-LPL_2024_darkmode.png'},
+      {id: 'lec', name: 'LEC', match: /^LEC\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/f0/LEC_darkmode.png/64px-LEC_darkmode.png'},
+      {id: 'lcs', name: 'LCS', match: /^LCS\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/3/3e/LCS_2021_icon.png'},
+      {id: 'cblol', name: 'CBLOL', match: /^CBLOL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/49/CBLOL_2021_icon_darkmode.png/64px-CBLOL_2021_icon_darkmode.png'},
+      {id: 'lcp', name: 'LCP', match: /^LCP\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/6/66/League_of_Legends_Championship_Pacific_icon_darkmode.png/73px-League_of_Legends_Championship_Pacific_icon_darkmode.png'},
+      {id: 'lolewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: ''}]},
+    {kind: 'valorant', sym: 'valorant', tab: 1, title: 'Valorant', wiki: 'valorant', leagues: [
+      {id: 'vctchampions', name: 'VCT Champions', match: /^VCT\/\d{4}\/Champions\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/ae/VCT_Champions_icon_allmode.png/64px-VCT_Champions_icon_allmode.png'},
+      {id: 'vctmasters', name: 'VCT Masters', match: /^VCT\/\d{4}\/Stage \d\/Masters\b/, logo: 'https://liquipedia.net/commons/images/thumb/7/7e/VCT_Masters_2026_allmode.png/120px-VCT_Masters_2026_allmode.png'},
+      {id: 'vctamericas', name: 'VCT Americas', match: /^VCT\/\d{4}\/Americas League\b/, logo: ''},
+      {id: 'vctemea', name: 'VCT EMEA', match: /^VCT\/\d{4}\/EMEA League\b/, logo: 'https://liquipedia.net/commons/images/thumb/3/31/VCT_EMEA_League_Stage_2_full_darkmode.png/150px-VCT_EMEA_League_Stage_2_full_darkmode.png'},
+      {id: 'vctpacific', name: 'VCT Pacific', match: /^VCT\/\d{4}\/Pacific League\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5e/VCT_Pacific_League_Stage_2_full_allmode.png/120px-VCT_Pacific_League_Stage_2_full_allmode.png'},
+      {id: 'vctchina', name: 'VCT China', match: /^VCT\/\d{4}\/China League\b/, logo: ''},
+      {id: 'gamechangers', name: 'Game Changers Championship', match: /^VCT\/\d{4}\/Game Changers Championship\b/, logo: 'https://liquipedia.net/commons/images/thumb/1/1e/VCT_Game_Changers_Championship_darkmode.png/120px-VCT_Game_Changers_Championship_darkmode.png'},
+      {id: 'vclbrazil', name: 'Challengers Brasil', match: /^VCL\/\d{4}\/Brazil\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/fb/VALORANT_Challengers_Brazil_2026_allmode.png/120px-VALORANT_Challengers_Brazil_2026_allmode.png'},
+      {id: 'vclna', name: 'Challengers North America', match: /^VCL\/\d{4}\/North America\b/, logo: ''},
+      {id: 'valewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: ''}]}
+  ];
 
   /** "2026-11-05T22:30Z" (ESPN, no seconds: old WebKit may not parse it) → epoch ms. */
   function utc(iso) {
@@ -667,14 +700,14 @@ var Data = (function () {
   }
 
   /** A team's next two games (ESPN's schedule, every competition). */
-  function teamGames(body) {
+  function teamGames(body, team) {
     var out = [], ev = (body && body.events) || [];
     for (var i = 0; i < ev.length && out.length < 2; i++) {
       var c = ev[i].competitions && ev[i].competitions[0], teams = (c && c.competitors) || [];
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
-        aId: teams[0].team.id, bId: teams[1].team.id, league: leagueName(ev[i].league), kind: 'football'});
+        aId: teams[0].team.id, bId: teams[1].team.id, league: leagueName(ev[i].league), kind: 'football', group: team});
     }
     return out;
   }
@@ -682,12 +715,12 @@ var Data = (function () {
   /** The championship's full name: "Campeonato Brasileiro" plus its division ("Série A"), "Copa do Brasil". */
   function leagueName(l) {
     if (!l) return '';
-    var name = l.name || l.shortName || '', division = /\.\d$/.test(l.slug || '') ? l.shortName || '' : '';
+    var name = l.name || l.shortName || '', division = /\.\d$/.test(l.slug || l.abbreviation || '') ? l.shortName || '' : '';
     return division && name.indexOf(division) < 0 ? name + ' ' + division : name;
   }
 
-  /** The Champions League's games in the next three weeks, every one (ESPN's scoreboard, about 15 KB gzipped). */
-  function uclGames(body) {
+  /** A football championship's games in the next three weeks, every one (ESPN's scoreboard, about 15 KB gzipped). */
+  function leagueGames(body, id) {
     var league = body && body.sports && body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
     var out = [], ev = (league && league.events) || [];
     for (var i = 0; i < ev.length; i++) {
@@ -695,7 +728,7 @@ var Data = (function () {
       if (teams.length !== 2 || ev[i].status === 'post') continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].shortDisplayName || teams[0].displayName, b: teams[1].shortDisplayName || teams[1].displayName,
-        aId: teams[0].id, bId: teams[1].id, league: league.name || 'UEFA Champions League', kind: 'football', ucl: true});
+        aId: teams[0].id, bId: teams[1].id, league: leagueName(league), kind: 'football', group: id});
     }
     return out;
   }
@@ -705,12 +738,12 @@ var Data = (function () {
 
   /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML), only of the leagues followed: each opponent's
    *  full name and its logo for dark backgrounds (Liquipedia's own image, 100 px), and the series length (Bo3, Bo5). */
-  function esportsGames(wiki, html) {
+  function esportsGames(game, html) {
     var out = [], items = String(html || '').split('<div class="match-info"').slice(1);
     for (var i = 0; i < items.length; i++) {
       var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
       var league = null;
-      for (var k = 0; tour && k < ESPORTS[wiki].length; k++) if (ESPORTS[wiki][k][0].test(tour[1])) league = ESPORTS[wiki][k][1];
+      for (var k = 0; tour && k < game.leagues.length; k++) if (game.leagues[k].match.test(tour[1])) league = game.leagues[k];
       if (!t || !league) continue;
       var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
@@ -721,7 +754,7 @@ var Data = (function () {
       }
       while (team.length < 2) team.push({name: 'TBD', logo: ''});
       out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,
-        league: league + (bo ? ' · ' + bo[1] : ''), kind: KIND[wiki]});
+        league: league.name + (bo ? ' · ' + bo[1] : ''), kind: game.kind, group: league.id});
     }
     return out;
   }
@@ -730,29 +763,41 @@ var Data = (function () {
     var now = Date.now();
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
-    var games = [], left = TEAMS.length + 3, failed = false;
+    sportsAgain = false;
+    var on = Prefs.leaguesOn(), football = CATALOG[0].leagues.filter(function (l) { return on.indexOf(l.id) >= 0; });
+    var wikis = CATALOG.slice(1).filter(function (g) { return g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }); });
+    var games = [], left = TEAMS.length + football.length + wikis.length, failed = false;
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
       if (--left) return;
       fetchingSports = false;
-      if (failed && sports) { sports.at = Date.now() - SPORTS_EVERY + 30 * 60000; return; }   // keep the last ones
+      if (failed && sports) {   // what came, and the last ones of what didn't (Liquipedia busy, a timeout)
+        var got = {};
+        games.forEach(function (g) { got[g.group] = true; });
+        games = games.concat(sports.games.filter(function (g) { return !got[g.group]; }));
+      }
       games.sort(function (x, y) { return x.t - y.t; });
       sports = {at: failed ? Date.now() - SPORTS_EVERY + 30 * 60000 : Date.now(), games: games};
-      store('sports', sports);
+      store('sports2', sports);
       changed();
+      if (sportsAgain) { sports.at = 0; refreshSports(); }
     }
     var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
     TEAMS.forEach(function (id) {
       get('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + id + '/schedule?fixture=true&lang=' + lang, {},
-        function (err, body) { one(err, err ? null : teamGames(body)); });
+        function (err, body) { one(err, err ? null : teamGames(body, id)); });
     });
-    get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=soccer&league=uefa.champions&dates=' + ymd(new Date())
-        + '-' + ymd(new Date(now + 21 * 86400000)) + '&lang=' + lang, {}, function (err, body) { one(err, err ? null : uclGames(body)); });
-    // Liquipedia's API asks for one page parse per 30 s at most: the two wikis 35 s apart, once per TV every few hours.
-    ['leagueoflegends', 'valorant'].forEach(function (wiki, i) {
+    var days = ymd(new Date()) + '-' + ymd(new Date(now + 21 * 86400000));
+    football.forEach(function (l) {
+      get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=soccer&league=' + l.id + '&dates=' + days + '&lang=' + lang, {},
+        function (err, body) { one(err, err ? null : leagueGames(body, l.id)); });
+    });
+    // Liquipedia's API asks for one page parse per 30 s at most: the wikis 35 s apart, once per TV every few hours, and
+    // only a wiki with a championship on.
+    wikis.forEach(function (game, i) {
       setTimeout(function () {
-        get('https://liquipedia.net/' + wiki + '/api.php?action=parse&page=Liquipedia:Matches&prop=text&format=json&origin=*', {},
-          function (err, body) { one(err, err ? null : esportsGames(wiki, body && body.parse && body.parse.text && body.parse.text['*'])); });
+        get('https://liquipedia.net/' + game.wiki + '/api.php?action=parse&page=Liquipedia:Matches&prop=text&format=json&origin=*', {},
+          function (err, body) { one(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*'])); });
       }, i * 35000);
     });
   }
@@ -771,19 +816,22 @@ var Data = (function () {
      *  With them all on, each team's next game and two of the Champions League and of each esport; with fewer, more. */
     sports: function (on) {
       var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, count = {};
-      var each = on.length === 1 ? 5 : on.length === 2 ? 3 : 2;
+      var leagues = Prefs.leaguesOn(), each = on.length === 1 ? 5 : on.length === 2 ? 3 : 2;
       for (var i = 0; i < games.length; i++) {
-        var g = games[i], kind = g.kind || (g.lol ? 'lol' : 'football');
-        var team = kind === 'football' ? TEAMS.filter(function (id) { return id === g.aId || id === g.bId; })[0] : '';
-        if (on.indexOf(kind) < 0 || g.t < since || seen[g.t + g.a]) continue;   // a derby comes twice
-        var group = g.ucl ? 'ucl' : kind;   // the Champions League counts as a game of its own, like LoL and Valorant
-        if (kind === 'football' && !g.ucl ? on.length > 1 && seen[team] : (count[group] || 0) >= each) continue;
-        count[group] = (count[group] || 0) + 1;
-        seen[team] = seen[g.t + g.a] = true;
+        var g = games[i], team = TEAMS.indexOf(g.group) >= 0;
+        // a derby comes twice; a championship turned off since the last fetch goes at once
+        if (on.indexOf(g.kind) < 0 || g.t < since || seen[g.t + g.a] || (!team && leagues.indexOf(g.group) < 0)) continue;
+        if (team ? on.length > 1 && seen[g.group] : (count[g.group] || 0) >= each) continue;   // each team's next game
+        count[g.group] = (count[g.group] || 0) + 1;
+        seen[g.group] = seen[g.t + g.a] = true;
         out.push(g);
       }
       return out;
     },
+    /** The championships to pick from (Home Settings → Next games). */
+    catalog: CATALOG,
+    /** A championship turned on or off: its games come now. */
+    leaguesChanged: function () { sportsAgain = fetchingSports; if (sports) sports.at = 0; refreshSports(); changed(); },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */

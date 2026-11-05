@@ -350,12 +350,12 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET; }
 
   function updateFocus() {
     var i, list;
@@ -385,6 +385,7 @@
     focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
     focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
     focusRows($('langpick'), st.lang, st.zone === Z.LANG);
+    focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
     if (langHint) langHint.textContent = (st.lang + 1) + ' / ' + languageChoices().length + '  ·  ' + tr('OK picks, Back cancels.');
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
@@ -398,7 +399,7 @@
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && i === index);
     var holder = sheet.querySelector('.rows');
     if (!holder) return;
-    var visible = 7, first = Math.max(0, Math.min(rows.length - visible, index - 3));
+    var visible = 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 78) + 'px)';
   }
 
@@ -1076,6 +1077,7 @@
     setClass($('langpick'), 'open', false);
     setClass($('about'), 'open', false);
     setClass($('photopick'), 'open', false);
+    setClass($('sportspick'), 'open', false);
     photosGen++;   // stops the Photos sheet's polling
     clearTimeout(photosTimer);
     closeField('citypick');
@@ -1096,6 +1098,7 @@
       {label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true, language: true,
         step: function (d) { if (d >= 0) openLanguages(); }},
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
@@ -1141,7 +1144,7 @@
     title.appendChild(document.createTextNode(tr('Home Settings')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     rowsNow = settingRows();
-    list.style.height = Math.min(rowsNow.length, 7) * 78 + 'px';
+    list.style.height = Math.min(rowsNow.length, 9) * 78 + 'px';
     for (var i = 0; i < rowsNow.length; i++) {
       var r = rowsNow[i], row = el('div', 'row' + (r.dim ? ' dim' : ''), holder, r.label);
       if (r.toggle !== undefined) setClass(el('div', 'toggle', row), 'on', r.toggle);
@@ -1165,6 +1168,87 @@
     updateFocus();
   }
 
+  // MARK: - Next games: the games and their ten championships, in two tabs (sports, esports), each one on or off
+
+  function gameName(g) { return g.title || tr('Football'); }
+
+  /** The games of the tab open (st.sgame -1), or the championships of one game (st.sgame, its index in Data.catalog). */
+  function gamesRows() {
+    var cat = Data.catalog;
+    if (st.sgame >= 0) return cat[st.sgame].leagues;
+    return cat.filter(function (g) { return g.tab === st.stab; });
+  }
+
+  function renderGames() {
+    var box = $('sportspick').firstChild, on = Prefs.leaguesOn(), cat = Data.catalog, game = st.sgame >= 0 ? cat[st.sgame] : null;
+    box.innerHTML = '';
+    var title = el('div', 'title', box);
+    sym(game ? game.sym : 'soccer', title);
+    title.appendChild(document.createTextNode(game ? gameName(game) : tr('Next games')));
+    if (!game) {
+      var tabs = el('div', 'gametabs', box);
+      el('span', 'gametab' + (st.stab === 0 ? ' on' : ''), tabs, tr('Sports'));
+      el('span', 'gametab' + (st.stab === 1 ? ' on' : ''), tabs, tr('Esports'));
+    }
+    var rows = gamesRows(), list = el('div', 'list', box), holder = el('div', 'rows', list);
+    list.style.height = Math.min(rows.length, 9) * 78 + 'px';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], row = el('div', 'row', holder);
+      if (game) {   // a championship: its logo, its name, on or off
+        var logo = el('span', 'logo', row);
+        if (r.logo) { var img = el('img', '', logo); img.src = r.logo; } else sym(game.sym, logo);
+        row.appendChild(document.createTextNode(r.name));
+        setClass(el('div', 'toggle', row), 'on', on.indexOf(r.id) >= 0);
+      } else {   // a game: its icon, its name, how many of its championships are on
+        sym(r.sym, el('span', 'logo', row));
+        row.appendChild(document.createTextNode(gameName(r)));
+        var n = r.leagues.filter(function (l) { return on.indexOf(l.id) >= 0; }).length, v = el('span', 'value', row);
+        v.appendChild(document.createTextNode(n + ' / ' + r.leagues.length));
+        el('span', 'chev', v, '›');
+      }
+      hover(row, Z.SPORTSET, i);
+    }
+    el('div', 'hint', box, game ? tr('OK turns a championship on or off.') : tr('← → switch tabs · OK opens'));
+    updateFocus();
+  }
+
+  function openGames() {
+    setClass($('settings'), 'open', false);
+    st.zone = Z.SPORTSET;
+    st.sgame = -1;
+    st.srow = 0;
+    renderGames();
+    setClass($('sportspick'), 'open', true);
+    updateFocus();
+  }
+
+  function activateGames() {
+    var rows = gamesRows(), r = rows[st.srow];
+    if (!r) return;
+    if (st.sgame < 0) { st.sgame = Data.catalog.indexOf(r); st.srow = 0; renderGames(); return; }
+    var on = Prefs.leaguesOn().slice(), at = on.indexOf(r.id);
+    if (at >= 0) on.splice(at, 1); else on.push(r.id);
+    Prefs.set('leaguesOn', on);
+    Data.leaguesChanged();
+    renderGames();
+  }
+
+  /** Back: from a game's championships to the games, from there to Home Settings (on the Next games row). */
+  function backGames() {
+    if (st.sgame >= 0) {
+      var game = Data.catalog[st.sgame];
+      st.sgame = -1;
+      st.stab = game.tab;
+      st.srow = Math.max(0, gamesRows().indexOf(game));
+      renderGames();
+      return;
+    }
+    setClass($('sportspick'), 'open', false);
+    openSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].games) st.row = i;
+    updateFocus();
+  }
+
   // MARK: - Language: a list of every catalogue in its own name, as on Android (moving through it doesn't switch the app)
 
   var langHint = null;
@@ -1184,7 +1268,7 @@
     box.innerHTML = '';
     el('div', 'title', box, tr('Language'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(choices.length, 7) * 78 + 'px';
+    list.style.height = Math.min(choices.length, 9) * 78 + 'px';
     for (var i = 0; i < choices.length; i++) {
       var row = el('div', 'row', holder, choices[i] === 'auto' ? tr('Automatic') : I18N.languageName(choices[i]));
       if (i === current) sym('check', el('span', 'value', row));
@@ -1262,7 +1346,7 @@
     box.innerHTML = '';
     el('div', 'title', box, tr('City'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(cityRows(), 7) * 78 + 'px';
+    list.style.height = Math.min(cityRows(), 9) * 78 + 'px';
     textField(holder, Z.CITY, typed, tr("Type the city's name"), tr('City'));
     var search = el('div', 'row', holder, tr('Search'));
     sym('chevron_right', el('span', 'value', search));
@@ -1596,7 +1680,7 @@
     sym('apps', title);
     title.appendChild(document.createTextNode(tr('Shelf')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(e.rows.length, 7) * 78 + 'px';
+    list.style.height = Math.min(e.rows.length, 9) * 78 + 'px';
     for (var i = 0; i < e.rows.length; i++) {
       var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row', holder, a.title);
       var place = el('span', 'value', row, at >= 0 ? '#' + (at + 1) : tr('shelf|Off'));
@@ -1705,6 +1789,9 @@
       case Z.LANG:
         closeLanguages(true);
         return;
+      case Z.SPORTSET:
+        activateGames();
+        return;
       case Z.CITY:
         activateCity();
         return;
@@ -1791,6 +1878,10 @@
       case Z.LANG:
         if (dy) st.lang = Math.max(0, Math.min(languageChoices().length - 1, st.lang + dy));
         break;
+      case Z.SPORTSET:
+        if (dy) st.srow = Math.max(0, Math.min(gamesRows().length - 1, st.srow + dy));
+        else if (dx && st.sgame < 0 && st.stab !== (dx > 0 ? 1 : 0)) { st.stab = dx > 0 ? 1 : 0; st.srow = 0; renderGames(); return; }
+        break;
       case Z.CITY:
         if (dy) st.city = Math.max(0, Math.min(cityRows() - 1, st.city + dy));
         break;
@@ -1810,6 +1901,7 @@
       return;
     }
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
+    if (st.zone === Z.SPORTSET) { backGames(); return; }
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
@@ -1823,7 +1915,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS || zone === Z.SPORTSET))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -1835,6 +1927,7 @@
       else if (zone === Z.DRAWER) st.drawer = index;
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
+      else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.SETTINGS) st.row = index;
       else if (zone === Z.EDIT) st.edit = index;
       else if (zone === Z.LANG) st.lang = index;

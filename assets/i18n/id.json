@@ -20,9 +20,11 @@
  "Dim": "Redup",
  "Dollar": "Dolar",
  "Drizzle": "Gerimis",
+ "Esports": "Esports",
  "Explore": "Jelajahi",
  "Firmware": "Firmware",
  "Fog": "Kabut",
+ "Football": "Sepak bola",
  "For You": "Untuk Anda",
  "Forecast": "Prakiraan",
  "Free, and it takes two minutes:": "Gratis, dan hanya dua menit:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK menambah atau menghapus aplikasi. ← → mengubah urutan.",
  "OK or the arrows change the value.": "OK atau tanda panah mengubah nilai.",
  "OK picks, Back cancels.": "OK memilih, Kembali membatalkan.",
+ "OK turns a championship on or off.": "OK menyalakan atau mematikan kejuaraan.",
  "Off": "Mati",
  "Open Settings → API and request a developer key.": "Buka Settings → API dan minta kunci developer.",
  "Partly Cloudy": "Berawan Sebagian",
@@ -76,6 +79,7 @@
  "Shortcuts": "Pintasan",
  "Shows": "Serial",
  "Snow": "Salju",
+ "Sports": "Olahraga",
  "Sunrise {time}": "Matahari terbit {time}",
  "Sunset {time}": "Matahari terbenam {time}",
  "System": "Sistem",
@@ -157,5 +161,6 @@
  "{m}m": "{m} mnt",
  "{n} cores": "{n} inti",
  "{n} h ago": "{n} jam lalu",
- "{n} min ago": "{n} mnt lalu"
+ "{n} min ago": "{n} mnt lalu",
+ "← → switch tabs · OK opens": "← → ganti tab · OK membuka"
 }

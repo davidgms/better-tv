@@ -20,9 +20,11 @@
  "Dim": "Escurecer",
  "Dollar": "Dólar",
  "Drizzle": "Garoa",
+ "Esports": "eSports",
  "Explore": "Explorar",
  "Firmware": "Firmware",
  "Fog": "Neblina",
+ "Football": "Futebol",
  "For You": "Para você",
  "Forecast": "Previsão",
  "Free, and it takes two minutes:": "É grátis e leva dois minutos:",
@@ -52,6 +54,7 @@
  "OK adds or removes an app. ← → change the order.": "OK põe ou tira um app da prateleira. ← → mudam a ordem.",
  "OK or the arrows change the value.": "OK ou as setas mudam o valor.",
  "OK picks, Back cancels.": "OK escolhe, Voltar cancela.",
+ "OK turns a championship on or off.": "OK ativa ou desativa um campeonato.",
  "Off": "Desligado",
  "Open Settings → API and request a developer key.": "Abra Configurações → API e peça uma chave de desenvolvedor.",
  "Partly Cloudy": "Parcialmente nublado",
@@ -76,6 +79,7 @@
  "Shortcuts": "Atalhos",
  "Shows": "Séries",
  "Snow": "Neve",
+ "Sports": "Esportes",
  "Sunrise {time}": "Nascer {time}",
  "Sunset {time}": "Pôr do sol {time}",
  "System": "Sistema",
@@ -157,5 +161,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} núcleos",
  "{n} h ago": "há {n} h",
- "{n} min ago": "há {n} min"
+ "{n} min ago": "há {n} min",
+ "← → switch tabs · OK opens": "← → trocam a aba · OK abre"
 }
