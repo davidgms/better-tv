@@ -82,7 +82,7 @@
     ['nfl', /nfl/, /^nfl/i, ['#013369', '#00163D']],
     ['globoplay', /globoplay/, /globoplay/i, ['#FF8A1F', '#FF2D5A']],
     ['jellyfin', /jellyfin/i, /jellyfin/i, ['#AA5CC3', '#00A4DC']],
-    ['spotify', /spotify/, /spotify/i, ['#1DB954', '#0F7A36']]
+    ['spotify', /spotify/, /spotify/i, ['#1C1C1E', '#000000']]   // its green logo on black, as in the app
   ];
   // Apps shown at once, as on Android: 8 (today's smallest tiles, 178 wide); the shelf scrolls for the rest. The
   // built-in list keeps 8 too.
@@ -700,15 +700,17 @@
     box.style.display = parts.length ? '' : 'none';
   }
 
-  // MARK: - Recent: the last app opened from here, big, on its brand color
+  // MARK: - Recent: the last app opened from here, a wide tile before the shelf
 
   var RECENT_KEY = 'btv.recent', recent = null;
   try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) {}
 
   function setRecent(app) {
+    var first = !recent;
     recent = {id: app.id, title: app.title, color: app.color};
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
     renderRecent();
+    if (first) renderShelf();   // the shelf makes room for it
   }
 
   function renderRecent() {
@@ -718,13 +720,50 @@
     if (!recent) return;
     var app = null;
     for (var i = 0; i < apps.length; i++) if (apps[i].id === recent.id) app = apps[i];
+    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, r, 30);
     el('div', 'tag', r, tr('Recent'));
-    var art = el('div', 'art', r);   // the app's own logo, small, on its brand color
-    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 28);
-    el('div', 'label', r, tr('Continue watching'));
-    el('div', 'name', r, (app || recent).title);
-    el('div', 'open', r, tr('Open'));
     hover(r, Z.RECENT, 0);
+  }
+
+  // MARK: - Sports: the next games of the teams followed, beside the photos
+
+  var sportsShown = '';
+
+  function renderSports() {
+    var games = Data.sports(), now = new Date(), key = JSON.stringify(games) + I18N.lang + now.getDate();
+    if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
+    sportsShown = key;
+    var box = $('sports');
+    box.innerHTML = '';
+    el('div', 'head', box, tr('Next games'));
+    if (!games.length) { el('div', 'empty', box, tr('No games soon')); return; }
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    for (var i = 0; i < games.length && i < 5; i++) {
+      var g = games[i], d = new Date(g.t), days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
+      var row = el('div', 'game' + (g.lol ? ' lol' : ''), box), when = el('div', 'when', row);
+      el('b', '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', g.t) + ' ' + d.getDate());
+      el('span', '', when, formatDate('format|h:mm', g.t));
+      var teams = el('div', 'teams', row);
+      sportsTeam(teams, g.a, g.aId);
+      el('i', '', teams, '×');
+      sportsTeam(teams, g.b, g.bId);
+      el('div', 'league', row, g.stage ? g.league + ' · ' + stageName(g.stage) : g.league);
+    }
+  }
+
+  /** Liquipedia's stage names, in English: the usual ones translated. */
+  function stageName(s) {
+    return s === 'Quarterfinals' ? tr('Quarterfinals') : s === 'Semifinals' ? tr('Semifinals') : s === 'Grand Final' ? tr('Grand Final') : s;
+  }
+
+  function sportsTeam(box, name, id) {
+    var t = el('span', 'team', box);
+    if (id) {   // ESPN's logo, resized by ESPN to 64 px (the original is 500)
+      var img = el('img', '', t);
+      img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      img.src = 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=64&h=64';
+    }
+    el('span', '', t, name);
   }
 
   // MARK: - Shelf
@@ -733,9 +772,18 @@
 
   function renderShelf() {
     var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 28, pad = 36;
+    // The recent app first, 1.75 tiles wide, then a line, then the apps: all in the same 1760 px.
+    var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 : 0;
     // 16:9 tiles, as on Android: never taller than 126, and the glass keeps its bottom edge.
-    var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n)), th = tw * 9 / 16;
-    var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width) / 2;
+    var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap - line) / Math.max(1, n + wide)), th = tw * 9 / 16;
+    var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width - wide * tw - line) / 2;
+    var r = $('recent'), sep = $('shelfsep'), y = (854 + 126 - th) + 'px';
+    r.style.left = left + 'px';
+    r.style.top = sep.style.top = y;
+    r.style.width = wide * tw + 'px';
+    r.style.height = sep.style.height = th + 'px';
+    sep.style.left = (left + wide * tw + gap) + 'px';
+    left += wide * tw + line;
     var platter = $('platter');
     platter.style.display = n ? '' : 'none';
     platter.style.left = (left - pad) + 'px';
@@ -1600,17 +1648,21 @@
     var tiles = $('tiles').children, cardNodes = $('cards').children;
     switch (st.zone) {
       case Z.SHELF:
-        if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
+        if (dx < 0 && st.shelf === 0 && recent) st.zone = Z.RECENT;
+        else if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else if (recent) st.zone = Z.RECENT;
           else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         }
         break;
-      case Z.RECENT:
-        if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
-        else if (dy > 0 && shelf.length) st.zone = Z.SHELF;
+      case Z.RECENT:   // on the shelf's row, left of the apps
+        if (dx > 0 && shelf.length) { st.zone = Z.SHELF; st.shelf = shelfFirst; }
+        else if (dy > 0) { openDrawer(); return; }
+        else if (dy < 0) {
+          if (cards.length) { st.zone = Z.CARDS; st.card = 0; }
+          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        }
         break;
       case Z.CARDS:
         if (dx) st.card = Math.max(0, Math.min(cards.length - 1, st.card + dx));
@@ -1623,7 +1675,7 @@
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
-          else st.zone = recent ? Z.RECENT : Z.SHELF;
+          else st.zone = Z.SHELF;
         }
         break;
       case Z.DRAWER:
@@ -1957,6 +2009,7 @@
 
   Data.onChange(function () {
     renderStatus();
+    renderSports();
     renderQuotes();
     renderCards();
     renderPanels();
@@ -2007,6 +2060,7 @@
   }
   renderAll();
   renderBanner();
+  renderSports();
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });

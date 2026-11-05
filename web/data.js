@@ -645,6 +645,73 @@ var Data = (function () {
 
   var SYMBOLS = {USD: '$', BRL: 'R$ ', EUR: '€', GBP: '£', JPY: '¥'};
 
+  // MARK: - Sports: the next games of a few football teams (ESPN) and of LoL's Worlds (Liquipedia)
+
+  // ponytail: the teams are fixed here (ESPN ids); a setting when someone else wants their own.
+  var TEAMS = ['3458', '2029', '363'];   // Athletico Paranaense, Palmeiras, Chelsea
+  var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
+  var sports = stored('sports'), fetchingSports = false;   // {at, games: [{t, a, b, aId, bId, league, lol}]}
+
+  /** "2026-11-05T22:30Z" (ESPN, no seconds: old WebKit may not parse it) → epoch ms. */
+  function utc(iso) {
+    var m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(iso || '');
+    return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : 0;
+  }
+
+  /** A team's next two games (ESPN's schedule, every competition). */
+  function teamGames(body) {
+    var out = [], ev = (body && body.events) || [];
+    for (var i = 0; i < ev.length && out.length < 2; i++) {
+      var c = ev[i].competitions && ev[i].competitions[0], teams = (c && c.competitors) || [];
+      if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
+      if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
+      out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
+        aId: teams[0].team.id, bId: teams[1].team.id, league: (ev[i].league && ev[i].league.shortName) || ''});
+    }
+    return out;
+  }
+
+  /** Worlds' upcoming matches: the carousel at the top of Liquipedia's page for this year (35 KB of HTML). */
+  function worldsGames(html) {
+    var out = [], items = String(html || '').split('match-info--vertical').slice(1);
+    for (var i = 0; i < items.length; i++) {
+      var t = /data-timestamp="(\d+)"/.exec(items[i]), stage = /match-info-stage">([^<]*)/.exec(items[i]);
+      var names = [], re = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/g, m;
+      while ((m = re.exec(items[i])) && names.length < 2) names.push(m[1] || m[2] || 'TBD');
+      if (!t) continue;
+      out.push({t: +t[1] * 1000, a: names[0] || 'TBD', b: names[1] || 'TBD', league: 'Worlds', stage: stage ? stage[1] : '', lol: true});
+    }
+    return out;
+  }
+
+  function refreshSports() {
+    var now = Date.now();
+    if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
+    fetchingSports = true;
+    var games = [], left = TEAMS.length + 1, failed = false;
+    function one(err, list) {
+      if (err) failed = true; else games = games.concat(list);
+      if (--left) return;
+      fetchingSports = false;
+      if (failed && sports) { sports.at = Date.now() - SPORTS_EVERY + 30 * 60000; return; }   // keep the last ones
+      games.sort(function (x, y) { return x.t - y.t; });
+      sports = {at: failed ? Date.now() - SPORTS_EVERY + 30 * 60000 : Date.now(), games: games};
+      store('sports', sports);
+      changed();
+    }
+    var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
+    TEAMS.forEach(function (id) {
+      get('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + id + '/schedule?fixture=true&lang=' + lang, {},
+        function (err, body) { one(err, err ? null : teamGames(body)); });
+    });
+    // Liquipedia's API asks for one page parse per 30 s at most: this is one per TV every few hours.
+    get('https://liquipedia.net/leagueoflegends/api.php?action=parse&page=World_Championship/' + new Date().getFullYear()
+        + '&section=0&prop=text&format=json&origin=*', {}, function (err, body) {
+      // No page (before the year's Worlds is listed) is no games, not a failure.
+      one(err, err ? null : worldsGames(body && body.parse && body.parse.text && body.parse.text['*']));
+    });
+  }
+
   return {
     COINS: COINS,
     get city() { return Prefs.city(); },
@@ -654,7 +721,19 @@ var Data = (function () {
     appFor: appFor,
     usable: usable,
     services: services,
-    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); },
+    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
+    /** The next games to show: each team's next one and up to two of Worlds, by time (a game shows 2 h after it starts). */
+    sports: function () {
+      var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, lol = 0;
+      for (var i = 0; i < games.length; i++) {
+        var g = games[i], team = g.lol ? '' : TEAMS.filter(function (id) { return id === g.aId || id === g.bId; })[0];
+        if (g.t < since || seen[g.t + g.a] || (g.lol ? lol >= 2 : seen[team])) continue;   // a derby comes twice
+        if (g.lol) lol++; else seen[team] = true;
+        seen[g.t + g.a] = true;
+        out.push(g);
+      }
+      return out;
+    },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */
