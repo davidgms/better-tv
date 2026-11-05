@@ -601,7 +601,10 @@
     photoStatus(function (s) {
       // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
       if (s && s.photos) {
-        helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
+        // In the order set on the phone, without the ones kept off the TV there.
+        var off = s.hidden || [];
+        helperPhotos = [];
+        for (var i = 0; i < s.photos.length; i++) if (off.indexOf(s.photos[i]) < 0) helperPhotos.push(HELPER + '/photos/' + s.photos[i]);
         photoInfo = {};
         for (var n in s.info || {}) photoInfo[HELPER + '/photos/' + n] = s.info[n];
       }
@@ -640,12 +643,12 @@
           for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
           if (shown) {
             setClass(next, 'go', false);
-            move(next, 100);
+            slideTo(next, 100);
             next.offsetWidth;   // the start place is drawn before it moves
             setClass(next, 'go', true);
-            move(shown, -100);
+            slideTo(shown, -100);
           }
-          move(next, 0);
+          slideTo(next, 0);
           front = slides.indexOf(next);
           skeleton(b, false);
         }
@@ -656,18 +659,22 @@
     if (photos.length > 1) bannerTimer = setInterval(show, BANNER_EVERY);
   }
 
-  /** One banner slide: the blurred fill (a 48 × 27 canvas, stretched), the photo, its day and place. */
+  /**
+   * One banner slide: the blurred fill, the photo, its day and place. The fill is the photo drawn small and blurred on
+   * a 192 × 108 canvas, then stretched: blurred at that size it stays smooth when stretched (a tiny canvas stretched
+   * alone shows its pixels as soft blocks). Drawn once per photo, so the TV doesn't blur anything while it moves.
+   */
   function slide(b) {
     var s = el('div', 'slide', b), c = el('canvas', 'fill', s);
-    c.width = 48;
-    c.height = 27;
+    c.width = 192;
+    c.height = 108;
     el('div', 'photo', s);
     el('div', 'info', s);
-    move(s, 100);
+    slideTo(s, 100);
     return s;
   }
 
-  function move(e, percent) {
+  function slideTo(e, percent) {
     e.style.webkitTransform = e.style.transform = 'translate3d(' + percent + '%, 0, 0)';
   }
 
@@ -675,7 +682,11 @@
     var c = s.firstChild, ctx = c.getContext('2d');
     // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
     var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
-    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
+    // Older TVs have no canvas filter: there the plain small copy, which is still soft.
+    ctx.filter = 'blur(7px)';
+    // A little bigger than the canvas, so the blur doesn't fade into the edges.
+    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
+    ctx.filter = 'none';
     ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
     ctx.fillRect(0, 0, c.width, c.height);
     s.children[1].style.backgroundImage = 'url("' + url + '")';
@@ -1970,6 +1981,10 @@
   window.addEventListener('resize', fit);
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
   window.addEventListener('appcontrol', reopened);        // Samsung: the same
+  // Changes made on the phone (order, on or off the TV, deleted) reach the banner within PHOTOS_EVERY. One small local
+  // request, only while the home screen shows; the banner redraws only when the list changed.
+  var PHOTOS_EVERY = 20000;
+  setInterval(function () { if (!document.hidden && st.zone !== Z.PHOTOS) loadPhotos(); }, PHOTOS_EVERY);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hideSaver(); hideAmbient(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back

@@ -25,6 +25,17 @@ if grep -nE '\.(includes|startsWith|endsWith|padStart|padEnd|repeat|find|findInd
   echo "web/ calls something older TVs don't have (above)." >&2
   exit 1
 fi
+# Two functions with one name in the same scope: the later one silently wins (a banner "move" once replaced the
+# remote's "move" in home.js, and the shelf went blank). Checked at the top level and in each file's main wrapper
+# (indent 0 or 2), where all of these files keep their functions.
+dupes=$(for f in web/*.js webos/home-helper/*.js; do
+  grep -nE '^ {0,2}function [A-Za-z_$][A-Za-z0-9_$]*\(' "$f" | sed -E "s#^[0-9]+:( *)function ([A-Za-z0-9_\$]+).*#$f:\1\2#"
+done | sort | uniq -d)
+if [ -n "$dupes" ]; then
+  echo "$dupes"
+  echo "A function name is declared twice in one scope (above): rename one." >&2
+  exit 1
+fi
 # Nor do they have CSS custom properties, grid or backdrop-filter (home.css says why).
 if grep -nE '(^|[{;])[[:space:]]*(--[a-zA-Z-]+[[:space:]]*:|[a-z-]+[[:space:]]*:[^;{}]*var\(|display[[:space:]]*:[[:space:]]*(inline-)?grid([^a-z-]|$)|grid-[a-z-]+[[:space:]]*:|(-webkit-)?backdrop-filter[[:space:]]*:)' web/*.css; then
   echo "web/ uses CSS older TVs don't have (above)." >&2
