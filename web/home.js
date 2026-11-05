@@ -1134,7 +1134,8 @@
   var langHint = null;
 
   function languageChoices() {
-    return ['auto'].concat(I18N.languages());
+    // Português and English first (the main ones), then the rest in the catalogues' order.
+    return ['auto', 'pt', 'en'].concat(I18N.languages().filter(function (c) { return c !== 'pt' && c !== 'en'; }));
   }
 
   /** The language in use: "auto", or the catalogue the setting resolved to ("pt-BR" in config.properties is "pt"). */
