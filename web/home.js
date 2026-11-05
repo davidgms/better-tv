@@ -352,7 +352,7 @@
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gdrop: -1, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES; }
@@ -812,12 +812,27 @@
     return out;
   }
 
+  /** The date dropdown's choices: any day, then today and the next six days, by name (midnight of each, -1 for any). */
+  function gamesPageDays() {
+    var now = new Date(), out = [-1];
+    for (var i = 0; i < 7; i++) out.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i).getTime());
+    return out;
+  }
+
+  function dayName(day) {
+    if (day < 0) return tr('Any day');
+    var d = new Date(day), today = gamesPageDays()[1];
+    return day === today ? tr('Today') : day === today + 86400000 ? tr('Tomorrow') : formatDate('format|EEE', day) + ' ' + d.getDate();
+  }
+
   /** The games the dropdown and the search leave: a team's name finds it in every game it plays (Vitality in CS2, LoL
    *  and Valorant; Flamengo in football and its esports teams). At most 80. */
   function gamesPageList() {
     var kind = gamesPageKinds()[st.gkind] || '', words = plain(gamesPageQuery).split(/\s+/).filter(function (w) { return w; });
+    var day = gamesPageDays()[st.gday] || -1;
     return Data.allGames().filter(function (g) {
       if (kind && g.kind !== kind) return false;
+      if (day >= 0) { var d = new Date(g.t); if (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() !== day) return false; }
       if (!words.length) return g.group !== 'other';   // other tournaments only when searched for
       var game = kindGame(g.kind), text = plain([g.a, g.b, g.league, game ? gameName(game) : ''].join(' '));
       return words.every(function (w) { return text.indexOf(w) >= 0; });
@@ -832,11 +847,16 @@
     var kinds = gamesPageKinds(), game = kindGame(kinds[st.gkind] || '');
     box.innerHTML = '';
     el('div', 'title', box, tr('Next games'));
-    var pick = el('div', 'pick', box);   // the dropdown: one game at a time
+    var pick = el('div', 'pick', box);   // the dropdowns: one game, one day
     if (game) gameMark(game, pick);
     el('span', 'label', pick, game ? gameName(game) : tr('All games'));
     sym('chevron_down', pick);
-    hover(pick, Z.GAMES, -2);
+    hover(pick, Z.GAMES, -3);
+    var date = el('div', 'pick date', box);
+    sym('calendar', date);
+    el('span', 'label', date, dayName(gamesPageDays()[st.gday] || -1));
+    sym('chevron_down', date);
+    hover(date, Z.GAMES, -2);
     var search = el('div', 'search', box);
     sym('search', search);
     var field = el('input', '', search);
@@ -849,12 +869,17 @@
     hover(search, Z.GAMES, -1);
     el('div', 'rows', el('div', 'list', box));
     renderGamesRows();
-    if (st.gdrop >= 0) {   // the dropdown, open
-      var menu = el('div', 'menu', box);
-      for (var i = 0; i < kinds.length; i++) {
-        var gm = kindGame(kinds[i]), opt = el('div', 'opt' + (i === st.gkind ? ' on' : ''), menu);
-        if (gm) gameMark(gm, el('span', 'mark', opt));
-        opt.appendChild(document.createTextNode(gm ? gameName(gm) : tr('All games')));
+    if (st.gdrop >= 0) {   // a dropdown, open: the games, or the days
+      var menu = el('div', 'menu' + (st.gmenu === 'day' ? ' days' : ''), box), days = gamesPageDays();
+      var n = st.gmenu === 'day' ? days.length : kinds.length, chosen = st.gmenu === 'day' ? st.gday : st.gkind;
+      for (var i = 0; i < n; i++) {
+        var opt = el('div', 'opt' + (i === chosen ? ' on' : ''), menu);
+        if (st.gmenu === 'day') opt.appendChild(document.createTextNode(dayName(days[i])));
+        else {
+          var gm = kindGame(kinds[i]);
+          if (gm) gameMark(gm, el('span', 'mark', opt));
+          opt.appendChild(document.createTextNode(gm ? gameName(gm) : tr('All games')));
+        }
         hover(opt, Z.GAMES, -100 - i);
       }
     }
@@ -886,7 +911,8 @@
   /** The focus on the page, and the list scrolled so the focused game shows (8 at once). */
   function focusGames() {
     var page = $('gamespage'), rows = page.querySelectorAll('.rows .row'), on = st.zone === Z.GAMES;
-    setClass(page.querySelector('.pick'), 'focus', on && st.grow === -2 && st.gdrop < 0);
+    var picks = page.querySelectorAll('.pick');
+    for (var p = 0; p < picks.length; p++) setClass(picks[p], 'focus', on && st.grow === -3 + p && st.gdrop < 0);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.grow === i);
     var opts = page.querySelectorAll('.menu .opt');
@@ -913,19 +939,25 @@
 
   /** OK: on the dropdown, it opens (or picks the game under the focus); on the search, the TV's keyboard. */
   function activateGamesPage() {
-    if (st.gdrop >= 0) { st.gkind = st.gdrop; st.gdrop = -1; st.grow = -2; renderGamesPage(); return; }
-    if (st.grow === -2) { st.gdrop = st.gkind; renderGamesPage(); return; }
+    if (st.gdrop >= 0) {
+      if (st.gmenu === 'day') { st.gday = st.gdrop; st.grow = -2; } else { st.gkind = st.gdrop; st.grow = -3; }
+      st.gdrop = -1;
+      renderGamesPage();
+      return;
+    }
+    if (st.grow === -3 || st.grow === -2) { st.gmenu = st.grow === -2 ? 'day' : 'kind'; st.gdrop = st.grow === -2 ? st.gday : st.gkind; renderGamesPage(); return; }
     if (st.grow === -1) openField('gamespage');
   }
 
-  /** ← → between the dropdown and the search; ↓ into the games, ↑ from the first game back to the dropdown. */
+  /** ← → between the two dropdowns and the search; ↓ into the games, ↑ from the first game back to the dropdown. */
   function moveGamesPage(dx, dy) {
-    if (st.gdrop >= 0) { if (dy) st.gdrop = Math.max(0, Math.min(gamesPageKinds().length - 1, st.gdrop + dy)); focusGames(); return; }
+    var options = st.gmenu === 'day' ? gamesPageDays().length : gamesPageKinds().length;
+    if (st.gdrop >= 0) { if (dy) st.gdrop = Math.max(0, Math.min(options - 1, st.gdrop + dy)); focusGames(); return; }
     var n = $('gamespage').querySelectorAll('.rows .row').length;
     if (st.grow < 0) {
-      if (dx) st.grow = dx > 0 ? -1 : -2;
+      if (dx) st.grow = Math.max(-3, Math.min(-1, st.grow + dx));
       else if (dy > 0 && n) st.grow = 0;
-    } else if (dy) st.grow = dy < 0 && st.grow === 0 ? -2 : Math.max(0, Math.min(n - 1, st.grow + dy));
+    } else if (dy) st.grow = dy < 0 && st.grow === 0 ? -3 : Math.max(0, Math.min(n - 1, st.grow + dy));
     focusGames();
   }
 
@@ -2078,7 +2110,7 @@
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.SPORTSET) st.srow = index;
-      else if (zone === Z.GAMES) {   // -2 the dropdown, -1 the search, 0 on the games; -100 - n the dropdown's choices
+      else if (zone === Z.GAMES) {   // -3 the game, -2 the day, -1 the search, 0 on the games; -100 - n a dropdown's choices
         if (index <= -100) { if (st.gdrop >= 0) st.gdrop = -100 - index; } else if (st.gdrop < 0) st.grow = index;
         focusGames();
         return;
