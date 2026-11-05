@@ -350,9 +350,9 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS; }
@@ -371,6 +371,8 @@
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
+    list = document.querySelectorAll('#sports .filter');
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SPORTS && st.sport === i);
     list = $('tiles').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SHELF && st.shelf === i);
     revealShelf();
@@ -432,12 +434,12 @@
     buttons.innerHTML = '';
     // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
     var z = el('button', 'round', buttons);
-    z.style.left = '1688px';
+    z.style.left = '1668px';
     sym('slideshow', z);
     el('div', 'tip', z, tr('Screensaver'));
     hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
-    r.style.left = '1772px';
+    r.style.left = '1762px';
     sym('settings', r);
     el('div', 'tip', r, tr('light|Settings'));
     hover(r, Z.TOP, SETTINGS_BUTTON);
@@ -746,39 +748,56 @@
 
   var sportsShown = '';
 
+  // The filters on the card, icon only: which games show (Home Settings keeps them). [kind, symbol]
+  var SPORT_KINDS = [['football', 'soccer'], ['lol', 'lol'], ['valorant', 'valorant']];
+
   function renderSports() {
-    var games = Data.sports(), now = new Date(), key = JSON.stringify(games) + I18N.lang + now.getDate();
+    var on = Prefs.sportsOn(), games = Data.sports(on), now = new Date();
+    var key = JSON.stringify(games) + on.join() + I18N.lang + now.getDate();
     if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
     sportsShown = key;
     var box = $('sports');
     box.innerHTML = '';
     el('div', 'head', box, tr('Next games'));
-    if (!games.length) { el('div', 'empty', box, tr('No games soon')); return; }
+    var filters = el('div', 'filters', box);
+    for (var f = 0; f < SPORT_KINDS.length; f++) {
+      var b = el('div', 'filter' + (on.indexOf(SPORT_KINDS[f][0]) >= 0 ? ' on' : ''), filters);
+      sym(SPORT_KINDS[f][1], b);
+      hover(b, Z.SPORTS, f);
+    }
+    if (!games.length) { el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     for (var i = 0; i < games.length && i < 5; i++) {
       var g = games[i], d = new Date(g.t), days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
-      var row = el('div', 'game' + (g.lol ? ' lol' : ''), box), when = el('div', 'when', row);
+      var row = el('div', 'game', box), when = el('div', 'when', row);
       el('b', '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', g.t) + ' ' + d.getDate());
       el('span', '', when, formatDate('format|h:mm', g.t));
       var teams = el('div', 'teams', row);
-      sportsTeam(teams, g.a, g.aId);
+      sportsTeam(teams, g.a, g.aId, g.aLogo);
       el('i', '', teams, '×');
-      sportsTeam(teams, g.b, g.bId);
-      el('div', 'league', row, g.stage ? g.league + ' · ' + stageName(g.stage) : g.league);
+      sportsTeam(teams, g.b, g.bId, g.bLogo);
+      el('div', 'league', row, g.league);
     }
+    updateFocus();
   }
 
-  /** Liquipedia's stage names, in English: the usual ones translated. */
-  function stageName(s) {
-    return s === 'Quarterfinals' ? tr('Quarterfinals') : s === 'Semifinals' ? tr('Semifinals') : s === 'Grand Final' ? tr('Grand Final') : s;
+  /** A filter turned on or off (never the last one on). */
+  function toggleSport(i) {
+    var kind = SPORT_KINDS[i][0], on = Prefs.sportsOn().slice(), at = on.indexOf(kind);
+    if (at >= 0 && on.length === 1) return;
+    if (at >= 0) on.splice(at, 1); else on.push(kind);
+    Prefs.set('sportsOn', on);
+    renderSports();
   }
 
-  function sportsTeam(box, name, id) {
+  /** id: ESPN's team (its logo resized by ESPN to 64 px; the original is 500); logo: Liquipedia's, for esports. */
+  function sportsTeam(box, name, id, logo) {
     var t = el('span', 'team', box);
-    if (id) {   // ESPN's logo, resized by ESPN to 64 px (the original is 500)
+    var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=64&h=64' : logo;
+    if (src) {
       var img = el('img', '', t);
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
-      img.src = 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=64&h=64';
+      img.src = src;
     }
     el('span', '', t, name);
   }
@@ -1657,6 +1676,9 @@
         if (st.top === SETTINGS_BUTTON) openSettings();
         else if (st.top === SAVER_BUTTON) startSaver(true);
         return;
+      case Z.SPORTS:
+        toggleSport(st.sport);
+        return;
       case Z.CARDS:
         var target = pickTarget(cards[st.card]);
         if (target) launcher(target.app.id, target.app.title, target.params)();
@@ -1716,7 +1738,7 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+          else st.zone = Z.SPORTS;
         }
         break;
       case Z.RECENT:   // on the shelf's row, left of the apps
@@ -1724,8 +1746,13 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = 0; }
-          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+          else st.zone = Z.SPORTS;
         }
+        break;
+      case Z.SPORTS:   // the filters on the games card
+        if (dx) st.sport = Math.max(0, Math.min(SPORT_KINDS.length - 1, st.sport + dx));
+        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        else if (shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
         if (dx) st.card = Math.max(0, Math.min(cards.length - 1, st.card + dx));
@@ -1738,7 +1765,7 @@
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
-          else st.zone = Z.SHELF;
+          else st.zone = Z.SPORTS;
         }
         break;
       case Z.DRAWER:
@@ -1806,6 +1833,7 @@
       else if (zone === Z.SHELF) st.shelf = index;
       else if (zone === Z.DRAWER) st.drawer = index;
       else if (zone === Z.APPS) st.grid = index;
+      else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.SETTINGS) st.row = index;
       else if (zone === Z.EDIT) st.edit = index;
       else if (zone === Z.LANG) st.lang = index;

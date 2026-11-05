@@ -84,6 +84,8 @@ var Prefs = (function () {
     /** Cartoons and anime out of the picks (Home Settings), or config.properties' hide_animation. */
     hideAnimation: function () { return pick('hideAnimation', CONFIG.hideAnimation === true) === true; },
     shelf: function () { return pick('shelf', null); },
+    /** The games card's filters: the kinds of games it shows. */
+    sportsOn: function () { var v = pick('sportsOn', null); return v && v.length ? v : ['football', 'lol', 'valorant']; },
     /** The shelf_apps of the build that last set the shelf, so a new one wins once over the TV's choice. */
     shelfConfig: function () { return pick('shelfConfig', ''); },
     /** The weather's city, picked on the TV (Home Settings → City), or config.properties' (or the time zone's). */
@@ -645,12 +647,18 @@ var Data = (function () {
 
   var SYMBOLS = {USD: '$', BRL: 'R$ ', EUR: '€', GBP: '£', JPY: '¥'};
 
-  // MARK: - Sports: the next games of a few football teams (ESPN) and of LoL's Worlds (Liquipedia)
+  // MARK: - Sports: the next games of a few football teams (ESPN) and of a few LoL and Valorant leagues (Liquipedia)
 
   // ponytail: the teams are fixed here (ESPN ids); a setting when someone else wants their own.
   var TEAMS = ['3458', '2029', '363'];   // Athletico Paranaense, Palmeiras, Chelsea
   var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
-  var sports = stored('sports'), fetchingSports = false;   // {at, games: [{t, a, b, aId, bId, league, lol}]}
+  var sports = stored('sports'), fetchingSports = false;   // {at, games: [{t, a, b, aId | aLogo, bId | bLogo, league, kind}]}
+  // The esports followed, by Liquipedia's tournament page: Worlds and CBLOL (LoL), Champions and VCT Americas (Valorant).
+  var ESPORTS = {
+    leagueoflegends: [[/^World Championship\/\d{4}\//, 'Worlds'], [/^CBLOL\/\d{4}\//, 'CBLOL']],
+    valorant: [[/^VCT\/\d{4}\/Champions\b/, 'VCT Champions'], [/^VCT\/\d{4}\/Americas League\b/, 'VCT Americas']]
+  };
+  var KIND = {leagueoflegends: 'lol', valorant: 'valorant'};
 
   /** "2026-11-05T22:30Z" (ESPN, no seconds: old WebKit may not parse it) → epoch ms. */
   function utc(iso) {
@@ -666,20 +674,30 @@ var Data = (function () {
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
-        aId: teams[0].team.id, bId: teams[1].team.id, league: (ev[i].league && ev[i].league.shortName) || ''});
+        aId: teams[0].team.id, bId: teams[1].team.id, league: (ev[i].league && ev[i].league.shortName) || '', kind: 'football'});
     }
     return out;
   }
 
-  /** Worlds' upcoming matches: the carousel at the top of Liquipedia's page for this year (35 KB of HTML). */
-  function worldsGames(html) {
-    var out = [], items = String(html || '').split('match-info--vertical').slice(1);
+  /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML), only of the leagues followed: each opponent's
+   *  full name and its logo for dark backgrounds (Liquipedia's own image, 100 px), and the series length (Bo3, Bo5). */
+  function esportsGames(wiki, html) {
+    var out = [], items = String(html || '').split('<div class="match-info"').slice(1);
     for (var i = 0; i < items.length; i++) {
-      var t = /data-timestamp="(\d+)"/.exec(items[i]), stage = /match-info-stage">([^<]*)/.exec(items[i]);
-      var names = [], re = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/g, m;
-      while ((m = re.exec(items[i])) && names.length < 2) names.push(m[1] || m[2] || 'TBD');
-      if (!t) continue;
-      out.push({t: +t[1] * 1000, a: names[0] || 'TBD', b: names[1] || 'TBD', league: 'Worlds', stage: stage ? stage[1] : '', lol: true});
+      var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
+      var league = null;
+      for (var k = 0; tour && k < ESPORTS[wiki].length; k++) if (ESPORTS[wiki][k][0].test(tour[1])) league = ESPORTS[wiki][k][1];
+      if (!t || !league) continue;
+      var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
+      var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
+      for (var n = 1; n < side.length && team.length < 2; n++) {
+        var dark = /team-template-darkmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]) || /<img [^>]*src="([^"]+)"/.exec(side[n]);
+        var name = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/.exec(side[n]);
+        team.push({name: (name && (name[1] || name[2])) || 'TBD', logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
+      }
+      while (team.length < 2) team.push({name: 'TBD', logo: ''});
+      out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,
+        league: league + (bo ? ' · ' + bo[1] : ''), kind: KIND[wiki]});
     }
     return out;
   }
@@ -688,7 +706,7 @@ var Data = (function () {
     var now = Date.now();
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
-    var games = [], left = TEAMS.length + 1, failed = false;
+    var games = [], left = TEAMS.length + 2, failed = false;
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
       if (--left) return;
@@ -704,11 +722,12 @@ var Data = (function () {
       get('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + id + '/schedule?fixture=true&lang=' + lang, {},
         function (err, body) { one(err, err ? null : teamGames(body)); });
     });
-    // Liquipedia's API asks for one page parse per 30 s at most: this is one per TV every few hours.
-    get('https://liquipedia.net/leagueoflegends/api.php?action=parse&page=World_Championship/' + new Date().getFullYear()
-        + '&section=0&prop=text&format=json&origin=*', {}, function (err, body) {
-      // No page (before the year's Worlds is listed) is no games, not a failure.
-      one(err, err ? null : worldsGames(body && body.parse && body.parse.text && body.parse.text['*']));
+    // Liquipedia's API asks for one page parse per 30 s at most: the two wikis 35 s apart, once per TV every few hours.
+    ['leagueoflegends', 'valorant'].forEach(function (wiki, i) {
+      setTimeout(function () {
+        get('https://liquipedia.net/' + wiki + '/api.php?action=parse&page=Liquipedia:Matches&prop=text&format=json&origin=*', {},
+          function (err, body) { one(err, err ? null : esportsGames(wiki, body && body.parse && body.parse.text && body.parse.text['*'])); });
+      }, i * 35000);
     });
   }
 
@@ -722,14 +741,18 @@ var Data = (function () {
     usable: usable,
     services: services,
     refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
-    /** The next games to show: each team's next one and up to two of Worlds, by time (a game shows 2 h after it starts). */
-    sports: function () {
-      var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, lol = 0;
+    /** The next games to show, of the kinds on (football, lol, valorant), by time; a game shows until 2 h after it starts.
+     *  With them all on, each team's next game and two of each game; with fewer, more of each. */
+    sports: function (on) {
+      var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, count = {};
+      var each = on.length === 1 ? 5 : on.length === 2 ? 3 : 2;
       for (var i = 0; i < games.length; i++) {
-        var g = games[i], team = g.lol ? '' : TEAMS.filter(function (id) { return id === g.aId || id === g.bId; })[0];
-        if (g.t < since || seen[g.t + g.a] || (g.lol ? lol >= 2 : seen[team])) continue;   // a derby comes twice
-        if (g.lol) lol++; else seen[team] = true;
-        seen[g.t + g.a] = true;
+        var g = games[i], kind = g.kind || (g.lol ? 'lol' : 'football');
+        var team = kind === 'football' ? TEAMS.filter(function (id) { return id === g.aId || id === g.bId; })[0] : '';
+        if (on.indexOf(kind) < 0 || g.t < since || seen[g.t + g.a]) continue;   // a derby comes twice
+        if (kind === 'football' ? on.length > 1 && seen[team] : (count[kind] || 0) >= each) continue;
+        count[kind] = (count[kind] || 0) + 1;
+        seen[team] = seen[g.t + g.a] = true;
         out.push(g);
       }
       return out;
