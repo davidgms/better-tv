@@ -4,7 +4,7 @@
 // at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /photos/<name>.
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU and RAM in use), GET /photos/<name>.
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
 // GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
 // as the body; date and place are optional), GET and POST /u/<token>/photos/<name>/thumb (a small copy for the phone's
@@ -233,6 +233,10 @@ function photos(dir, log, disk) {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
       return status(function (s) { s.url = address(); json(res, 200, s, origin); });
     }
+    if (local && req.method === 'GET' && url === '/api/sys') {
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return sys(function (s) { json(res, 200, s, origin); });
+    }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
     var rest = m[2] || '';
@@ -321,4 +325,28 @@ function df(dir) {
   };
 }
 
-module.exports = { photos: photos, about: about, df: df, PORT: PORT, RESERVE: RESERVE };
+/** The TV's load for its home screen: CPU busy over half a second (all cores), RAM in use as free(1) counts it
+ *  (MemAvailable: the cache the system gives back is not in use). done({cpu: 0-100, cores, ram: {total, used}}). */
+function sys(done) {
+  function times() {
+    return os.cpus().reduce(function (t, c) {
+      var x = c.times, busy = x.user + x.nice + x.sys + x.irq;
+      return { busy: t.busy + busy, all: t.all + busy + x.idle };
+    }, { busy: 0, all: 0 });
+  }
+  var a = times();
+  setTimeout(function () {
+    var b = times(), mem = {};
+    try {
+      fs.readFileSync('/proc/meminfo', 'utf8').split('\n').forEach(function (l) {
+        var m = /^(\w+):\s+(\d+)/.exec(l);
+        if (m) mem[m[1]] = +m[2] * 1024;
+      });
+    } catch (e) {}
+    var total = mem.MemTotal || os.totalmem(), free = mem.MemAvailable != null ? mem.MemAvailable : os.freemem();
+    done({ cpu: b.all > a.all ? Math.round(100 * (b.busy - a.busy) / (b.all - a.all)) : null, cores: os.cpus().length,
+      ram: { total: total, used: total - free } });
+  }, 500);
+}
+
+module.exports = { photos: photos, sys: sys, about: about, df: df, PORT: PORT, RESERVE: RESERVE };

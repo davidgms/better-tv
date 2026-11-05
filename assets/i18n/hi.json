@@ -158,6 +158,7 @@
  "weekday|Wednesday": "बुधवार",
  "{h}h {m}m": "{h} घं {m} मि",
  "{m}m": "{m} मि",
+ "{n} cores": "{n} कोर",
  "{n} h ago": "{n} घं पहले",
  "{n} min ago": "{n} मि पहले"
 }

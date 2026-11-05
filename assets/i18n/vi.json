@@ -158,6 +158,7 @@
  "weekday|Wednesday": "Thứ Tư",
  "{h}h {m}m": "{h} giờ {m} phút",
  "{m}m": "{m} phút",
+ "{n} cores": "{n} lõi",
  "{n} h ago": "{n} giờ trước",
  "{n} min ago": "{n} phút trước"
 }

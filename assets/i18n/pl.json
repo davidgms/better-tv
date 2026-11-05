@@ -158,6 +158,7 @@
  "weekday|Wednesday": "środa",
  "{h}h {m}m": "{h} godz. {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "Rdzenie: {n}",
  "{n} h ago": "{n} godz. temu",
  "{n} min ago": "{n} min temu"
 }

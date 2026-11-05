@@ -158,6 +158,7 @@
  "weekday|Wednesday": "Rabu",
  "{h}h {m}m": "{h} j {m} mnt",
  "{m}m": "{m} mnt",
+ "{n} cores": "{n} inti",
  "{n} h ago": "{n} jam lalu",
  "{n} min ago": "{n} mnt lalu"
 }

@@ -158,6 +158,7 @@
  "weekday|Wednesday": "miercuri",
  "{h}h {m}m": "{h} h {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} nuclee",
  "{n} h ago": "acum {n} h",
  "{n} min ago": "acum {n} min"
 }

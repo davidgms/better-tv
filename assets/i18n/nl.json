@@ -158,6 +158,7 @@
  "weekday|Wednesday": "woensdag",
  "{h}h {m}m": "{h} u {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} kernen",
  "{n} h ago": "{n} u geleden",
  "{n} min ago": "{n} min geleden"
 }

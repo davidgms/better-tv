@@ -158,6 +158,7 @@
  "weekday|Wednesday": "středa",
  "{h}h {m}m": "{h} h {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} jader",
  "{n} h ago": "před {n} h",
  "{n} min ago": "před {n} min"
 }

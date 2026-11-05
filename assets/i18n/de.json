@@ -158,6 +158,7 @@
  "weekday|Wednesday": "Mittwoch",
  "{h}h {m}m": "{h} h {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} Kerne",
  "{n} h ago": "vor {n} Std.",
  "{n} min ago": "vor {n} Min."
 }

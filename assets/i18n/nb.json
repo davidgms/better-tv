@@ -158,6 +158,7 @@
  "weekday|Wednesday": "onsdag",
  "{h}h {m}m": "{h} t {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} kjerner",
  "{n} h ago": "for {n} t siden",
  "{n} min ago": "for {n} min siden"
 }

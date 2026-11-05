@@ -158,6 +158,7 @@
  "weekday|Wednesday": "keskiviikko",
  "{h}h {m}m": "{h} h {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} ydintä",
  "{n} h ago": "{n} h sitten",
  "{n} min ago": "{n} min sitten"
 }

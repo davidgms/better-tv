@@ -387,6 +387,7 @@
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
+    watchSystem(st.zone === Z.DRAWER);
     followSoon();
   }
 
@@ -899,6 +900,50 @@
       q.style.width = (1840 - left) + 'px';
       renderPrices(q, coins);
     }
+    renderSystem(el('div', 'panel glass', d));
+  }
+
+  // MARK: - The TV's CPU and RAM, read by the Home helper: asked every 2 s, only while the drawer is open
+
+  var sysNow = null, sysTimer = 0, sysAsking = false;
+
+  function watchSystem(on) {
+    if (on === !!sysTimer) return;
+    clearInterval(sysTimer);
+    sysTimer = on ? setInterval(askSystem, 2000) : 0;
+    if (on) askSystem();
+  }
+
+  function askSystem() {
+    if (sysAsking || document.hidden) return;
+    sysAsking = true;
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      sysAsking = false;
+      try { sysNow = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) { sysNow = null; }
+      var card = $('system');
+      if (card) { card.innerHTML = ''; renderSystem(card); }
+    };
+    x.timeout = 3000;
+    try { x.open('GET', HELPER + '/api/sys'); x.send(); } catch (e) { sysAsking = false; }
+  }
+
+  function renderSystem(card) {
+    card.id = 'system';
+    el('div', 'head', card, tr('System'));
+    var s = sysNow, gb = function (b) { return (b / 1073741824).toFixed(1) + ' GB'; };
+    meter(card, 'CPU', s && s.cpu, s ? trf('{n} cores', {n: s.cores}) : '');
+    meter(card, 'RAM', s && Math.round(100 * s.ram.used / s.ram.total), s ? gb(s.ram.used) + ' / ' + gb(s.ram.total) : '');
+  }
+
+  function meter(card, name, pct, note) {
+    var m = el('div', 'meter', card);
+    el('div', 'name', m, name);
+    el('div', 'pct', m, pct == null ? '-' : pct + '%');
+    el('div', 'note', m, note);
+    var bar = el('div', 'bar', m);
+    el('div', 'fill' + (pct >= 85 ? ' high' : ''), bar).style.width = (pct || 0) + '%';
   }
 
   function renderWeather(card) {

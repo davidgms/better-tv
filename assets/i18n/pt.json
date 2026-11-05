@@ -158,6 +158,7 @@
  "weekday|Wednesday": "quarta-feira",
  "{h}h {m}m": "{h} h {m} min",
  "{m}m": "{m} min",
+ "{n} cores": "{n} núcleos",
  "{n} h ago": "há {n} h",
  "{n} min ago": "há {n} min"
 }

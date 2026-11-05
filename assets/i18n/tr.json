@@ -158,6 +158,7 @@
  "weekday|Wednesday": "Çarşamba",
  "{h}h {m}m": "{h} sa {m} dk",
  "{m}m": "{m} dk",
+ "{n} cores": "{n} çekirdek",
  "{n} h ago": "{n} sa önce",
  "{n} min ago": "{n} dk önce"
 }

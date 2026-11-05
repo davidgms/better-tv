@@ -786,3 +786,25 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 .box .row.focus { background: rgba(255, 122, 48, 0.16); box-shadow: inset 0 0 0 2px rgba(255, 138, 61, 0.6); }
 .toggle.on { background: #FF6A1A; }
 .skel { background: #1A1430 !important; }
+
+/* MARK: - The drawer as its own page: the header stays, the photos, the games and the apps go, and the drawer fills
+   the screen below the header: inputs and shortcuts, the weather, the TV's CPU and RAM. */
+.drawer-open #home { -webkit-transform: none; transform: none; }
+.drawer-open #top { opacity: 1; }
+#banner, #sports, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+.drawer-open #banner, .drawer-open #sports, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
+  opacity: 0; pointer-events: none;
+}
+#drawer .row-title { top: 236px; }
+#drawer .key { top: 282px; }
+#drawer .panel { top: 450px; }
+#drawer #system { top: 786px; left: 80px; width: 1760px; height: 222px; }
+#system .meter { position: absolute; top: 82px; width: 800px; }
+#system .meter:nth-of-type(2) { left: 34px; }
+#system .meter:nth-of-type(3) { left: 926px; }
+#system .meter .name { font-size: 25px; font-weight: 500; color: #ADA4C2; }
+#system .meter .pct { position: absolute; left: 90px; top: -10px; font-size: 44px; font-weight: 600; color: #F7F2FF; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#system .meter .note { position: absolute; right: 0; top: 2px; font-size: 23px; color: #ADA4C2; }
+#system .meter .bar { margin-top: 38px; height: 14px; border-radius: 7px; background: rgba(173, 164, 194, 0.18); overflow: hidden; }
+#system .meter .fill { height: 100%; border-radius: 7px; background: #FF8A3D; }
+#system .meter .fill.high { background: #FF4D4D; }

@@ -158,6 +158,7 @@
  "weekday|Wednesday": "星期三",
  "{h}h {m}m": "{h} 小时 {m} 分钟",
  "{m}m": "{m} 分钟",
+ "{n} cores": "{n} 核",
  "{n} h ago": "{n} 小时前",
  "{n} min ago": "{n} 分钟前"
 }

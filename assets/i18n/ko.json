@@ -158,6 +158,7 @@
  "weekday|Wednesday": "수요일",
  "{h}h {m}m": "{h}시간 {m}분",
  "{m}m": "{m}분",
+ "{n} cores": "{n}코어",
  "{n} h ago": "{n}시간 전",
  "{n} min ago": "{n}분 전"
 }

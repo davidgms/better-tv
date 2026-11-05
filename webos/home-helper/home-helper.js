@@ -202,6 +202,9 @@ function main() {
 
 function test() {
   var assert = require('assert'), clock = 0, launched = 0;
+  require('./photos').sys(function (s) {   // the real machine: numbers in range
+    assert.ok(s.cpu >= 0 && s.cpu <= 100 && s.cores > 0 && s.ram.used > 0 && s.ram.used < s.ram.total, 'CPU and RAM in use');
+  });
   var h = helper(function () { launched++; }, function () { return clock; });
   h.foreground(LG_HOME);
   assert.strictEqual(launched, 1, 'LG Home in front opens Better TV');
