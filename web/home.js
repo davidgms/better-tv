@@ -2257,7 +2257,7 @@
   /** Ours, when it has something to show (without photos, LG's shows instead). now: the header's button, which shows
    *  the clock when there are no photos. */
   function startSaver(now) {
-    if (saverOn || ambientOn || (sheetOpen() && !now)) return;
+    if (saverOn || ambientOn) return;
     if (saverMode() === 'clock' || (now && !saverPhotos().length)) showAmbient(); else if (saverPhotos().length) showSaver();
   }
 
@@ -2457,9 +2457,9 @@
 
   I18N.set(Prefs.language());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
-  // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
-  // When LG's would start, ours starts instead: the TV's own timing.
-  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); }, startSaver);
+  // LG's screensaver waits whenever ours will show (over a sheet too), not without photos. When LG's would start,
+  // ours starts instead: the TV's own timing.
+  TV.holdScreenSaver(function () { return saverMode() === 'clock' || saverPhotos().length > 0; }, startSaver);
   fit();
   renderTop();
   applyDim();
@@ -2484,7 +2484,7 @@
     checkNight();
     Data.refresh();
     applyDim();   // automatic: medium from 22:00, off again at 07:00
-    if (!saverOn && !ambientOn && !sheetOpen() && Date.now() - idleAt > SAVER_AFTER) {
+    if (!saverOn && !ambientOn && Date.now() - idleAt > SAVER_AFTER) {
       startSaver();
     }
     if (saverOn) tickSaverClock($('saver').querySelector('.clock'));
