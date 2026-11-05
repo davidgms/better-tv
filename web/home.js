@@ -1201,7 +1201,7 @@
     var box = $('sportspick').firstChild, on = Prefs.leaguesOn(), cat = Data.catalog, game = st.sgame >= 0 ? cat[st.sgame] : null;
     box.innerHTML = '';
     var title = el('div', 'title', box);
-    sym(game ? game.sym : 'soccer', title);
+    if (game && game.logo) el('img', 'gamelogo', title).src = game.logo; else sym(game ? game.sym : 'soccer', title);
     title.appendChild(document.createTextNode(game ? gameName(game) : tr('Next games')));
     if (!game) {
       var tabs = el('div', 'gametabs', box);
@@ -1214,11 +1214,13 @@
       var r = rows[i], row = el('div', 'row', holder);
       if (game) {   // a championship: its logo, its name, on or off
         var logo = el('span', 'logo', row);
-        if (r.logo) { var img = el('img', '', logo); img.src = r.logo; } else sym(game.sym, logo);
+        // its own logo, else the game's (or the game's symbol: a racket for tennis, a ball for football)
+        if (r.logo || game.logo) el('img', '', logo).src = r.logo || game.logo; else sym(game.sym, logo);
         row.appendChild(document.createTextNode(r.name));
         setClass(el('div', 'toggle', row), 'on', on.indexOf(r.id) >= 0);
       } else {   // a game: its icon, its name, how many of its championships are on
-        sym(r.sym, el('span', 'logo', row));
+        var mark = el('span', 'logo', row);   // the game's own logo where it isn't one of the symbols
+        if (r.logo) { var gi = el('img', '', mark); gi.src = r.logo; } else sym(r.sym, mark);
         row.appendChild(document.createTextNode(gameName(r)));
         var n = r.leagues.filter(function (l) { return on.indexOf(l.id) >= 0; }).length, v = el('span', 'value', row);
         v.appendChild(document.createTextNode(n + ' / ' + r.leagues.length));

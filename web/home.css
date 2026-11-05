@@ -844,3 +844,4 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #sports.many .filter { width: 46px; height: 46px; margin: 0 8px 0 0; }
 #sports.many .filter .sym { left: 11px; top: 11px; width: 24px; height: 24px; }
 #sports.many .filters + .game, #sports.many .filters + .empty { margin-top: 62px; }
+.box .title .gamelogo { width: 40px; height: 40px; object-fit: contain; vertical-align: -7px; margin-right: 14px; }
