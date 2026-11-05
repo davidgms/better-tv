@@ -715,7 +715,7 @@
     // A little bigger than the canvas, so the blur doesn't fade into the edges.
     ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
     ctx.filter = 'none';
-    ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillStyle = 'rgba(15, 15, 17, 0.35)';   // darker, so the photo and the text stand out from it
     ctx.fillRect(0, 0, c.width, c.height);
   }
 
@@ -1368,8 +1368,9 @@
     title.appendChild(document.createTextNode(game ? gameName(game) : tr('Next games')));
     if (!game) {
       var tabs = el('div', 'gametabs', box);
-      el('span', 'gametab' + (st.stab === 0 ? ' on' : ''), tabs, tr('Sports'));
-      el('span', 'gametab' + (st.stab === 1 ? ' on' : ''), tabs, tr('Esports'));
+      var t0 = el('span', 'gametab' + (st.stab === 0 ? ' on' : ''), tabs), t1 = el('span', 'gametab' + (st.stab === 1 ? ' on' : ''), tabs);
+      sym('soccer', t0); t0.appendChild(document.createTextNode(tr('Sports')));   // an icon each: in Portuguese the two words
+      sym('gamepad', t1); t1.appendChild(document.createTextNode(tr('Esports')));   // differ by one letter
     }
     var rows = gamesRows(), list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = Math.min(rows.length, 9) * 78 + 'px';
@@ -1391,7 +1392,7 @@
       }
       hover(row, Z.SPORTSET, i);
     }
-    el('div', 'hint', box, game ? tr('OK turns a championship on or off.') : tr('← → switch tabs · OK opens'));
+    if (!game) el('div', 'hint', box, tr('← → switch tabs · OK opens'));   // a championship's switches need no hint
     updateFocus();
   }
 
@@ -1744,7 +1745,6 @@
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
       fitValue(row, label, el('span', 'value', row, info ? rows[i][1] || tr('Unavailable') : '…'));
     }
-    el('div', 'hint', box, tr('Back closes.'));
   }
 
   /** A long value (Samsung's firmware) gets smaller instead of running over its label, and ends in "…" if even the smallest size is too wide. */
@@ -1814,7 +1814,6 @@
       el('div', 'hint meter', box, trf('Photos: {used} · TV free space: {free}', {used: sizeText(s.used), free: sizeText(s.free)}));
       if (s.full) el('div', 'hint warn', box, tr('The TV is almost out of space: delete photos on your phone to add more.'));
     }
-    el('div', 'hint', box, tr('Back closes.'));
   }
 
   function openPhotos() {
@@ -1938,7 +1937,19 @@
     });
   }
 
+  /** OK went down: the focus sinks back for a moment (home.css .press), so the press shows before an app opens. */
+  var pressTimer = 0, pressedNode = null;
+  function pressed() {
+    if (pressedNode) setClass(pressedNode, 'press', false);
+    pressedNode = document.querySelector('.focus');
+    if (!pressedNode) return;
+    setClass(pressedNode, 'press', true);
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () { setClass(pressedNode, 'press', false); pressedNode = null; }, 150);
+  }
+
   function activate() {
+    pressed();
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
@@ -2152,7 +2163,7 @@
     setClass(body, 'night', night);
     if (night === lastNight) return;
     lastNight = night;
-    document.documentElement.style.background = night ? '#0B0B0D' : '';
+    document.documentElement.style.background = night ? '#0F0F11' : '';
     try { localStorage.setItem('btv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
   }
 
