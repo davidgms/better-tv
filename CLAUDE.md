@@ -17,6 +17,26 @@ Only LG webOS is built and tested. The Android (Google TV) and Samsung (Tizen) v
 The person you're helping may not be technical. Keep it short and friendly, say what you're about to do on their TV
 before you do it, and let them do the taps on the TV.
 
+## Permissions and commit messages
+
+Both are global rules, with **one exception granted for this repository on 2026-11-04: merging is allowed here.**
+The global rule reserves merges for the human; in Better TV the agent may run `gh pr merge` as well. Everything else
+about the global rule stands, and the exception does not travel to any other project.
+
+What the exception does not change: **order and readiness are still checked before a merge, never assumed.** A
+branch cut from another open branch merges after its parent, and a branch that conflicts is rebased and pushed first
+rather than merged with conflicts resolved in the merge commit. `tools/check.sh` passes before a merge.
+
+In short: `git commit`, `git push`, `gh pr create` and `gh pr merge` are allowed. Commits are one short title-like
+line with no body and no AI co-author trailer, same-kind changes joined with `and`, a different kind after `&&`:
+
+```
+fix: photo server crash and Photos sheet polling && feat: weather chip
+```
+
+Rationale and trade-offs go in the PR description (Portuguese-BR), never in the commit body. `gh` must target this
+repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the upstream Free My TV.
+
 ## Layout
 
 - `web/`: the home screen (ES5 HTML, CSS and JS; webOS 3 runs Chrome 38). `home.js` is the screen, `tv.js` the TV's
