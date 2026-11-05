@@ -351,6 +351,7 @@
   // MARK: - Focus
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var SETTINGS_BUTTON = 3;   // st.top: 0 to 2 the tabs (off with the picks), then the button(s) on the right
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -364,7 +365,7 @@
       setClass(list[i], 'focus', st.zone === Z.TOP && st.top === i);
     }
     list = $('buttons').children;
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === 3 + i);
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SETTINGS_BUTTON);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
@@ -428,14 +429,12 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    var defs = [['live_tv', tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')]];
-    for (var b = 0; b < 3; b++) {
-      var r = el('button', 'round' + (b === 2 ? ' last' : ''), buttons);
-      r.style.left = (1596 + 88 * b) + 'px';
-      sym(defs[b][0], r);
-      el('div', 'tip', r, defs[b][1]);
-      hover(r, Z.TOP, 3 + b);
-    }
+    // Only Settings up here: Live TV and the inputs are in the drawer below the shelf.
+    var r = el('button', 'round last', buttons);
+    r.style.left = '1772px';
+    sym('settings', r);
+    el('div', 'tip', r, tr('light|Settings'));
+    hover(r, Z.TOP, SETTINGS_BUTTON);
   }
 
   function renderQuotes() {
@@ -457,7 +456,7 @@
     var holder = $('cards');
     setClass(body, 'no-picks', !list.length);
     setClass(body, 'no-key', !Data.hasKey());   // as on Android: no title or tabs that could never show anything
-    if (!Data.hasKey() && st.zone === Z.TOP && st.top < 3) st.top = 3;
+    if (!Data.hasKey() && st.zone === Z.TOP && st.top < 3) st.top = SETTINGS_BUTTON;
     var same = list.length === cards.length;
     for (var i = 0; same && i < list.length; i++) same = list[i].id === cards[i].id && list[i].backdrop === cards[i].backdrop && list[i].meta === cards[i].meta;
     if (same && holder.children.length === list.length) return;
@@ -540,7 +539,33 @@
   function renderClock() {
     var d = new Date(), c = $('clock');
     c.firstChild.textContent = formatDate('format|h:mm', d.getTime());
-    c.lastChild.textContent = formatDate('format|EEEE, MMMM d', d.getTime());
+    var h = d.getHours(), hi = h < 5 || h >= 18 ? tr('Good evening') : h < 12 ? tr('Good morning') : tr('Good afternoon');
+    c.lastChild.textContent = hi + ' · ' + formatDate('format|EEEE, MMMM d', d.getTime());
+  }
+
+  // MARK: - Status: the weather and the connection, left of the buttons
+
+  var network = null;
+
+  function renderStatus() {
+    var box = $('status'), w = Data.weather;
+    box.innerHTML = '';
+    var weather = el('div', 'chip', box);
+    if (!Prefs.weather()) {   // the Weather widget setting hides it here too
+      box.removeChild(weather);
+    } else if (w) {
+      sym(Data.symbol(w.code, w.isDay), weather).className += ' warm';
+      el('span', 'temp', weather, Data.degrees(w.temp));
+      if (Data.city) el('span', 'dim', weather, Data.city);
+    } else if (Date.now() - STARTED < 20000) {
+      skeleton(weather, true);   // still loading
+    } else {
+      box.removeChild(weather);
+    }
+    if (!network) return;   // the TV didn't say: better no chip than a wrong one
+    var net = el('div', 'chip round-chip' + (network.online ? '' : ' off'), box);
+    sym(network.type === 'wired' ? 'ethernet' : 'wifi', net);
+    if (!network.online) el('span', 'dim', net, tr('No internet'));
   }
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
@@ -574,7 +599,8 @@
   /** Fresh photos from the helper; the banner changes only when the list does. */
   function loadPhotos(done) {
     photoStatus(function (s) {
-      helperPhotos = s && s.photos ? s.photos.map(function (n) { return HELPER + '/photos/' + n; }) : [];
+      // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
+      if (s && s.photos) helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
       renderBanner();
       if (done) done(s);
     });
@@ -591,9 +617,12 @@
       return;
     }
     var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
+    var dots = el('div', 'dots', b), n = Math.min(photos.length, 10);   // ponytail: 10 dots at most, the rest share them
+    for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
     function show() {
-      var layer = layers[1 - front], url = photos[bannerIndex++ % photos.length], img = new Image();
+      var at = bannerIndex++ % photos.length, layer = layers[1 - front], url = photos[at], img = new Image();
+      for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
       img.onload = function () {
@@ -627,10 +656,12 @@
     if (!recent) return;
     var app = null;
     for (var i = 0; i < apps.length; i++) if (apps[i].id === recent.id) app = apps[i];
-    var art = el('div', 'art', r);
-    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 64);
+    el('div', 'tag', r, tr('Recent'));
+    var art = el('div', 'art', r);   // the app's own logo, small, on its brand color
+    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 28);
     el('div', 'label', r, tr('Continue watching'));
     el('div', 'name', r, (app || recent).title);
+    el('div', 'open', r, tr('Open'));
     hover(r, Z.RECENT, 0);
   }
 
@@ -876,13 +907,13 @@
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
-        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); }},
+        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
         step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
       {label: tr('Weather widget'), toggle: Prefs.weather(),
-        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
+        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); renderStatus(); }},
       {label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
         step: function (d) { if (d >= 0) openCities(); }},
       {label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
@@ -1448,18 +1479,10 @@
     });
   }
 
-  function liveTV() {
-    for (var i = 0; i < inputs.length; i++) if (inputs[i].key === 'live') return inputs[i];
-    return null;
-  }
-
   function activate() {
     switch (st.zone) {
       case Z.TOP:
-        if (st.top < 3) return;
-        if (st.top === 3) { var live = liveTV(); if (live) launcher(live.id, tr('Live TV'))(); }
-        else if (st.top === 4) { st.zone = Z.SHELF; openDrawer(); st.drawer = 1 < drawerInputs ? 1 : 0; updateFocus(); }
-        else openSettings();
+        if (st.top === SETTINGS_BUTTON) openSettings();
         return;
       case Z.CARDS:
         var target = pickTarget(cards[st.card]);
@@ -1520,11 +1543,11 @@
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
           else if (recent) st.zone = Z.RECENT;
-          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : 3; }
+          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         }
         break;
       case Z.RECENT:
-        if (dy < 0) { st.zone = Z.TOP; st.top = 3; }
+        if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
         else if (dy > 0 && shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
@@ -1534,7 +1557,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(5, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : SETTINGS_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
@@ -1805,6 +1828,7 @@
 
   function renderAll() {
     renderRecent();
+    renderStatus();
     renderTop();
     renderQuotes();
     cards = [];
@@ -1870,6 +1894,7 @@
   }
 
   Data.onChange(function () {
+    renderStatus();
     renderQuotes();
     renderCards();
     renderPanels();
@@ -1895,7 +1920,8 @@
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
   window.addEventListener('appcontrol', reopened);        // Samsung: the same
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hideSaver(); hideAmbient(); return; }
+    if (document.hidden) { hideSaver(); hideAmbient(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
+    if (st.zone === Z.PHOTOS) openPhotos();   // and back
     idleAt = Date.now();
     loadPhotos();
     loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
@@ -1915,6 +1941,9 @@
   }
   renderAll();
   renderBanner();
+  renderStatus();
+  setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
+  TV.network(function (n) { network = n; renderStatus(); });
   loadPhotos();
   loadApps(function () {
     renderAll();
