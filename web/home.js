@@ -351,7 +351,7 @@
   // MARK: - Focus
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
-  var SETTINGS_BUTTON = 3;   // st.top: 0 to 2 the tabs (off with the picks), then the button(s) on the right
+  var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -365,7 +365,7 @@
       setClass(list[i], 'focus', st.zone === Z.TOP && st.top === i);
     }
     list = $('buttons').children;
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SETTINGS_BUTTON);
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SAVER_BUTTON + i);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
@@ -430,7 +430,12 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // Only Settings up here: Live TV and the inputs are in the drawer below the shelf.
+    // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
+    var z = el('button', 'round', buttons);
+    z.style.left = '1688px';
+    sym('play', z);
+    el('div', 'tip', z, tr('Screensaver'));
+    hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
     r.style.left = '1772px';
     sym('settings', r);
@@ -686,16 +691,7 @@
   }
 
   function fillSlide(s, img, url, info) {
-    var c = s.firstChild, ctx = c.getContext('2d');
-    // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
-    var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
-    // Older TVs have no canvas filter: there the plain small copy, which is still soft.
-    ctx.filter = 'blur(7px)';
-    // A little bigger than the canvas, so the blur doesn't fade into the edges.
-    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
-    ctx.filter = 'none';
-    ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
-    ctx.fillRect(0, 0, c.width, c.height);
+    blurFill(s.firstChild, img);
     s.children[1].style.backgroundImage = 'url("' + url + '")';
     var box = s.children[2], parts = [];
     if (info && info.date) {
@@ -705,6 +701,20 @@
     if (info && info.place) parts.push(info.place);
     box.textContent = parts.join(' · ');
     box.style.display = parts.length ? '' : 'none';
+  }
+
+  /** The photo, small and blurred, on a 192 × 108 canvas stretched behind it: the fill around a tall photo. */
+  function blurFill(c, img) {
+    var ctx = c.getContext('2d');
+    // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
+    var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
+    // Older TVs have no canvas filter: there the plain small copy, which is still soft.
+    ctx.filter = 'blur(7px)';
+    // A little bigger than the canvas, so the blur doesn't fade into the edges.
+    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
+    ctx.filter = 'none';
+    ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillRect(0, 0, c.width, c.height);
   }
 
   // MARK: - Recent: the last app opened from here, a wide tile before the shelf
@@ -1645,6 +1655,7 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
+        else if (st.top === SAVER_BUTTON) startSaver(true);
         return;
       case Z.CARDS:
         var target = pickTarget(cards[st.card]);
@@ -1723,7 +1734,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : SETTINGS_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : SAVER_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
@@ -1860,9 +1871,19 @@
     return Data.showcase().filter(function (p) { return p.backdrop && Data.usable(p.app); });
   }
 
-  // Each photo fills the screen and the camera glides right across it the whole time: the next one fades in over it
-  // while it still moves, so the movement never stops. home.css: #saver .photo (its transform lasts SHOW + 2 FADE).
-  var SAVER_SHOW = 10000;
+  // Each photo moves the whole time, and the next one fades in over it while it still moves, so the movement never
+  // stops (home.css: #saver .photo, its transform lasts SHOW + 2 fades). By its shape: a wide photo fills the screen
+  // and the camera glides right across it; a tall or square one (phone photos) stays whole on its own blurred colors,
+  // as in the banner, and slowly zooms in.
+  var SAVER_SHOW = 10000, SAVER_WIDE = 1.3;   // width / height from which a photo fills the screen (4:3 and wider)
+
+  function saverLayer(s) {
+    var layer = el('div', 'photo', s), c = el('canvas', 'fill', layer);
+    c.width = 192;
+    c.height = 108;
+    el('div', 'pic', layer);
+    return layer;
+  }
 
   function showSaver() {
     var photos = saverPhotos();
@@ -1871,7 +1892,7 @@
     var s = $('saver');
     s.innerHTML = '';
     setClass(s, 'mine', !!(photos.length && photos[0].url));
-    var a = el('div', 'photo', s), b = el('div', 'photo', s);
+    var a = saverLayer(s), b = saverLayer(s);
     el('div', 'shade', s);
     var clock = el('div', 'clock', s);
     el('div', 'time', clock);
@@ -1890,13 +1911,16 @@
         // Still and unseen at the start (inline !important: lite TVs force their transitions off with !important)...
         back.style.setProperty('-webkit-transition', 'none', 'important');
         back.style.setProperty('transition', 'none', 'important');
-        back.style.webkitTransform = back.style.transform = 'translateX(0)';
-        back.style.backgroundImage = 'url("' + url + '")';
+        var wide = img.naturalWidth / Math.max(1, img.naturalHeight) >= SAVER_WIDE;
+        setClass(back, 'wide', wide);
+        if (!wide) blurFill(back.firstChild, img);
+        back.style.webkitTransform = back.style.transform = wide ? 'translateX(0)' : 'scale(1)';
+        back.lastChild.style.backgroundImage = 'url("' + url + '")';
         void back.offsetWidth;
         back.style.removeProperty('-webkit-transition');
         back.style.removeProperty('transition');
-        // ...then it fades in gliding, and the one in front keeps gliding while it fades out.
-        back.style.webkitTransform = back.style.transform = 'translateX(-240px)';
+        // ...then it fades in moving, and the one in front keeps moving while it fades out.
+        back.style.webkitTransform = back.style.transform = wide ? 'translateX(-240px)' : 'scale(1.05)';
         setClass(back, 'on', true);
         setClass(front, 'on', false);
         front = back;
@@ -1921,10 +1945,11 @@
     clock.children[1].textContent = formatDate('format|EEEE, MMMM d', d.getTime());
   }
 
-  /** Ours, when it has something to show (without photos, LG's shows instead). */
-  function startSaver() {
-    if (saverOn || ambientOn || sheetOpen()) return;
-    if (saverMode() === 'clock') showAmbient(); else if (saverPhotos().length) showSaver();
+  /** Ours, when it has something to show (without photos, LG's shows instead). now: the header's button, which shows
+   *  the clock when there are no photos. */
+  function startSaver(now) {
+    if (saverOn || ambientOn || (sheetOpen() && !now)) return;
+    if (saverMode() === 'clock' || (now && !saverPhotos().length)) showAmbient(); else if (saverPhotos().length) showSaver();
   }
 
   function hideSaver() {
