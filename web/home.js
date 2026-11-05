@@ -981,8 +981,9 @@
     var gap = 20, pad = 36;
     // The recent app first, 1.75 tiles wide, then a line, then the apps, in 1760 px. The tiles are 15% bigger than ten
     // that fit (16:9, as on Android, never taller than 126): as many as fit show (9 here), the shelf slides for the rest.
-    var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 : 0;
-    var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
+    // The line stands outside the shelf's glass (pad), so the glass and its left arrow never cover it.
+    var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 + pad : 0;
+    var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 + pad : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
     var n = shelfShown = Math.max(1, Math.min(shelf.length, Math.floor((1760 - line - wide * tw + gap) / (tw + gap))));
     var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width - wide * tw - line) / 2;
     var r = $('recent'), sep = $('shelfsep'), y = (854 + 126 - th) + 'px';
