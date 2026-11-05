@@ -824,7 +824,7 @@ var Data = (function () {
   /** ESPN's 500 px logo, resized by ESPN to 64 px. */
   function espnSmall(url) {
     var m = /^https?:\/\/a\.espncdn\.com(\/[^?]+)$/.exec(url || '');
-    return m ? 'https://a.espncdn.com/combiner/i?img=' + m[1] + '&w=64&h=64' : url || '';
+    return m ? 'https://a.espncdn.com/combiner/i?img=' + m[1] + '&w=96&h=96' : url || '';
   }
 
   /** A volleyball league's next game (TheSportsDB's free key: one game per league). */
