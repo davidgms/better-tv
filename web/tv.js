@@ -60,15 +60,17 @@ var TV = (function () {
   // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
   var saverBridge = null;
 
-  function holdScreenSaver(hold) {
+  function holdScreenSaver(hold, held) {
     if (!webos || saverBridge) return;
     saverBridge = new window.PalmServiceBridge();
     saverBridge.onservicecallback = function (message) {
       var m = null;
       try { m = JSON.parse(message); } catch (e) {}
       if (!m || m.timestamp === undefined) return;
+      var wait = !document.hidden && hold();
       luna('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
-          {clientName: self, ack: !!document.hidden || !hold(), timestamp: m.timestamp});
+          {clientName: self, ack: !wait, timestamp: m.timestamp});
+      if (wait && held) held();   // ours takes over now
     };
     saverBridge.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest',
         JSON.stringify({subscribe: true, clientName: self}));

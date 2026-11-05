@@ -1,18 +1,25 @@
 'use strict';
 // Better TV's photos: a small web server in the Home helper, so a phone on the same Wi-Fi can send photos to the TV
 // (no computer, no account). The TV's home screen shows a QR code with the address; the phone's page makes each photo
-// about 1920 px before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
+// at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
+// The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /photos/<name>.
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU and RAM in use), GET /photos/<name>.
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
-// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos (the photo as the body),
-// DELETE /u/<token>/photos/<name>.
+// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
+// as the body; date and place are optional), GET and POST /u/<token>/photos/<name>/thumb (a small copy for the phone's
+// list, sent by the phone after the photo; the photo itself until then), POST /u/<token>/edit with JSON {order, hide, show, remove} (lists of
+// names, each optional: the new order, photos to keep off or put back on the TV, photos to delete).
+//
+// All photos stay in the folder; order.json next to them keeps their order and the ones the TV doesn't show (hidden).
+// New photos come first and show on the TV.
 var fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), cp = require('child_process');
 var crypto = require('crypto');
 
 var PORT = 8090;
 var RESERVE = 500 * 1024 * 1024;   // the TV needs room for its own updates and apps
 var MAX_PHOTO = 20 * 1024 * 1024;  // one photo, already made small by the phone: far less in practice
+var MAX_THUMB = 1024 * 1024;       // its small copy for the phone's list: about 40 KB in practice
 var NAME = /^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$/;
 var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
@@ -23,22 +30,55 @@ function photos(dir, log, disk) {
   disk = disk || cached(df(dir), 5000);
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { log('photos folder ' + dir + ': ' + e.code); }
 
-  function list() {
-    var out = [];
+  var STATE = path.join(dir, 'order.json');
+
+  /** {order: [names], hidden: [names]} as last saved (names of deleted photos may still be in it: list() skips them). */
+  function state() {
     try {
-      fs.readdirSync(dir).sort().forEach(function (name) {
+      var st = JSON.parse(fs.readFileSync(STATE, 'utf8'));
+      if (Array.isArray(st.order) && Array.isArray(st.hidden)) return st;
+    } catch (e) {}
+    return { order: [], hidden: [] };
+  }
+
+  function save(st) {
+    fs.writeFileSync(STATE + '.part', JSON.stringify(st));
+    fs.renameSync(STATE + '.part', STATE);   // a power cut mid-write leaves the old file, never half of one
+  }
+
+  /** The photos in their order: the ones not placed yet (new) first, newest first; then the saved order. */
+  function list() {
+    var out = [], at = {};
+    state().order.forEach(function (name, i) { at[name] = i; });
+    try {
+      fs.readdirSync(dir).forEach(function (name) {
         if (!NAME.test(name)) return;
         try { out.push({ name: name, size: fs.statSync(path.join(dir, name)).size }); } catch (e) {}
       });
     } catch (e) {}
+    return out.sort(function (a, b) {
+      var x = a.name in at, y = b.name in at;
+      if (x !== y) return x ? 1 : -1;
+      if (x) return at[a.name] - at[b.name];
+      return a.name < b.name ? 1 : -1;   // names start with the time they came in
+    });
+  }
+
+  /** The day and place kept for each photo that has them: {name: {date, place}}. */
+  function info(items) {
+    var out = {};
+    items.forEach(function (p) {
+      try { out[p.name] = JSON.parse(fs.readFileSync(path.join(dir, p.name + '.json'), 'utf8')); } catch (e) {}
+    });
     return out;
   }
 
   function status(done) {
     var items = list(), used = 0;
     items.forEach(function (p) { used += p.size; });
+    var names = items.map(function (p) { return p.name; }), hidden = state().hidden;
     disk(function (error, d) {
-      done({ photos: items.map(function (p) { return p.name; }), used: used,
+      done({ photos: names, hidden: hidden.filter(function (n) { return names.indexOf(n) >= 0; }), info: info(items), used: used,
         free: error ? null : d.free, total: error ? null : d.total, reserve: RESERVE,
         full: !error && d.free <= RESERVE });
     });
@@ -52,9 +92,10 @@ function photos(dir, log, disk) {
     res.end(JSON.stringify(body));
   }
 
-  function sendPhoto(res, name) {
+  function sendPhoto(res, name, thumb) {
     if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
     var file = path.join(dir, name);
+    if (thumb && fs.existsSync(file + '.thumb')) file += '.thumb';   // photos sent before thumbs had none
     fs.stat(file, function (error, st) {
       if (error) return json(res, 404, { error: 'not found' });
       var stream = fs.createReadStream(file);
@@ -62,7 +103,7 @@ function photos(dir, log, disk) {
       stream.on('error', function () { if (!res.headersSent) json(res, 404, { error: 'not found' }); else res.destroy(); });
       stream.on('open', function () {
         res.writeHead(200, { 'Content-Type': TYPES[name.split('.').pop()], 'Content-Length': st.size,
-          'Cache-Control': 'max-age=31536000, immutable' });
+          'Cache-Control': 'max-age=31536000, immutable' });   // the phone asks for a thumb only once it's in
         stream.pipe(res);
       });
       res.on('close', function () { stream.destroy(); });
@@ -102,6 +143,8 @@ function photos(dir, log, disk) {
         fs.rename(part, file, function (e) {
           if (e) return fail(500, 'write');
           settle();
+          var meta = about(req.url);
+          if (meta) try { fs.writeFileSync(file + '.json', JSON.stringify(meta)); } catch (e) {}
           if (disk.reset) disk.reset();
           log('photo in: ' + name + ' (' + Math.round(got / 1024) + ' KB)');
           status(function (s) { json(res, 200, { name: name, status: s }); });
@@ -111,12 +154,52 @@ function photos(dir, log, disk) {
     });
   }
 
-  function remove(res, name) {
-    if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
-    fs.unlink(path.join(dir, name), function (e) {
-      if (e) return json(res, 404, { error: 'not found' });
-      if (disk.reset) disk.reset();
-      log('photo out: ' + name);
+  /** The small copy of a photo already in (a JPEG from the phone), kept as <name>.thumb. */
+  function receiveThumb(req, res, name) {
+    var length = +req.headers['content-length'];
+    if (!NAME.test(name) || !fs.existsSync(path.join(dir, name))) return json(res, 404, { error: 'not found' });
+    if ((req.headers['content-type'] || '').split(';')[0].trim() !== 'image/jpeg') return json(res, 415, { error: 'type' });
+    if (!length || length > MAX_THUMB) return json(res, 413, { error: 'size' });
+    var chunks = [], got = 0;
+    req.on('data', function (c) { got += c.length; if (got > length) req.destroy(); else chunks.push(c); });
+    req.on('end', function () {
+      if (got !== length) return json(res, 400, { error: 'short' });
+      var file = path.join(dir, name + '.thumb');
+      try { fs.writeFileSync(file + '.part', Buffer.concat(chunks)); fs.renameSync(file + '.part', file); }
+      catch (e) { return json(res, 507, { error: 'write' }); }
+      json(res, 200, { ok: true });
+    });
+  }
+
+  /** One change from the phone's page: a new order, photos off or on the TV, photos deleted. */
+  function edit(req, res) {
+    var body = '', big = false;
+    req.setEncoding('utf8');
+    req.on('data', function (c) { body += c; if (body.length > 512 * 1024) { big = true; req.destroy(); } });
+    req.on('end', function () {
+      if (big) return json(res, 413, { error: 'size' });
+      var q;
+      try { q = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'json' }); }
+      function names(k) { return Array.isArray(q && q[k]) ? q[k].filter(function (n) { return typeof n === 'string' && NAME.test(n); }) : []; }
+      var st = state(), removed = names('remove'), hide = names('hide'), show = names('show'), order = names('order');
+      removed.forEach(function (name) {
+        try { fs.unlinkSync(path.join(dir, name)); log('photo out: ' + name); } catch (e) {}
+        try { fs.unlinkSync(path.join(dir, name + '.json')); } catch (e) {}
+        try { fs.unlinkSync(path.join(dir, name + '.thumb')); } catch (e) {}
+      });
+      var all = list().map(function (p) { return p.name; });
+      if (order.length) {
+        // The phone's order first; a photo it didn't know of (sent from another phone meanwhile) keeps its place after.
+        var seen = {};
+        st.order = order.concat(all).filter(function (n) { if (seen[n] || all.indexOf(n) < 0) return false; return (seen[n] = true); });
+      } else {
+        st.order = all;   // what shows now becomes the saved order, so new photos keep coming first
+      }
+      st.hidden = st.hidden.concat(hide).filter(function (n, i, a) {
+        return a.indexOf(n) === i && show.indexOf(n) < 0 && all.indexOf(n) >= 0;
+      });
+      try { save(st); } catch (e) { log('order.json: ' + e.code); return json(res, 500, { error: 'write' }); }
+      if (removed.length && disk.reset) disk.reset();
       status(function (s) { json(res, 200, { status: s }); });
     });
   }
@@ -126,6 +209,17 @@ function photos(dir, log, disk) {
       if (e) return json(res, 500, { error: 'page' });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
+    });
+  }
+
+  /** The page's font (the home screen's Sora): packed next to the helper by build.py, or in the repo when run from it. */
+  function font(res) {
+    var packed = path.join(__dirname, 'sora.ttf');
+    var file = fs.existsSync(packed) ? packed : path.join(__dirname, '..', '..', 'assets', 'fonts', 'SoraVariable.ttf');
+    fs.readFile(file, function (e, data) {
+      if (e) return json(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'max-age=31536000' });
+      res.end(data);
     });
   }
 
@@ -139,15 +233,24 @@ function photos(dir, log, disk) {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
       return status(function (s) { s.url = address(); json(res, 200, s, origin); });
     }
+    if (local && req.method === 'GET' && url === '/api/sys') {
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return sys(function (s) { json(res, 200, s, origin); });
+    }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
     var rest = m[2] || '';
-    if (req.method === 'GET' && (rest === '' || rest === '/')) return page(res);
+    // The page at .../<token>/, so its own files (sora.ttf) are found next to it.
+    if (req.method === 'GET' && rest === '') { res.writeHead(302, { Location: url + '/' }); return res.end(); }
+    if (req.method === 'GET' && rest === '/') return page(res);
+    if (req.method === 'GET' && rest === '/sora.ttf') return font(res);
     if (req.method === 'GET' && rest === '/status') return status(function (s) { json(res, 200, s); });
     if (req.method === 'POST' && rest === '/photos') return receive(req, res);
-    if ((m = /^\/photos\/([^/]+)$/.exec(rest))) {
-      if (req.method === 'GET') return sendPhoto(res, m[1]);
-      if (req.method === 'DELETE') return remove(res, m[1]);
+    if (req.method === 'POST' && rest === '/edit') return edit(req, res);
+    if (req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(rest))) return sendPhoto(res, m[1]);
+    if ((m = /^\/photos\/([^/]+)\/thumb$/.exec(rest))) {
+      if (req.method === 'GET') return sendPhoto(res, m[1], true);
+      if (req.method === 'POST') return receiveThumb(req, res, m[1]);
     }
     json(res, 404, { error: 'not found' });
   }
@@ -184,6 +287,19 @@ function photos(dir, log, disk) {
   };
 }
 
+/** date and place from an upload's address, checked: they come from the phone and show on the TV. null without them. */
+function about(url) {
+  var q = {}, out = {};
+  (url.split('?')[1] || '').split('&').forEach(function (kv) {
+    var i = kv.indexOf('=');
+    if (i > 0) try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); } catch (e) {}
+  });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q.date || '')) out.date = q.date;
+  var place = (q.place || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
+  if (place) out.place = place;
+  return out.date || out.place ? out : null;
+}
+
 /** disk() answers again within ms from the last answer (status is asked every few seconds while the TV shows it). */
 function cached(disk, ms) {
   var at = 0, last = null;
@@ -209,4 +325,28 @@ function df(dir) {
   };
 }
 
-module.exports = { photos: photos, df: df, PORT: PORT, RESERVE: RESERVE };
+/** The TV's load for its home screen: CPU busy over half a second (all cores), RAM in use as free(1) counts it
+ *  (MemAvailable: the cache the system gives back is not in use). done({cpu: 0-100, cores, ram: {total, used}}). */
+function sys(done) {
+  function times() {
+    return os.cpus().reduce(function (t, c) {
+      var x = c.times, busy = x.user + x.nice + x.sys + x.irq;
+      return { busy: t.busy + busy, all: t.all + busy + x.idle };
+    }, { busy: 0, all: 0 });
+  }
+  var a = times();
+  setTimeout(function () {
+    var b = times(), mem = {};
+    try {
+      fs.readFileSync('/proc/meminfo', 'utf8').split('\n').forEach(function (l) {
+        var m = /^(\w+):\s+(\d+)/.exec(l);
+        if (m) mem[m[1]] = +m[2] * 1024;
+      });
+    } catch (e) {}
+    var total = mem.MemTotal || os.totalmem(), free = mem.MemAvailable != null ? mem.MemAvailable : os.freemem();
+    done({ cpu: b.all > a.all ? Math.round(100 * (b.busy - a.busy) / (b.all - a.all)) : null, cores: os.cpus().length,
+      ram: { total: total, used: total - free } });
+  }, 500);
+}
+
+module.exports = { photos: photos, sys: sys, about: about, df: df, PORT: PORT, RESERVE: RESERVE };

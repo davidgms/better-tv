@@ -498,7 +498,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cell.focus .face { -webkit-transform: scale(1.08); transform: scale(1.08); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .cell.focus .label { color: #FFF; }
 
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
   position: absolute;
   left: 560px;
   top: 150px;
@@ -568,7 +568,21 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 #saver { background: #000; opacity: 0; visibility: hidden; -webkit-transition: opacity 1.2s, visibility 0s 1.2s; transition: opacity 1.2s, visibility 0s 1.2s; }
 #saver.on { opacity: 1; visibility: visible; -webkit-transition-delay: 0s; transition-delay: 0s; }
-#saver .photo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background-size: cover; background-position: center; opacity: 0; -webkit-transition: opacity 2.4s, -webkit-transform 24s linear; transition: opacity 2.4s, transform 24s linear; }
+/* 240 px wider than the screen: the room the camera glides over (home.js showSaver). Its glide lasts SAVER_SHOW plus two
+   fades, so it is still moving while the next photo fades in over it. */
+#saver .photo { position: absolute; left: 0; top: 0; width: 2160px; height: 1080px; background-size: cover; background-position: center; opacity: 0; will-change: transform, opacity; -webkit-transition: opacity 2.4s, -webkit-transform 14.8s linear; transition: opacity 2.4s, transform 14.8s linear; }
+/* Lite TVs (1 GB) turn transitions off: this one is two GPU layers, cheap there too. */
+.lite #saver .photo { -webkit-transition: opacity 2.4s, -webkit-transform 14.8s linear !important; transition: opacity 2.4s, transform 14.8s linear !important; }
+.lite #saver { -webkit-transition: opacity 1.2s, visibility 0s 1.2s !important; transition: opacity 1.2s, visibility 0s 1.2s !important; }
+.lite #saver.on { -webkit-transition-delay: 0s !important; transition-delay: 0s !important; }
+/* The person's own photos: only the photos. */
+#saver.mine .shade, #saver.mine .clock { display: none; }
+/* A tall photo: whole, on its own blurred colors (as in the banner), slowly zooming. A wide one: it fills the screen. */
+#saver .photo .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
+#saver .photo .pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: contain; background-position: center; background-repeat: no-repeat; }
+#saver .photo:not(.wide) { width: 1920px; }
+#saver .photo.wide .fill { display: none; }
+#saver .photo.wide .pic { background-size: cover; }
 #saver .photo.on { opacity: 1; }
 #saver .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55)); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55)); }
 #saver .clock {
@@ -631,7 +645,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #clock { display: block; top: 64px; font-size: 64px; font-weight: 300; }
 #clock .date { display: inline-block; font-size: 28px; margin: 0 0 0 24px; vertical-align: 12px; }
 
-#banner, #recent {
+#banner, #sports {
   position: absolute;
   top: 236px;
   height: 548px;
@@ -640,38 +654,57 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: #1C1C1E;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
-#banner { left: 76px; width: 1768px; }
-.has-recent #banner { width: 1172px; }
+#banner { left: 76px; width: 1055px; }
 
+#banner .slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+#banner .slide.go {
+  -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* Kept even in lite (1 GB TVs turn off every other animation): two layers sliding once every 8 s, moved by the GPU
+   without a repaint, cost such a TV nothing, unlike the focus animations and shadows lite is for. */
+.lite #banner .slide.go {
+  -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
+  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
+}
+#banner .slide { will-change: transform; }
+#banner .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
 #banner .photo {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background-size: cover; background-position: center;
-  opacity: 0; -webkit-transition: opacity 1.2s; transition: opacity 1.2s;
+  background-size: contain; background-position: center; background-repeat: no-repeat;
 }
-#banner .photo.on { opacity: 1; }
+#banner .info {
+  position: absolute; left: 40px; top: 34px; padding: 10px 20px; border-radius: 18px; max-width: 70%;
+  background: rgba(11, 8, 20, 0.6); color: #F7F2FF; font-size: 24px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 #banner .empty {
   position: absolute; left: 0; right: 0; top: 50%; margin-top: -24px; text-align: center;
   font-size: 40px; font-weight: 500; color: rgba(245, 245, 247, 0.4);
 }
 
-#recent {
-  left: 1284px; width: 560px; display: none;
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
+/* The recent app: a wide tile on the shelf's row, before a thin line and the apps. */
+#recent, #shelfsep { display: none; }
+.has-recent #recent, .has-recent #shelfsep { display: block; }
+#recent { overflow: visible; }
+#recent .tag {
+  position: absolute; left: 4px; bottom: 100%; margin-bottom: 12px;
+  font-size: 20px; font-weight: 600; color: #ADA4C2; white-space: nowrap;
 }
-.has-recent #recent { display: block; }
-#recent .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: #FFF; }
-#recent .art img.logo { position: absolute; left: 50%; top: 44%; width: 62%; height: 36%; object-fit: contain;
-  -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
-#recent .art .word { position: absolute; left: 8%; right: 8%; top: 44%; -webkit-transform: translateY(-50%); transform: translateY(-50%);
-  text-align: center; font-weight: 700; }
-#recent .label, #recent .name {
-  position: absolute; left: 40px; right: 40px; color: #FFF; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#recent .label { bottom: 92px; font-size: 26px; font-weight: 500; opacity: 0.8; }
-#recent .name { bottom: 40px; font-size: 44px; font-weight: 700; }
-#recent.focus { -webkit-transform: scale(1.04); transform: scale(1.04); box-shadow: 0 0 0 6px #FFF, 0 24px 60px rgba(0, 0, 0, 0.6); }
+#recent.focus { -webkit-transform: scale(1.08); transform: scale(1.08); }
+#shelfsep { position: absolute; width: 2px; border-radius: 1px; background: rgba(173, 164, 194, 0.3); }
+
+/* Sports: the next games, beside the photos. */
+#sports { left: 1167px; width: 677px; padding: 34px 40px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#sports .head { font-size: 26px; font-weight: 600; color: #F7F2FF; margin-bottom: 18px; }
+#sports .empty { margin-top: 160px; text-align: center; font-size: 28px; color: #ADA4C2; }
+#sports .game { position: relative; height: 84px; padding-left: 128px; border-top: 1px solid rgba(173, 164, 194, 0.14); }
+#sports .when { position: absolute; left: 0; top: 14px; width: 112px; }
+#sports .when b { display: block; font-size: 22px; font-weight: 600; color: #FF8A3D; white-space: nowrap; }
+#sports .when span { display: block; font-size: 22px; color: #ADA4C2; }
+#sports .teams { padding-top: 12px; height: 38px; font-size: 26px; font-weight: 600; color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sports .teams i { font-style: normal; margin: 0 12px; color: #ADA4C2; font-weight: 400; }
+#sports .team img { width: 30px; height: 30px; margin-right: 10px; vertical-align: -5px; }
+#sports .league { font-size: 19px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Loading placeholders: a dark shape with a soft light sweeping across. */
 .skel { overflow: hidden; background: #1C1C1E !important; color: transparent !important; }
@@ -712,7 +745,7 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #quotes { display: none; }   /* the prices stay in the drawer below the shelf */
 
 /* Top right: the weather and the connection, then the buttons (Live TV, Inputs, Settings in orange). */
-#status { position: absolute; right: 164px; top: 69px; height: 68px; white-space: nowrap; }
+#status { position: absolute; right: 248px; top: 69px; height: 68px; white-space: nowrap; }
 #status .chip {
   display: inline-block; vertical-align: top; height: 68px; line-height: 68px; padding: 0 26px; margin-left: 14px;
   border-radius: 22px; background: #17122A; font-size: 26px; font-weight: 600; color: #F7F2FF;
@@ -725,31 +758,17 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #status .round-chip .sym { margin-right: 0; }
 #status .round-chip.off .sym { background-color: #ADA4C2; }
 .night .round { background: #17122A; border-radius: 22px; color: #F7F2FF; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
-.night .round.last { background: #FF6A1A; border-radius: 34px; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.45); }
 .night .round.focus { background: #FF8A3D; color: #FFFFFF; box-shadow: 0 0 0 3px #FFC09A, 0 14px 34px rgba(255, 106, 26, 0.5); }
 
 /* The photos: a dark violet frame with the ember line, and dots for which photo shows. */
 #banner { background: #140F22; border-radius: 32px; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
 #banner .empty { color: #ADA4C2; }
-#banner .dots { position: absolute; right: 40px; bottom: 46px; z-index: 1; }
-#banner .dots span { display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 1; text-align: center; }
+#banner .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 5px; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
 #banner .dots span.on { width: 32px; background: #FF7A30; }
 
-/* The recent block: purple into ember, its app's logo in the corner, and an orange Open. */
-#recent {
-  border-radius: 32px;
-  background: -webkit-linear-gradient(-75deg, #6E2FB5 0%, #A3409E 55%, #E0663F 100%);
-  background: linear-gradient(165deg, #6E2FB5 0%, #A3409E 55%, #E0663F 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 190, 140, 0.8), 0 30px 80px rgba(176, 72, 210, 0.5);
-}
-#recent.focus { -webkit-transform: scale(1.03); transform: scale(1.03); box-shadow: inset 0 2px 0 rgba(255, 190, 140, 0.8), 0 0 0 4px #FF8A3D, 0 30px 80px rgba(176, 72, 210, 0.6); }
-#recent .tag { position: absolute; left: 40px; top: 40px; padding: 10px 20px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); font-size: 24px; font-weight: 600; color: #FFFFFF; }
-#recent .art { left: auto; right: 40px; top: 40px; width: 200px; height: 112px; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
-#recent .art img.logo { top: 50%; width: 72%; height: 52%; }
-#recent .art .word { top: 50%; font-size: 28px; }
-#recent .label { bottom: 190px; font-size: 26px; font-weight: 400; color: #FFE6D6; opacity: 1; text-shadow: none; }
-#recent .name { bottom: 112px; font-size: 62px; font-weight: 700; line-height: 1.1; text-shadow: none; }
-#recent .open { position: absolute; left: 40px; bottom: 40px; height: 64px; line-height: 64px; padding: 0 32px; border-radius: 32px; background: #FF6A1A; font-size: 24px; font-weight: 600; color: #FFFFFF; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.5); }
+/* The sports card: the same violet frame as the photos. */
+#sports { background: #140F22; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
 
 /* The apps: no glass bar behind them, each tile with the ember line and its own shadow; focused, an orange ring. */
 .night #platter { background: transparent; box-shadow: none; }
@@ -757,11 +776,22 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 .tile { border-radius: 22px; }
 .night .tile { box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.35), 0 10px 22px rgba(0, 0, 0, 0.45); }
 .tile.focus, .night .tile.focus { -webkit-transform: scale(1.15); transform: scale(1.15); box-shadow: 0 0 0 3px #FF8A3D, 0 18px 40px rgba(255, 106, 26, 0.35); }
+/* The focus ring as a real border, drawn inside the tile: lite TVs (1 GB) turn every box-shadow off, so the ring above
+   never shows there. And only a faint shine on the focused tile's top half (it read as a shadow). */
+.tile::before {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; border-radius: inherit;
+  border: 3px solid #FF8A3D; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0;
+}
+.tile.focus::before { opacity: 1; }
+.tile::after {
+  background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+  background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+}
 
 /* The drawer, the sheets and the placeholders, in the same violet. */
 .night .glass { background: #17122A; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); }
 .night .key.focus, .key.focus { background: #FF6A1A; color: #FFFFFF; box-shadow: 0 14px 34px rgba(255, 106, 26, 0.45); }
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
   background: -webkit-linear-gradient(top, rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
   background: linear-gradient(rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
   box-shadow: inset 0 2px 0 rgba(255, 140, 70, 0.4), 0 40px 90px rgba(0, 0, 0, 0.65);
@@ -769,3 +799,43 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 .box .row.focus { background: rgba(255, 122, 48, 0.16); box-shadow: inset 0 0 0 2px rgba(255, 138, 61, 0.6); }
 .toggle.on { background: #FF6A1A; }
 .skel { background: #1A1430 !important; }
+
+/* MARK: - The drawer as its own page: the header stays, the photos, the games and the apps go, and the drawer fills
+   the screen below the header: inputs and shortcuts, the weather, the TV's CPU and RAM. */
+.drawer-open #home { -webkit-transform: none; transform: none; }
+.drawer-open #top { opacity: 1; }
+#banner, #sports, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+.drawer-open #banner, .drawer-open #sports, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
+  opacity: 0; pointer-events: none;
+}
+#drawer .row-title { top: 236px; }
+#drawer .key { top: 282px; }
+#drawer .panel { top: 450px; }
+#drawer #system { top: 786px; left: 80px; width: 1760px; height: 222px; }
+#system .meter { position: absolute; top: 82px; width: 800px; }
+#system .meter:nth-of-type(2) { left: 34px; }
+#system .meter:nth-of-type(3) { left: 926px; }
+#system .meter .name { font-size: 25px; font-weight: 500; color: #ADA4C2; }
+#system .meter .pct { position: absolute; left: 90px; top: -10px; font-size: 44px; font-weight: 600; color: #F7F2FF; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#system .meter .note { position: absolute; right: 0; top: 2px; font-size: 23px; color: #ADA4C2; }
+#system .meter .bar { margin-top: 38px; height: 14px; border-radius: 7px; background: rgba(173, 164, 194, 0.18); overflow: hidden; }
+#system .meter .fill { height: 100%; border-radius: 7px; background: #FF8A3D; }
+#system .meter .fill.high { background: #FF4D4D; }
+
+/* The games card's filters: icon only, on the card's top right; on is orange, off is dim. */
+#sports .filters { position: absolute; right: 34px; top: 26px; white-space: nowrap; }
+#sports .filter { position: relative; display: inline-block; width: 52px; height: 52px; margin-left: 12px; border-radius: 16px; background: rgba(173, 164, 194, 0.12); color: #6F6687; }
+#sports .filter .sym { position: absolute; left: 13px; top: 13px; width: 26px; height: 26px; }
+#sports .filter.on { background: rgba(255, 122, 48, 0.18); color: #FF8A3D; }
+#sports .filter.focus { background: #FF8A3D; color: #FFFFFF; -webkit-transform: scale(1.1); transform: scale(1.1); }
+
+/* The settings sheets, bigger: 1000 px wide, nine rows. */
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box { left: 460px; top: 90px; width: 1000px; }
+
+/* Next games: two tabs, then rows with a logo (a championship's, or the game's icon). */
+.box .gametabs { padding: 0 14px 18px; }
+.box .gametab { display: inline-block; padding: 10px 26px; margin-right: 10px; border-radius: 16px; font-size: 26px; font-weight: 600; color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.06); }
+.box .gametab.on { color: #FFFFFF; background: #FF6A1A; }
+.box .row .logo { display: inline-block; width: 44px; height: 44px; margin-right: 20px; vertical-align: -10px; text-align: center; }
+.box .row .logo img { max-width: 44px; max-height: 44px; vertical-align: middle; }
+.box .row .logo .sym { width: 36px; height: 36px; margin-top: 4px; }

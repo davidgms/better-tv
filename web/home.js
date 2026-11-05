@@ -82,7 +82,7 @@
     ['nfl', /nfl/, /^nfl/i, ['#013369', '#00163D']],
     ['globoplay', /globoplay/, /globoplay/i, ['#FF8A1F', '#FF2D5A']],
     ['jellyfin', /jellyfin/i, /jellyfin/i, ['#AA5CC3', '#00A4DC']],
-    ['spotify', /spotify/, /spotify/i, ['#1DB954', '#0F7A36']]
+    ['spotify', /spotify/, /spotify/i, ['#1C1C1E', '#000000']]   // its green logo on black, as in the app
   ];
   // Apps shown at once, as on Android: 8 (today's smallest tiles, 178 wide); the shelf scrolls for the rest. The
   // built-in list keeps 8 too.
@@ -350,12 +350,12 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
-  var SETTINGS_BUTTON = 3;   // st.top: 0 to 2 the tabs (off with the picks), then the button(s) on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET; }
 
   function updateFocus() {
     var i, list;
@@ -365,12 +365,14 @@
       setClass(list[i], 'focus', st.zone === Z.TOP && st.top === i);
     }
     list = $('buttons').children;
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SETTINGS_BUTTON);
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SAVER_BUTTON + i);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
+    list = document.querySelectorAll('#sports .filter');
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SPORTS && st.sport === i);
     list = $('tiles').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SHELF && st.shelf === i);
     revealShelf();
@@ -383,10 +385,12 @@
     focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
     focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
     focusRows($('langpick'), st.lang, st.zone === Z.LANG);
+    focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
     if (langHint) langHint.textContent = (st.lang + 1) + ' / ' + languageChoices().length + '  ·  ' + tr('OK picks, Back cancels.');
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
+    watchSystem(st.zone === Z.DRAWER);
     followSoon();
   }
 
@@ -395,7 +399,7 @@
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && i === index);
     var holder = sheet.querySelector('.rows');
     if (!holder) return;
-    var visible = 7, first = Math.max(0, Math.min(rows.length - visible, index - 3));
+    var visible = 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 78) + 'px)';
   }
 
@@ -429,7 +433,12 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // Only Settings up here: Live TV and the inputs are in the drawer below the shelf.
+    // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
+    var z = el('button', 'round', buttons);
+    z.style.left = '1688px';
+    sym('slideshow', z);
+    el('div', 'tip', z, tr('Screensaver'));
+    hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
     r.style.left = '1772px';
     sym('settings', r);
@@ -579,7 +588,7 @@
   var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0;
 
   // The Home helper keeps the photos sent from a phone and serves them here (webos/home-helper/photos.js).
-  var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], bannerShown = null;
+  var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], photoInfo = {}, bannerShown = null;
 
   /** The helper's photos and disk: done(status) or done(null) without the helper. */
   function photoStatus(done) {
@@ -600,14 +609,26 @@
   function loadPhotos(done) {
     photoStatus(function (s) {
       // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
-      if (s && s.photos) helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
+      if (s && s.photos) {
+        // In the order set on the phone, without the ones kept off the TV there.
+        var off = s.hidden || [];
+        helperPhotos = [];
+        for (var i = 0; i < s.photos.length; i++) if (off.indexOf(s.photos[i]) < 0) helperPhotos.push(HELPER + '/photos/' + s.photos[i]);
+        photoInfo = {};
+        for (var n in s.info || {}) photoInfo[HELPER + '/photos/' + n] = s.info[n];
+      }
       renderBanner();
       if (done) done(s);
     });
   }
 
+  /** The person's own photos: the ones packed with the app, then the ones sent from a phone. */
+  function myPhotos() {
+    return (CONFIG.photos || []).map(function (n) { return 'photos/' + n; }).concat(helperPhotos);
+  }
+
   function renderBanner() {
-    var b = $('banner'), photos = (CONFIG.photos || []).map(function (n) { return 'photos/' + n; }).concat(helperPhotos);
+    var b = $('banner'), photos = myPhotos();
     if (photos.join('\n') === bannerShown) return;
     bannerShown = photos.join('\n');
     b.innerHTML = '';
@@ -616,21 +637,36 @@
       el('div', 'empty', b, tr('My Photos'));
       return;
     }
-    var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
+    // Two slides take turns: the next one comes in from the right as the shown one leaves to the left. Each is the
+    // photo whole (its own shape), on the same photo drawn tiny and stretched, which is as soft as a heavy blur.
+    var slides = [slide(b), slide(b)], front = -1;
     var dots = el('div', 'dots', b), n = Math.min(photos.length, 10);   // ponytail: 10 dots at most, the rest share them
     for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
     function show() {
-      var at = bannerIndex++ % photos.length, layer = layers[1 - front], url = photos[at], img = new Image();
-      for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
+      if (saverOn) return;   // under the screensaver nobody sees it slide
+      var at = bannerIndex++ % photos.length, url = photos[at], img = new Image();
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
       img.onload = function () {
-        layer.style.backgroundImage = 'url("' + url + '")';
-        setClass(layer, 'on', true);
-        setClass(layers[front], 'on', false);
-        front = 1 - front;
-        skeleton(b, false);
+        // Decoded before it moves: a 4K photo decoded mid-slide would stutter.
+        if (img.decode) img.decode().then(go, go); else go();
+        function go() {
+          if (bannerShown !== photos.join('\n')) return;   // the list changed meanwhile: a new banner is up
+          var next = slides[front < 0 ? 0 : 1 - front], shown = front < 0 ? null : slides[front];
+          fillSlide(next, img, url, photoInfo[url]);
+          for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
+          if (shown) {
+            setClass(next, 'go', false);
+            slideTo(next, 100);
+            next.offsetWidth;   // the start place is drawn before it moves
+            setClass(next, 'go', true);
+            slideTo(shown, -100);
+          }
+          slideTo(next, 0);
+          front = slides.indexOf(next);
+          skeleton(b, false);
+        }
       };
       img.src = url;
     }
@@ -638,15 +674,63 @@
     if (photos.length > 1) bannerTimer = setInterval(show, BANNER_EVERY);
   }
 
-  // MARK: - Recent: the last app opened from here, big, on its brand color
+  /**
+   * One banner slide: the blurred fill, the photo, its day and place. The fill is the photo drawn small and blurred on
+   * a 192 × 108 canvas, then stretched: blurred at that size it stays smooth when stretched (a tiny canvas stretched
+   * alone shows its pixels as soft blocks). Drawn once per photo, so the TV doesn't blur anything while it moves.
+   */
+  function slide(b) {
+    var s = el('div', 'slide', b), c = el('canvas', 'fill', s);
+    c.width = 192;
+    c.height = 108;
+    el('div', 'photo', s);
+    el('div', 'info', s);
+    slideTo(s, 100);
+    return s;
+  }
+
+  function slideTo(e, percent) {
+    e.style.webkitTransform = e.style.transform = 'translate3d(' + percent + '%, 0, 0)';
+  }
+
+  function fillSlide(s, img, url, info) {
+    blurFill(s.firstChild, img);
+    s.children[1].style.backgroundImage = 'url("' + url + '")';
+    var box = s.children[2], parts = [];
+    if (info && info.date) {
+      var d = info.date.split('-');
+      parts.push(new Date(+d[0], d[1] - 1, +d[2]).toLocaleDateString(I18N.locale(), {day: 'numeric', month: 'long', year: 'numeric'}));
+    }
+    if (info && info.place) parts.push(info.place);
+    box.textContent = parts.join(' · ');
+    box.style.display = parts.length ? '' : 'none';
+  }
+
+  /** The photo, small and blurred, on a 192 × 108 canvas stretched behind it: the fill around a tall photo. */
+  function blurFill(c, img) {
+    var ctx = c.getContext('2d');
+    // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
+    var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
+    // Older TVs have no canvas filter: there the plain small copy, which is still soft.
+    ctx.filter = 'blur(7px)';
+    // A little bigger than the canvas, so the blur doesn't fade into the edges.
+    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
+    ctx.filter = 'none';
+    ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+
+  // MARK: - Recent: the last app opened from here, a wide tile before the shelf
 
   var RECENT_KEY = 'btv.recent', recent = null;
   try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) {}
 
   function setRecent(app) {
+    var first = !recent;
     recent = {id: app.id, title: app.title, color: app.color};
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
     renderRecent();
+    if (first) renderShelf();   // the shelf makes room for it
   }
 
   function renderRecent() {
@@ -656,24 +740,88 @@
     if (!recent) return;
     var app = null;
     for (var i = 0; i < apps.length; i++) if (apps[i].id === recent.id) app = apps[i];
+    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, r, 30);
     el('div', 'tag', r, tr('Recent'));
-    var art = el('div', 'art', r);   // the app's own logo, small, on its brand color
-    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 28);
-    el('div', 'label', r, tr('Continue watching'));
-    el('div', 'name', r, (app || recent).title);
-    el('div', 'open', r, tr('Open'));
     hover(r, Z.RECENT, 0);
+  }
+
+  // MARK: - Sports: the next games of the teams followed, beside the photos
+
+  var sportsShown = '';
+
+  // The filters on the card, icon only: which games show (Home Settings keeps them). [kind, symbol]
+  var SPORT_KINDS = [['football', 'soccer'], ['lol', 'lol'], ['valorant', 'valorant']];
+
+  function renderSports() {
+    var on = Prefs.sportsOn(), games = Data.sports(on), now = new Date();
+    var key = JSON.stringify(games) + on.join() + I18N.lang + now.getDate();
+    if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
+    sportsShown = key;
+    var box = $('sports');
+    box.innerHTML = '';
+    el('div', 'head', box, tr('Next games'));
+    var filters = el('div', 'filters', box);
+    for (var f = 0; f < SPORT_KINDS.length; f++) {
+      var b = el('div', 'filter' + (on.indexOf(SPORT_KINDS[f][0]) >= 0 ? ' on' : ''), filters);
+      sym(SPORT_KINDS[f][1], b);
+      hover(b, Z.SPORTS, f);
+    }
+    if (!games.length) { el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    for (var i = 0; i < games.length && i < 5; i++) {
+      var g = games[i], d = new Date(g.t), days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
+      var row = el('div', 'game', box), when = el('div', 'when', row);
+      el('b', '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', g.t) + ' ' + d.getDate());
+      el('span', '', when, formatDate('format|h:mm', g.t));
+      var teams = el('div', 'teams', row);
+      sportsTeam(teams, g.a, g.aId, g.aLogo);
+      el('i', '', teams, '×');
+      sportsTeam(teams, g.b, g.bId, g.bLogo);
+      el('div', 'league', row, g.league);
+    }
+    updateFocus();
+  }
+
+  /** A filter turned on or off (never the last one on). */
+  function toggleSport(i) {
+    var kind = SPORT_KINDS[i][0], on = Prefs.sportsOn().slice(), at = on.indexOf(kind);
+    if (at >= 0 && on.length === 1) return;
+    if (at >= 0) on.splice(at, 1); else on.push(kind);
+    Prefs.set('sportsOn', on);
+    renderSports();
+  }
+
+  /** id: ESPN's team (its logo resized by ESPN to 64 px; the original is 500); logo: Liquipedia's, for esports. */
+  function sportsTeam(box, name, id, logo) {
+    var t = el('span', 'team', box);
+    var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=64&h=64' : logo;
+    if (src) {
+      var img = el('img', '', t);
+      img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      img.src = src;
+    }
+    el('span', '', t, name);
   }
 
   // MARK: - Shelf
 
-  var shelfFirst = 0, tileStep = 0, tileLeft = 0;
+  var shelfFirst = 0, tileStep = 0, tileLeft = 0, shelfShown = SHELF_VISIBLE;
 
   function renderShelf() {
-    var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 28, pad = 36;
-    // 16:9 tiles, as on Android: never taller than 126, and the glass keeps its bottom edge.
-    var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap) / Math.max(1, n)), th = tw * 9 / 16;
-    var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width) / 2;
+    var gap = 20, pad = 36;
+    // The recent app first, 1.75 tiles wide, then a line, then the apps, in 1760 px. The tiles are 15% bigger than ten
+    // that fit (16:9, as on Android, never taller than 126): as many as fit show (9 here), the shelf slides for the rest.
+    var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 : 0;
+    var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
+    var n = shelfShown = Math.max(1, Math.min(shelf.length, Math.floor((1760 - line - wide * tw + gap) / (tw + gap))));
+    var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width - wide * tw - line) / 2;
+    var r = $('recent'), sep = $('shelfsep'), y = (854 + 126 - th) + 'px';
+    r.style.left = left + 'px';
+    r.style.top = sep.style.top = y;
+    r.style.width = wide * tw + 'px';
+    r.style.height = sep.style.height = th + 'px';
+    sep.style.left = (left + wide * tw + gap) + 'px';
+    left += wide * tw + line;
     var platter = $('platter');
     platter.style.display = n ? '' : 'none';
     platter.style.left = (left - pad) + 'px';
@@ -709,7 +857,7 @@
 
   /** The row slides (a transform on #tiles, which old TVs animate), and the apps it takes past the glass fade out. */
   function placeTiles() {
-    var row = $('tiles'), tiles = row.children, n = Math.min(shelf.length, SHELF_VISIBLE);
+    var row = $('tiles'), tiles = row.children, n = Math.min(shelf.length, shelfShown);
     for (var i = 0; i < shelf.length; i++) {
       var shown = i >= shelfFirst && i < shelfFirst + n;
       tiles[i].style.left = (tileLeft + i * tileStep) + 'px';
@@ -724,7 +872,7 @@
 
   /** Scrolls the shelf, one app at a time, so the focused app is shown. */
   function revealShelf() {
-    var n = Math.min(shelf.length, SHELF_VISIBLE);
+    var n = Math.min(shelf.length, shelfShown);
     var first = Math.max(0, Math.min(Math.max(shelfFirst, st.shelf - n + 1), Math.min(st.shelf, shelf.length - n)));
     if (first === shelfFirst || !shelf.length) return;
     shelfFirst = first;
@@ -789,6 +937,50 @@
       q.style.width = (1840 - left) + 'px';
       renderPrices(q, coins);
     }
+    renderSystem(el('div', 'panel glass', d));
+  }
+
+  // MARK: - The TV's CPU and RAM, read by the Home helper: asked every 2 s, only while the drawer is open
+
+  var sysNow = null, sysTimer = 0, sysAsking = false;
+
+  function watchSystem(on) {
+    if (on === !!sysTimer) return;
+    clearInterval(sysTimer);
+    sysTimer = on ? setInterval(askSystem, 2000) : 0;
+    if (on) askSystem();
+  }
+
+  function askSystem() {
+    if (sysAsking || document.hidden) return;
+    sysAsking = true;
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      sysAsking = false;
+      try { sysNow = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) { sysNow = null; }
+      var card = $('system');
+      if (card) { card.innerHTML = ''; renderSystem(card); }
+    };
+    x.timeout = 3000;
+    try { x.open('GET', HELPER + '/api/sys'); x.send(); } catch (e) { sysAsking = false; }
+  }
+
+  function renderSystem(card) {
+    card.id = 'system';
+    el('div', 'head', card, tr('System'));
+    var s = sysNow, gb = function (b) { return (b / 1073741824).toFixed(1) + ' GB'; };
+    meter(card, 'CPU', s && s.cpu, s ? trf('{n} cores', {n: s.cores}) : '');
+    meter(card, 'RAM', s && Math.round(100 * s.ram.used / s.ram.total), s ? gb(s.ram.used) + ' / ' + gb(s.ram.total) : '');
+  }
+
+  function meter(card, name, pct, note) {
+    var m = el('div', 'meter', card);
+    el('div', 'name', m, name);
+    el('div', 'pct', m, pct == null ? '-' : pct + '%');
+    el('div', 'note', m, note);
+    var bar = el('div', 'bar', m);
+    el('div', 'fill' + (pct >= 85 ? ' high' : ''), bar).style.width = (pct || 0) + '%';
   }
 
   function renderWeather(card) {
@@ -885,6 +1077,7 @@
     setClass($('langpick'), 'open', false);
     setClass($('about'), 'open', false);
     setClass($('photopick'), 'open', false);
+    setClass($('sportspick'), 'open', false);
     photosGen++;   // stops the Photos sheet's polling
     clearTimeout(photosTimer);
     closeField('citypick');
@@ -905,6 +1098,7 @@
       {label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true, language: true,
         step: function (d) { if (d >= 0) openLanguages(); }},
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
@@ -950,7 +1144,7 @@
     title.appendChild(document.createTextNode(tr('Home Settings')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     rowsNow = settingRows();
-    list.style.height = Math.min(rowsNow.length, 7) * 78 + 'px';
+    list.style.height = Math.min(rowsNow.length, 9) * 78 + 'px';
     for (var i = 0; i < rowsNow.length; i++) {
       var r = rowsNow[i], row = el('div', 'row' + (r.dim ? ' dim' : ''), holder, r.label);
       if (r.toggle !== undefined) setClass(el('div', 'toggle', row), 'on', r.toggle);
@@ -974,12 +1168,94 @@
     updateFocus();
   }
 
+  // MARK: - Next games: the games and their ten championships, in two tabs (sports, esports), each one on or off
+
+  function gameName(g) { return g.title || tr('Football'); }
+
+  /** The games of the tab open (st.sgame -1), or the championships of one game (st.sgame, its index in Data.catalog). */
+  function gamesRows() {
+    var cat = Data.catalog;
+    if (st.sgame >= 0) return cat[st.sgame].leagues;
+    return cat.filter(function (g) { return g.tab === st.stab; });
+  }
+
+  function renderGames() {
+    var box = $('sportspick').firstChild, on = Prefs.leaguesOn(), cat = Data.catalog, game = st.sgame >= 0 ? cat[st.sgame] : null;
+    box.innerHTML = '';
+    var title = el('div', 'title', box);
+    sym(game ? game.sym : 'soccer', title);
+    title.appendChild(document.createTextNode(game ? gameName(game) : tr('Next games')));
+    if (!game) {
+      var tabs = el('div', 'gametabs', box);
+      el('span', 'gametab' + (st.stab === 0 ? ' on' : ''), tabs, tr('Sports'));
+      el('span', 'gametab' + (st.stab === 1 ? ' on' : ''), tabs, tr('Esports'));
+    }
+    var rows = gamesRows(), list = el('div', 'list', box), holder = el('div', 'rows', list);
+    list.style.height = Math.min(rows.length, 9) * 78 + 'px';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], row = el('div', 'row', holder);
+      if (game) {   // a championship: its logo, its name, on or off
+        var logo = el('span', 'logo', row);
+        if (r.logo) { var img = el('img', '', logo); img.src = r.logo; } else sym(game.sym, logo);
+        row.appendChild(document.createTextNode(r.name));
+        setClass(el('div', 'toggle', row), 'on', on.indexOf(r.id) >= 0);
+      } else {   // a game: its icon, its name, how many of its championships are on
+        sym(r.sym, el('span', 'logo', row));
+        row.appendChild(document.createTextNode(gameName(r)));
+        var n = r.leagues.filter(function (l) { return on.indexOf(l.id) >= 0; }).length, v = el('span', 'value', row);
+        v.appendChild(document.createTextNode(n + ' / ' + r.leagues.length));
+        el('span', 'chev', v, '›');
+      }
+      hover(row, Z.SPORTSET, i);
+    }
+    el('div', 'hint', box, game ? tr('OK turns a championship on or off.') : tr('← → switch tabs · OK opens'));
+    updateFocus();
+  }
+
+  function openGames() {
+    setClass($('settings'), 'open', false);
+    st.zone = Z.SPORTSET;
+    st.sgame = -1;
+    st.srow = 0;
+    renderGames();
+    setClass($('sportspick'), 'open', true);
+    updateFocus();
+  }
+
+  function activateGames() {
+    var rows = gamesRows(), r = rows[st.srow];
+    if (!r) return;
+    if (st.sgame < 0) { st.sgame = Data.catalog.indexOf(r); st.srow = 0; renderGames(); return; }
+    var on = Prefs.leaguesOn().slice(), at = on.indexOf(r.id);
+    if (at >= 0) on.splice(at, 1); else on.push(r.id);
+    Prefs.set('leaguesOn', on);
+    Data.leaguesChanged();
+    renderGames();
+  }
+
+  /** Back: from a game's championships to the games, from there to Home Settings (on the Next games row). */
+  function backGames() {
+    if (st.sgame >= 0) {
+      var game = Data.catalog[st.sgame];
+      st.sgame = -1;
+      st.stab = game.tab;
+      st.srow = Math.max(0, gamesRows().indexOf(game));
+      renderGames();
+      return;
+    }
+    setClass($('sportspick'), 'open', false);
+    openSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].games) st.row = i;
+    updateFocus();
+  }
+
   // MARK: - Language: a list of every catalogue in its own name, as on Android (moving through it doesn't switch the app)
 
   var langHint = null;
 
   function languageChoices() {
-    return ['auto'].concat(I18N.languages());
+    // Português and English first (the main ones), then the rest in the catalogues' order.
+    return ['auto', 'pt', 'en'].concat(I18N.languages().filter(function (c) { return c !== 'pt' && c !== 'en'; }));
   }
 
   /** The language in use: "auto", or the catalogue the setting resolved to ("pt-BR" in config.properties is "pt"). */
@@ -992,7 +1268,7 @@
     box.innerHTML = '';
     el('div', 'title', box, tr('Language'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(choices.length, 7) * 78 + 'px';
+    list.style.height = Math.min(choices.length, 9) * 78 + 'px';
     for (var i = 0; i < choices.length; i++) {
       var row = el('div', 'row', holder, choices[i] === 'auto' ? tr('Automatic') : I18N.languageName(choices[i]));
       if (i === current) sym('check', el('span', 'value', row));
@@ -1070,7 +1346,7 @@
     box.innerHTML = '';
     el('div', 'title', box, tr('City'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(cityRows(), 7) * 78 + 'px';
+    list.style.height = Math.min(cityRows(), 9) * 78 + 'px';
     textField(holder, Z.CITY, typed, tr("Type the city's name"), tr('City'));
     var search = el('div', 'row', holder, tr('Search'));
     sym('chevron_right', el('span', 'value', search));
@@ -1404,7 +1680,7 @@
     sym('apps', title);
     title.appendChild(document.createTextNode(tr('Shelf')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(e.rows.length, 7) * 78 + 'px';
+    list.style.height = Math.min(e.rows.length, 9) * 78 + 'px';
     for (var i = 0; i < e.rows.length; i++) {
       var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row', holder, a.title);
       var place = el('span', 'value', row, at >= 0 ? '#' + (at + 1) : tr('shelf|Off'));
@@ -1483,6 +1759,10 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
+        else if (st.top === SAVER_BUTTON) startSaver(true);
+        return;
+      case Z.SPORTS:
+        toggleSport(st.sport);
         return;
       case Z.CARDS:
         var target = pickTarget(cards[st.card]);
@@ -1508,6 +1788,9 @@
         return;
       case Z.LANG:
         closeLanguages(true);
+        return;
+      case Z.SPORTSET:
+        activateGames();
         return;
       case Z.CITY:
         activateCity();
@@ -1538,17 +1821,26 @@
     var tiles = $('tiles').children, cardNodes = $('cards').children;
     switch (st.zone) {
       case Z.SHELF:
-        if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
+        if (dx < 0 && st.shelf === 0 && recent) st.zone = Z.RECENT;
+        else if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else if (recent) st.zone = Z.RECENT;
-          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+          else st.zone = Z.SPORTS;
         }
         break;
-      case Z.RECENT:
-        if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
-        else if (dy > 0 && shelf.length) st.zone = Z.SHELF;
+      case Z.RECENT:   // on the shelf's row, left of the apps
+        if (dx > 0 && shelf.length) { st.zone = Z.SHELF; st.shelf = shelfFirst; }
+        else if (dy > 0) { openDrawer(); return; }
+        else if (dy < 0) {
+          if (cards.length) { st.zone = Z.CARDS; st.card = 0; }
+          else st.zone = Z.SPORTS;
+        }
+        break;
+      case Z.SPORTS:   // the filters on the games card
+        if (dx) st.sport = Math.max(0, Math.min(SPORT_KINDS.length - 1, st.sport + dx));
+        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        else if (shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
         if (dx) st.card = Math.max(0, Math.min(cards.length - 1, st.card + dx));
@@ -1557,11 +1849,11 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : SETTINGS_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : SAVER_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
-          else st.zone = recent ? Z.RECENT : Z.SHELF;
+          else st.zone = Z.SPORTS;
         }
         break;
       case Z.DRAWER:
@@ -1586,6 +1878,10 @@
       case Z.LANG:
         if (dy) st.lang = Math.max(0, Math.min(languageChoices().length - 1, st.lang + dy));
         break;
+      case Z.SPORTSET:
+        if (dy) st.srow = Math.max(0, Math.min(gamesRows().length - 1, st.srow + dy));
+        else if (dx && st.sgame < 0 && st.stab !== (dx > 0 ? 1 : 0)) { st.stab = dx > 0 ? 1 : 0; st.srow = 0; renderGames(); return; }
+        break;
       case Z.CITY:
         if (dy) st.city = Math.max(0, Math.min(cityRows() - 1, st.city + dy));
         break;
@@ -1605,6 +1901,7 @@
       return;
     }
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
+    if (st.zone === Z.SPORTSET) { backGames(); return; }
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
@@ -1618,7 +1915,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS || zone === Z.SPORTSET))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -1629,6 +1926,8 @@
       else if (zone === Z.SHELF) st.shelf = index;
       else if (zone === Z.DRAWER) st.drawer = index;
       else if (zone === Z.APPS) st.grid = index;
+      else if (zone === Z.SPORTS) st.sport = index;
+      else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.SETTINGS) st.row = index;
       else if (zone === Z.EDIT) st.edit = index;
       else if (zone === Z.LANG) st.lang = index;
@@ -1687,9 +1986,25 @@
     $('dim').className = 'layer' + (level ? ' d' + level : '');
   }
 
-  /** The screensaver's photos: picks with an app on the TV. */
+  /** The screensaver's photos: the person's own (just the photos, no clock), else the picks with an app on the TV. */
   function saverPhotos() {
+    var mine = myPhotos();
+    if (mine.length) return mine.map(function (url) { return {url: url}; });
     return Data.showcase().filter(function (p) { return p.backdrop && Data.usable(p.app); });
+  }
+
+  // Each photo moves the whole time, and the next one fades in over it while it still moves, so the movement never
+  // stops (home.css: #saver .photo, its transform lasts SHOW + 2 fades). By its shape: a wide photo fills the screen
+  // and the camera glides right across it; a tall or square one (phone photos) stays whole on its own blurred colors,
+  // as in the banner, and slowly zooms in.
+  var SAVER_SHOW = 10000, SAVER_WIDE = 1.3;   // width / height from which a photo fills the screen (4:3 and wider)
+
+  function saverLayer(s) {
+    var layer = el('div', 'photo', s), c = el('canvas', 'fill', layer);
+    c.width = 192;
+    c.height = 108;
+    el('div', 'pic', layer);
+    return layer;
   }
 
   function showSaver() {
@@ -1698,7 +2013,8 @@
     saverPick = null;
     var s = $('saver');
     s.innerHTML = '';
-    var a = el('div', 'photo', s), b = el('div', 'photo', s);
+    setClass(s, 'mine', !!(photos.length && photos[0].url));
+    var a = saverLayer(s), b = saverLayer(s);
     el('div', 'shade', s);
     var clock = el('div', 'clock', s);
     el('div', 'time', clock);
@@ -1708,25 +2024,38 @@
     var front = a;
     function next() {
       if (!saverOn) return;
-      var p = photos.length ? photos[saverIndex++ % photos.length] : null;
-      var back = front === a ? b : a;
-      if (p) {
-        back.style.backgroundImage = 'url(' + Data.image(p.backdrop, 'original') + ')';
-        back.style.webkitTransform = back.style.transform = 'scale(1.0)';
-        clock.children[2].textContent = p.title;
-        saverPick = p;
-        // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
-        var target = Prefs.saverWatch() ? pickTarget(p) : null;
-        hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}) : '';
-        setTimeout(function () {
-          setClass(back, 'on', true);
-          setClass(front, 'on', false);
-          back.style.webkitTransform = back.style.transform = 'scale(1.08) translateX(-1.5%)';
-          front = back;
-        }, 60);
-      }
       tickSaverClock(clock);
-      saverTimer = setTimeout(next, 12000);
+      var p = photos.length ? photos[saverIndex++ % photos.length] : null;
+      if (!p) { saverTimer = setTimeout(next, SAVER_SHOW); return; }
+      var url = p.url || Data.image(p.backdrop, 'original'), img = new Image(), back = front === a ? b : a;
+      function go() {
+        if (!saverOn) return;
+        // Still and unseen at the start (inline !important: lite TVs force their transitions off with !important)...
+        back.style.setProperty('-webkit-transition', 'none', 'important');
+        back.style.setProperty('transition', 'none', 'important');
+        var wide = img.naturalWidth / Math.max(1, img.naturalHeight) >= SAVER_WIDE;
+        setClass(back, 'wide', wide);
+        if (!wide) blurFill(back.firstChild, img);
+        back.style.webkitTransform = back.style.transform = wide ? 'translateX(0)' : 'scale(1)';
+        back.lastChild.style.backgroundImage = 'url("' + url + '")';
+        void back.offsetWidth;
+        back.style.removeProperty('-webkit-transition');
+        back.style.removeProperty('transition');
+        // ...then it fades in moving, and the one in front keeps moving while it fades out.
+        back.style.webkitTransform = back.style.transform = wide ? 'translateX(-240px)' : 'scale(1.05)';
+        setClass(back, 'on', true);
+        setClass(front, 'on', false);
+        front = back;
+        clock.children[2].textContent = p.title || '';
+        saverPick = p.url ? null : p;
+        // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
+        var target = saverPick && Prefs.saverWatch() ? pickTarget(p) : null;
+        hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}) : '';
+        saverTimer = setTimeout(next, SAVER_SHOW);
+      }
+      img.onload = function () { if (img.decode) img.decode().then(go, go); else go(); };   // decoded before it shows
+      img.onerror = function () { saverTimer = setTimeout(next, 0); };
+      img.src = url;
     }
     setClass(s, 'on', true);
     next();
@@ -1736,6 +2065,13 @@
     var d = new Date();
     clock.firstChild.textContent = formatDate('format|h:mm', d.getTime());
     clock.children[1].textContent = formatDate('format|EEEE, MMMM d', d.getTime());
+  }
+
+  /** Ours, when it has something to show (without photos, LG's shows instead). now: the header's button, which shows
+   *  the clock when there are no photos. */
+  function startSaver(now) {
+    if (saverOn || ambientOn || (sheetOpen() && !now)) return;
+    if (saverMode() === 'clock' || (now && !saverPhotos().length)) showAmbient(); else if (saverPhotos().length) showSaver();
   }
 
   function hideSaver() {
@@ -1895,6 +2231,7 @@
 
   Data.onChange(function () {
     renderStatus();
+    renderSports();
     renderQuotes();
     renderCards();
     renderPanels();
@@ -1919,6 +2256,10 @@
   window.addEventListener('resize', fit);
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
   window.addEventListener('appcontrol', reopened);        // Samsung: the same
+  // Changes made on the phone (order, on or off the TV, deleted) reach the banner within PHOTOS_EVERY. One small local
+  // request, only while the home screen shows; the banner redraws only when the list changed.
+  var PHOTOS_EVERY = 20000;
+  setInterval(function () { if (!document.hidden && st.zone !== Z.PHOTOS) loadPhotos(); }, PHOTOS_EVERY);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hideSaver(); hideAmbient(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
@@ -1930,7 +2271,8 @@
   I18N.set(Prefs.language());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
-  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); });
+  // When LG's would start, ours starts instead: the TV's own timing.
+  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); }, startSaver);
   fit();
   renderTop();
   applyDim();
@@ -1941,6 +2283,7 @@
   }
   renderAll();
   renderBanner();
+  renderSports();
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
@@ -1955,7 +2298,7 @@
     Data.refresh();
     applyDim();   // automatic: medium from 22:00, off again at 07:00
     if (!saverOn && !ambientOn && !sheetOpen() && Date.now() - idleAt > SAVER_AFTER) {
-      if (saverMode() === 'clock') showAmbient(); else showSaver();
+      startSaver();
     }
     if (saverOn) tickSaverClock($('saver').querySelector('.clock'));
     if (ambientOn) tickAmbient();
