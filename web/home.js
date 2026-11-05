@@ -433,7 +433,7 @@
     // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
     var z = el('button', 'round', buttons);
     z.style.left = '1688px';
-    sym('play', z);
+    sym('slideshow', z);
     el('div', 'tip', z, tr('Screensaver'));
     hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
