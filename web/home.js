@@ -434,12 +434,12 @@
     buttons.innerHTML = '';
     // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
     var z = el('button', 'round', buttons);
-    z.style.left = '1668px';
+    z.style.left = '1688px';
     sym('slideshow', z);
     el('div', 'tip', z, tr('Screensaver'));
     hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
-    r.style.left = '1762px';
+    r.style.left = '1772px';
     sym('settings', r);
     el('div', 'tip', r, tr('light|Settings'));
     hover(r, Z.TOP, SETTINGS_BUTTON);
@@ -804,14 +804,15 @@
 
   // MARK: - Shelf
 
-  var shelfFirst = 0, tileStep = 0, tileLeft = 0;
+  var shelfFirst = 0, tileStep = 0, tileLeft = 0, shelfShown = SHELF_VISIBLE;
 
   function renderShelf() {
-    var n = Math.min(shelf.length, SHELF_VISIBLE), gap = 28, pad = 36;
-    // The recent app first, 1.75 tiles wide, then a line, then the apps: all in the same 1760 px.
+    var gap = 20, pad = 36;
+    // The recent app first, 1.75 tiles wide, then a line, then the apps, in 1760 px. The tiles are 15% bigger than ten
+    // that fit (16:9, as on Android, never taller than 126): as many as fit show (9 here), the shelf slides for the rest.
     var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 : 0;
-    // 16:9 tiles, as on Android: never taller than 126, and the glass keeps its bottom edge.
-    var tw = Math.min(126 * 16 / 9, (1760 - Math.max(0, n - 1) * gap - line) / Math.max(1, n + wide)), th = tw * 9 / 16;
+    var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
+    var n = shelfShown = Math.max(1, Math.min(shelf.length, Math.floor((1760 - line - wide * tw + gap) / (tw + gap))));
     var width = n * tw + Math.max(0, n - 1) * gap, left = (1920 - width - wide * tw - line) / 2;
     var r = $('recent'), sep = $('shelfsep'), y = (854 + 126 - th) + 'px';
     r.style.left = left + 'px';
@@ -855,7 +856,7 @@
 
   /** The row slides (a transform on #tiles, which old TVs animate), and the apps it takes past the glass fade out. */
   function placeTiles() {
-    var row = $('tiles'), tiles = row.children, n = Math.min(shelf.length, SHELF_VISIBLE);
+    var row = $('tiles'), tiles = row.children, n = Math.min(shelf.length, shelfShown);
     for (var i = 0; i < shelf.length; i++) {
       var shown = i >= shelfFirst && i < shelfFirst + n;
       tiles[i].style.left = (tileLeft + i * tileStep) + 'px';
@@ -870,7 +871,7 @@
 
   /** Scrolls the shelf, one app at a time, so the focused app is shown. */
   function revealShelf() {
-    var n = Math.min(shelf.length, SHELF_VISIBLE);
+    var n = Math.min(shelf.length, shelfShown);
     var first = Math.max(0, Math.min(Math.max(shelfFirst, st.shelf - n + 1), Math.min(st.shelf, shelf.length - n)));
     if (first === shelfFirst || !shelf.length) return;
     shelfFirst = first;

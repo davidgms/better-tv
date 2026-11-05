@@ -674,10 +674,34 @@ var Data = (function () {
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
-        aId: teams[0].team.id, bId: teams[1].team.id, league: (ev[i].league && ev[i].league.shortName) || '', kind: 'football'});
+        aId: teams[0].team.id, bId: teams[1].team.id, league: leagueName(ev[i].league), kind: 'football'});
     }
     return out;
   }
+
+  /** The championship's full name: "Campeonato Brasileiro" plus its division ("Série A"), "Copa do Brasil". */
+  function leagueName(l) {
+    if (!l) return '';
+    var name = l.name || l.shortName || '', division = /\.\d$/.test(l.slug || '') ? l.shortName || '' : '';
+    return division && name.indexOf(division) < 0 ? name + ' ' + division : name;
+  }
+
+  /** The Champions League's games in the next three weeks, every one (ESPN's scoreboard, about 15 KB gzipped). */
+  function uclGames(body) {
+    var league = body && body.sports && body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
+    var out = [], ev = (league && league.events) || [];
+    for (var i = 0; i < ev.length; i++) {
+      var teams = ev[i].competitors || [];
+      if (teams.length !== 2 || ev[i].status === 'post') continue;
+      if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
+      out.push({t: utc(ev[i].date), a: teams[0].shortDisplayName || teams[0].displayName, b: teams[1].shortDisplayName || teams[1].displayName,
+        aId: teams[0].id, bId: teams[1].id, league: league.name || 'UEFA Champions League', kind: 'football', ucl: true});
+    }
+    return out;
+  }
+
+  /** "20261105": a day for ESPN's scoreboard. */
+  function ymd(d) { return String(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()); }
 
   /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML), only of the leagues followed: each opponent's
    *  full name and its logo for dark backgrounds (Liquipedia's own image, 100 px), and the series length (Bo3, Bo5). */
@@ -706,7 +730,7 @@ var Data = (function () {
     var now = Date.now();
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
-    var games = [], left = TEAMS.length + 2, failed = false;
+    var games = [], left = TEAMS.length + 3, failed = false;
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
       if (--left) return;
@@ -722,6 +746,8 @@ var Data = (function () {
       get('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + id + '/schedule?fixture=true&lang=' + lang, {},
         function (err, body) { one(err, err ? null : teamGames(body)); });
     });
+    get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=soccer&league=uefa.champions&dates=' + ymd(new Date())
+        + '-' + ymd(new Date(now + 21 * 86400000)) + '&lang=' + lang, {}, function (err, body) { one(err, err ? null : uclGames(body)); });
     // Liquipedia's API asks for one page parse per 30 s at most: the two wikis 35 s apart, once per TV every few hours.
     ['leagueoflegends', 'valorant'].forEach(function (wiki, i) {
       setTimeout(function () {
@@ -742,7 +768,7 @@ var Data = (function () {
     services: services,
     refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
     /** The next games to show, of the kinds on (football, lol, valorant), by time; a game shows until 2 h after it starts.
-     *  With them all on, each team's next game and two of each game; with fewer, more of each. */
+     *  With them all on, each team's next game and two of the Champions League and of each esport; with fewer, more. */
     sports: function (on) {
       var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, count = {};
       var each = on.length === 1 ? 5 : on.length === 2 ? 3 : 2;
@@ -750,8 +776,9 @@ var Data = (function () {
         var g = games[i], kind = g.kind || (g.lol ? 'lol' : 'football');
         var team = kind === 'football' ? TEAMS.filter(function (id) { return id === g.aId || id === g.bId; })[0] : '';
         if (on.indexOf(kind) < 0 || g.t < since || seen[g.t + g.a]) continue;   // a derby comes twice
-        if (kind === 'football' ? on.length > 1 && seen[team] : (count[kind] || 0) >= each) continue;
-        count[kind] = (count[kind] || 0) + 1;
+        var group = g.ucl ? 'ucl' : kind;   // the Champions League counts as a game of its own, like LoL and Valorant
+        if (kind === 'football' && !g.ucl ? on.length > 1 && seen[team] : (count[group] || 0) >= each) continue;
+        count[group] = (count[group] || 0) + 1;
         seen[team] = seen[g.t + g.a] = true;
         out.push(g);
       }

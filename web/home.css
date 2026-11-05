@@ -745,20 +745,19 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #quotes { display: none; }   /* the prices stay in the drawer below the shelf */
 
 /* Top right: the weather and the connection, then the buttons (Live TV, Inputs, Settings in orange). */
-#status { position: absolute; right: 268px; top: 64px; height: 78px; white-space: nowrap; }
+#status { position: absolute; right: 248px; top: 69px; height: 68px; white-space: nowrap; }
 #status .chip {
-  display: inline-block; vertical-align: top; height: 78px; line-height: 78px; padding: 0 30px; margin-left: 16px;
-  border-radius: 25px; background: #17122A; font-size: 30px; font-weight: 600; color: #F7F2FF;
+  display: inline-block; vertical-align: top; height: 68px; line-height: 68px; padding: 0 26px; margin-left: 14px;
+  border-radius: 22px; background: #17122A; font-size: 26px; font-weight: 600; color: #F7F2FF;
   box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5);
 }
-#status .chip .sym { width: 34px; height: 34px; vertical-align: -7px; margin-right: 14px; }
+#status .chip .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 12px; }
 #status .chip .sym.warm { background-color: #FF7A30; }
 #status .chip .dim { margin-left: 12px; font-weight: 400; color: #ADA4C2; }
-#status .round-chip { padding: 0 22px; }
+#status .round-chip { padding: 0 19px; }
 #status .round-chip .sym { margin-right: 0; }
 #status .round-chip.off .sym { background-color: #ADA4C2; }
-.night .round { background: #17122A; border-radius: 25px; color: #F7F2FF; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
-.night .round.last { background: #FF6A1A; border-radius: 39px; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.45); }
+.night .round { background: #17122A; border-radius: 22px; color: #F7F2FF; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
 .night .round.focus { background: #FF8A3D; color: #FFFFFF; box-shadow: 0 0 0 3px #FFC09A, 0 14px 34px rgba(255, 106, 26, 0.5); }
 
 /* The photos: a dark violet frame with the ember line, and dots for which photo shows. */
@@ -822,11 +821,6 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #system .meter .bar { margin-top: 38px; height: 14px; border-radius: 7px; background: rgba(173, 164, 194, 0.18); overflow: hidden; }
 #system .meter .fill { height: 100%; border-radius: 7px; background: #FF8A3D; }
 #system .meter .fill.high { background: #FF4D4D; }
-
-/* The header's buttons, 15% bigger (78 px), their icons in proportion. */
-.round { top: 64px; width: 78px; height: 78px; }
-.round .sym { left: 23px; top: 23px; width: 32px; height: 32px; }
-.round .tip { top: 98px; }
 
 /* The games card's filters: icon only, on the card's top right; on is orange, off is dim. */
 #sports .filters { position: absolute; right: 34px; top: 26px; white-space: nowrap; }
