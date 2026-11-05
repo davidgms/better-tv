@@ -116,8 +116,9 @@ def main():
         print('Removed.' if '"returnValue":true' in out else 'The TV said: ' + out.strip())
         return
 
-    if not os.path.exists(IPK):
-        subprocess.run([sys.executable, os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'build.py')], check=True)
+    # Always built fresh: an old package left in the folder (tools/check.sh puts the one before it back) would
+    # install old code without a word.
+    subprocess.run([sys.executable, os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'build.py')], check=True)
     with open(IPK, 'rb') as f:
         package = f.read()
     # Full HD and HD LGs draw apps at 1280 x 720, and some show one that asks for 1920 x 1080 only in the top left (#402).
