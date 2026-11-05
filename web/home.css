@@ -773,6 +773,17 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 .tile { border-radius: 22px; }
 .night .tile { box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.35), 0 10px 22px rgba(0, 0, 0, 0.45); }
 .tile.focus, .night .tile.focus { -webkit-transform: scale(1.15); transform: scale(1.15); box-shadow: 0 0 0 3px #FF8A3D, 0 18px 40px rgba(255, 106, 26, 0.35); }
+/* The focus ring as a real border, drawn inside the tile: lite TVs (1 GB) turn every box-shadow off, so the ring above
+   never shows there. And only a faint shine on the focused tile's top half (it read as a shadow). */
+.tile::before {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; border-radius: inherit;
+  border: 3px solid #FF8A3D; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0;
+}
+.tile.focus::before { opacity: 1; }
+.tile::after {
+  background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+  background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+}
 
 /* The drawer, the sheets and the placeholders, in the same violet. */
 .night .glass { background: #17122A; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); }
