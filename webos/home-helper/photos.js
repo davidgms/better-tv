@@ -1,0 +1,209 @@
+'use strict';
+// Better TV's photos: a small web server in the Home helper, so a phone on the same Wi-Fi can send photos to the TV
+// (no computer, no account). The TV's home screen shows a QR code with the address; the phone's page makes each photo
+// about 1920 px before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
+//
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /photos/<name>.
+// From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
+// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos (the photo as the body),
+// DELETE /u/<token>/photos/<name>.
+var fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), cp = require('child_process');
+var crypto = require('crypto');
+
+var PORT = 8090;
+var RESERVE = 500 * 1024 * 1024;   // the TV needs room for its own updates and apps
+var MAX_PHOTO = 20 * 1024 * 1024;  // one photo, already made small by the phone: far less in practice
+var NAME = /^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$/;
+var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). */
+function photos(dir, log, disk) {
+  var token = crypto.randomBytes(16).toString('hex');
+  var inFlight = 0;   // bytes of uploads under way: the reserve counts them before they land
+  disk = disk || cached(df(dir), 5000);
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { log('photos folder ' + dir + ': ' + e.code); }
+
+  function list() {
+    var out = [];
+    try {
+      fs.readdirSync(dir).sort().forEach(function (name) {
+        if (!NAME.test(name)) return;
+        try { out.push({ name: name, size: fs.statSync(path.join(dir, name)).size }); } catch (e) {}
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function status(done) {
+    var items = list(), used = 0;
+    items.forEach(function (p) { used += p.size; });
+    disk(function (error, d) {
+      done({ photos: items.map(function (p) { return p.name; }), used: used,
+        free: error ? null : d.free, total: error ? null : d.total, reserve: RESERVE,
+        full: !error && d.free <= RESERVE });
+    });
+  }
+
+  function json(res, code, body) {
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+  }
+
+  function sendPhoto(res, name) {
+    if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
+    var file = path.join(dir, name);
+    fs.stat(file, function (error, st) {
+      if (error) return json(res, 404, { error: 'not found' });
+      var stream = fs.createReadStream(file);
+      // Deleted from the phone in between, or the TV went away: never an unhandled error (it would stop the helper).
+      stream.on('error', function () { if (!res.headersSent) json(res, 404, { error: 'not found' }); else res.destroy(); });
+      stream.on('open', function () {
+        res.writeHead(200, { 'Content-Type': TYPES[name.split('.').pop()], 'Content-Length': st.size,
+          'Cache-Control': 'max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' });
+        stream.pipe(res);
+      });
+      res.on('close', function () { stream.destroy(); });
+    });
+  }
+
+  function receive(req, res) {
+    var type = (req.headers['content-type'] || '').split(';')[0].trim();
+    var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[type];
+    var length = +req.headers['content-length'];
+    if (!ext) return json(res, 415, { error: 'type' });
+    if (!length || length > MAX_PHOTO) return json(res, 413, { error: 'size' });
+    var gone = false, out = null, part = null, settled = false;
+    req.on('aborted', function () { gone = true; if (out) fail(400, 'aborted'); });
+    inFlight += length;
+    function settle() { if (!settled) { settled = true; inFlight -= length; } }
+    function fail(code, why) {
+      settle();
+      if (out) { out.destroy(); fs.unlink(part, function () {}); }
+      if (!res.headersSent) json(res, code, { error: why });
+    }
+    disk(function (error, d) {
+      if (gone) return fail(400, 'aborted');
+      // Unknown free space counts as none: the reserve is what keeps the TV working.
+      if (error || d.free - inFlight <= RESERVE) return fail(507, 'full');
+      var name = Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex') + '.' + ext;
+      var file = path.join(dir, name), got = 0;
+      part = file + '.part';
+      out = fs.createWriteStream(part);
+      req.on('data', function (chunk) {
+        got += chunk.length;
+        if (got > length) { req.destroy(); fail(413, 'size'); }
+      });
+      out.on('error', function (e) { req.destroy(); fail(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'full' : 'write'); });
+      out.on('finish', function () {
+        if (got !== length) return fail(400, 'short');
+        fs.rename(part, file, function (e) {
+          if (e) return fail(500, 'write');
+          settle();
+          if (disk.reset) disk.reset();
+          log('photo in: ' + name + ' (' + Math.round(got / 1024) + ' KB)');
+          status(function (s) { json(res, 200, { name: name, status: s }); });
+        });
+      });
+      req.pipe(out);
+    });
+  }
+
+  function remove(res, name) {
+    if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
+    fs.unlink(path.join(dir, name), function (e) {
+      if (e) return json(res, 404, { error: 'not found' });
+      if (disk.reset) disk.reset();
+      log('photo out: ' + name);
+      status(function (s) { json(res, 200, { status: s }); });
+    });
+  }
+
+  function page(res) {
+    fs.readFile(path.join(__dirname, 'upload.html'), function (e, html) {
+      if (e) return json(res, 500, { error: 'page' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+    });
+  }
+
+  function handle(req, res) {
+    var url = req.url.split('?')[0], local = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
+    var m;
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' });
+      return res.end();
+    }
+    if (local && req.method === 'GET' && url === '/api/status') {
+      return status(function (s) { s.url = address(); json(res, 200, s); });
+    }
+    if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
+    if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
+    var rest = m[2] || '';
+    if (req.method === 'GET' && (rest === '' || rest === '/')) return page(res);
+    if (req.method === 'GET' && rest === '/status') return status(function (s) { json(res, 200, s); });
+    if (req.method === 'POST' && rest === '/photos') return receive(req, res);
+    if ((m = /^\/photos\/([^/]+)$/.exec(rest))) {
+      if (req.method === 'GET') return sendPhoto(res, m[1]);
+      if (req.method === 'DELETE') return remove(res, m[1]);
+    }
+    json(res, 404, { error: 'not found' });
+  }
+
+  function address() {
+    // The home network's address: a private one first (a VPN's or a link-local one isn't the phone's network).
+    var ip = null, best = 3, nets = os.networkInterfaces();
+    Object.keys(nets).forEach(function (n) {
+      nets[n].forEach(function (a) {
+        if (a.internal || !(a.family === 'IPv4' || a.family === 4)) return;
+        var rank = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address) ? 0 : a.address.indexOf('169.254.') === 0 ? 2 : 1;
+        if (rank < best) { best = rank; ip = a.address; }
+      });
+    });
+    return ip ? 'http://' + ip + ':' + server.address().port + '/u/' + token : null;
+  }
+
+  var server = http.createServer(handle);
+  server.requestTimeout = 60000;   // a phone that stops sending mid-photo doesn't hold a socket and a file forever
+  server.maxConnections = 8;
+  return {
+    server: server,
+    token: token,
+    listen: function (port, done) {
+      port = port === undefined ? PORT : port;
+      var tries = 0;
+      // After an update the old helper may hold the port for a moment while it leaves: try again a few times.
+      server.on('error', function (e) {
+        log('photo server: ' + e.code);
+        if (e.code === 'EADDRINUSE' && ++tries <= 10) setTimeout(function () { server.listen(port, '0.0.0.0'); }, 2000);
+      });
+      server.listen(port, '0.0.0.0', done);
+    }
+  };
+}
+
+/** disk() answers again within ms from the last answer (status is asked every few seconds while the TV shows it). */
+function cached(disk, ms) {
+  var at = 0, last = null;
+  function ask(done) {
+    if (last && Date.now() - at < ms) return done(null, last);
+    disk(function (error, d) {
+      if (!error) { last = d; at = Date.now(); }
+      done(error, d);
+    });
+  }
+  ask.reset = function () { last = null; };   // after a write or a delete: the next answer is fresh
+  return ask;
+}
+
+/** The TV's disk where dir is: busybox df, in 1 KB blocks. */
+function df(dir) {
+  return function (done) {
+    cp.execFile('df', ['-P', '-k', dir], { timeout: 5000 }, function (error, out) {
+      var cols = !error && out.trim().split('\n').pop().split(/\s+/);
+      if (!cols || cols.length < 4 || isNaN(+cols[1]) || isNaN(+cols[3])) return done(error || new Error('df'));
+      done(null, { total: +cols[1] * 1024, free: +cols[3] * 1024 });
+    });
+  };
+}
+
+module.exports = { photos: photos, df: df, PORT: PORT, RESERVE: RESERVE };
