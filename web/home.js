@@ -614,8 +614,13 @@
     });
   }
 
+  /** The person's own photos: the ones packed with the app, then the ones sent from a phone. */
+  function myPhotos() {
+    return (CONFIG.photos || []).map(function (n) { return 'photos/' + n; }).concat(helperPhotos);
+  }
+
   function renderBanner() {
-    var b = $('banner'), photos = (CONFIG.photos || []).map(function (n) { return 'photos/' + n; }).concat(helperPhotos);
+    var b = $('banner'), photos = myPhotos();
     if (photos.join('\n') === bannerShown) return;
     bannerShown = photos.join('\n');
     b.innerHTML = '';
@@ -631,6 +636,7 @@
     for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
     function show() {
+      if (saverOn) return;   // under the screensaver nobody sees it slide
       var at = bannerIndex++ % photos.length, url = photos[at], img = new Image();
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
@@ -1847,10 +1853,16 @@
     $('dim').className = 'layer' + (level ? ' d' + level : '');
   }
 
-  /** The screensaver's photos: picks with an app on the TV. */
+  /** The screensaver's photos: the person's own (just the photos, no clock), else the picks with an app on the TV. */
   function saverPhotos() {
+    var mine = myPhotos();
+    if (mine.length) return mine.map(function (url) { return {url: url}; });
     return Data.showcase().filter(function (p) { return p.backdrop && Data.usable(p.app); });
   }
+
+  // Each photo fills the screen and the camera glides right across it the whole time: the next one fades in over it
+  // while it still moves, so the movement never stops. home.css: #saver .photo (its transform lasts SHOW + 2 FADE).
+  var SAVER_SHOW = 10000;
 
   function showSaver() {
     var photos = saverPhotos();
@@ -1858,6 +1870,7 @@
     saverPick = null;
     var s = $('saver');
     s.innerHTML = '';
+    setClass(s, 'mine', !!(photos.length && photos[0].url));
     var a = el('div', 'photo', s), b = el('div', 'photo', s);
     el('div', 'shade', s);
     var clock = el('div', 'clock', s);
@@ -1868,25 +1881,35 @@
     var front = a;
     function next() {
       if (!saverOn) return;
-      var p = photos.length ? photos[saverIndex++ % photos.length] : null;
-      var back = front === a ? b : a;
-      if (p) {
-        back.style.backgroundImage = 'url(' + Data.image(p.backdrop, 'original') + ')';
-        back.style.webkitTransform = back.style.transform = 'scale(1.0)';
-        clock.children[2].textContent = p.title;
-        saverPick = p;
-        // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
-        var target = Prefs.saverWatch() ? pickTarget(p) : null;
-        hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}) : '';
-        setTimeout(function () {
-          setClass(back, 'on', true);
-          setClass(front, 'on', false);
-          back.style.webkitTransform = back.style.transform = 'scale(1.08) translateX(-1.5%)';
-          front = back;
-        }, 60);
-      }
       tickSaverClock(clock);
-      saverTimer = setTimeout(next, 12000);
+      var p = photos.length ? photos[saverIndex++ % photos.length] : null;
+      if (!p) { saverTimer = setTimeout(next, SAVER_SHOW); return; }
+      var url = p.url || Data.image(p.backdrop, 'original'), img = new Image(), back = front === a ? b : a;
+      function go() {
+        if (!saverOn) return;
+        // Still and unseen at the start (inline !important: lite TVs force their transitions off with !important)...
+        back.style.setProperty('-webkit-transition', 'none', 'important');
+        back.style.setProperty('transition', 'none', 'important');
+        back.style.webkitTransform = back.style.transform = 'translateX(0)';
+        back.style.backgroundImage = 'url("' + url + '")';
+        void back.offsetWidth;
+        back.style.removeProperty('-webkit-transition');
+        back.style.removeProperty('transition');
+        // ...then it fades in gliding, and the one in front keeps gliding while it fades out.
+        back.style.webkitTransform = back.style.transform = 'translateX(-240px)';
+        setClass(back, 'on', true);
+        setClass(front, 'on', false);
+        front = back;
+        clock.children[2].textContent = p.title || '';
+        saverPick = p.url ? null : p;
+        // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
+        var target = saverPick && Prefs.saverWatch() ? pickTarget(p) : null;
+        hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}) : '';
+        saverTimer = setTimeout(next, SAVER_SHOW);
+      }
+      img.onload = function () { if (img.decode) img.decode().then(go, go); else go(); };   // decoded before it shows
+      img.onerror = function () { saverTimer = setTimeout(next, 0); };
+      img.src = url;
     }
     setClass(s, 'on', true);
     next();
@@ -1896,6 +1919,12 @@
     var d = new Date();
     clock.firstChild.textContent = formatDate('format|h:mm', d.getTime());
     clock.children[1].textContent = formatDate('format|EEEE, MMMM d', d.getTime());
+  }
+
+  /** Ours, when it has something to show (without photos, LG's shows instead). */
+  function startSaver() {
+    if (saverOn || ambientOn || sheetOpen()) return;
+    if (saverMode() === 'clock') showAmbient(); else if (saverPhotos().length) showSaver();
   }
 
   function hideSaver() {
@@ -2095,7 +2124,8 @@
   I18N.set(Prefs.language());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
-  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); });
+  // When LG's would start, ours starts instead: the TV's own timing.
+  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); }, startSaver);
   fit();
   renderTop();
   applyDim();
@@ -2121,7 +2151,7 @@
     Data.refresh();
     applyDim();   // automatic: medium from 22:00, off again at 07:00
     if (!saverOn && !ambientOn && !sheetOpen() && Date.now() - idleAt > SAVER_AFTER) {
-      if (saverMode() === 'clock') showAmbient(); else showSaver();
+      startSaver();
     }
     if (saverOn) tickSaverClock($('saver').querySelector('.clock'));
     if (ambientOn) tickAmbient();
