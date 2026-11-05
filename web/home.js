@@ -579,7 +579,7 @@
   var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0;
 
   // The Home helper keeps the photos sent from a phone and serves them here (webos/home-helper/photos.js).
-  var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], bannerShown = null;
+  var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], photoInfo = {}, bannerShown = null;
 
   /** The helper's photos and disk: done(status) or done(null) without the helper. */
   function photoStatus(done) {
@@ -600,7 +600,11 @@
   function loadPhotos(done) {
     photoStatus(function (s) {
       // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
-      if (s && s.photos) helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
+      if (s && s.photos) {
+        helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
+        photoInfo = {};
+        for (var n in s.info || {}) photoInfo[HELPER + '/photos/' + n] = s.info[n];
+      }
       renderBanner();
       if (done) done(s);
     });
@@ -616,26 +620,73 @@
       el('div', 'empty', b, tr('My Photos'));
       return;
     }
-    var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
+    // Two slides take turns: the next one comes in from the right as the shown one leaves to the left. Each is the
+    // photo whole (its own shape), on the same photo drawn tiny and stretched, which is as soft as a heavy blur.
+    var slides = [slide(b), slide(b)], front = -1;
     var dots = el('div', 'dots', b), n = Math.min(photos.length, 10);   // ponytail: 10 dots at most, the rest share them
     for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
     function show() {
-      var at = bannerIndex++ % photos.length, layer = layers[1 - front], url = photos[at], img = new Image();
-      for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
+      var at = bannerIndex++ % photos.length, url = photos[at], img = new Image();
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
       img.onload = function () {
-        layer.style.backgroundImage = 'url("' + url + '")';
-        setClass(layer, 'on', true);
-        setClass(layers[front], 'on', false);
-        front = 1 - front;
-        skeleton(b, false);
+        // Decoded before it moves: a 4K photo decoded mid-slide would stutter.
+        if (img.decode) img.decode().then(go, go); else go();
+        function go() {
+          if (bannerShown !== photos.join('\n')) return;   // the list changed meanwhile: a new banner is up
+          var next = slides[front < 0 ? 0 : 1 - front], shown = front < 0 ? null : slides[front];
+          fillSlide(next, img, url, photoInfo[url]);
+          for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
+          if (shown) {
+            setClass(next, 'go', false);
+            move(next, 100);
+            next.offsetWidth;   // the start place is drawn before it moves
+            setClass(next, 'go', true);
+            move(shown, -100);
+          }
+          move(next, 0);
+          front = slides.indexOf(next);
+          skeleton(b, false);
+        }
       };
       img.src = url;
     }
     show();
     if (photos.length > 1) bannerTimer = setInterval(show, BANNER_EVERY);
+  }
+
+  /** One banner slide: the blurred fill (a 48 × 27 canvas, stretched), the photo, its day and place. */
+  function slide(b) {
+    var s = el('div', 'slide', b), c = el('canvas', 'fill', s);
+    c.width = 48;
+    c.height = 27;
+    el('div', 'photo', s);
+    el('div', 'info', s);
+    move(s, 100);
+    return s;
+  }
+
+  function move(e, percent) {
+    e.style.webkitTransform = e.style.transform = 'translate3d(' + percent + '%, 0, 0)';
+  }
+
+  function fillSlide(s, img, url, info) {
+    var c = s.firstChild, ctx = c.getContext('2d');
+    // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
+    var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
+    ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
+    ctx.fillStyle = 'rgba(11, 8, 20, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillRect(0, 0, c.width, c.height);
+    s.children[1].style.backgroundImage = 'url("' + url + '")';
+    var box = s.children[2], parts = [];
+    if (info && info.date) {
+      var d = info.date.split('-');
+      parts.push(new Date(+d[0], d[1] - 1, +d[2]).toLocaleDateString(I18N.locale(), {day: 'numeric', month: 'long', year: 'numeric'}));
+    }
+    if (info && info.place) parts.push(info.place);
+    box.textContent = parts.join(' · ');
+    box.style.display = parts.length ? '' : 'none';
   }
 
   // MARK: - Recent: the last app opened from here, big, on its brand color

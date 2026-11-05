@@ -183,10 +183,12 @@ function watchForeground(onApp) {
 function main() {
   if (process.env.BTV_HOME_PID) fs.writeFileSync(process.env.BTV_HOME_PID, String(process.pid));
   // An update replaces this file: start the new one and leave (the Developer Mode user can't stop this process).
+  // SIGKILL, not process.exit: exit waits for the reads on /dev/input, which block until a key press, and the old
+  // process stays alive holding the photo port (seen on the TV: the new one got EADDRINUSE).
   fs.watchFile(__filename, { interval: 5000 }, function () {
     log('updated: restarting');
     cp.spawn(process.execPath, [__filename], { detached: true, stdio: 'ignore' }).unref();
-    process.exit(0);
+    process.kill(process.pid, 'SIGKILL');
   });
   var h = helper(launch, Date.now);
   var list = remotes();
@@ -249,12 +251,14 @@ function testPhotos(done) {
   p.listen(0, function () {
     call('GET', '/u/' + '0'.repeat(32) + '/status', null, null, function (code) {
       assert.strictEqual(code, 404, 'a wrong token gets nothing');
-      call('POST', u + '/photos', jpeg, null, function (code, body) {
+      call('POST', u + '/photos?date=2018-03-25&place=S%C3%A3o%20Jos%C3%A9%0A%2C%20PR', jpeg, null, function (code, body) {
         assert.strictEqual(code, 200, 'a photo goes in');
         var name = JSON.parse(body).name;
         call('GET', '/api/status', null, null, function (code, body) {
           var s = JSON.parse(body);
           assert.deepStrictEqual(s.photos, [name], 'the TV lists it');
+          assert.deepStrictEqual(s.info[name], { date: '2018-03-25', place: 'São José, PR' }, 'with its day and place');
+          assert.strictEqual(require('./photos').about('/p?date=2018-3-25&place=%E0'), null, 'a bad date or place is dropped');
           assert.strictEqual(s.used, jpeg.length);
           call('GET', '/api/status', null, null, function (code) {
             assert.strictEqual(code, 403, 'a web page in the TV browser gets no token');

@@ -1,11 +1,13 @@
 'use strict';
 // Better TV's photos: a small web server in the Home helper, so a phone on the same Wi-Fi can send photos to the TV
 // (no computer, no account). The TV's home screen shows a QR code with the address; the phone's page makes each photo
-// about 1920 px before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
+// at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
+// The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
 // Routes. From the TV only (127.0.0.1): GET /api/status, GET /photos/<name>.
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
-// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos (the photo as the body),
+// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
+// as the body; date and place are optional),
 // DELETE /u/<token>/photos/<name>.
 var fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), cp = require('child_process');
 var crypto = require('crypto');
@@ -34,11 +36,20 @@ function photos(dir, log, disk) {
     return out;
   }
 
+  /** The day and place kept for each photo that has them: {name: {date, place}}. */
+  function info(items) {
+    var out = {};
+    items.forEach(function (p) {
+      try { out[p.name] = JSON.parse(fs.readFileSync(path.join(dir, p.name + '.json'), 'utf8')); } catch (e) {}
+    });
+    return out;
+  }
+
   function status(done) {
     var items = list(), used = 0;
     items.forEach(function (p) { used += p.size; });
     disk(function (error, d) {
-      done({ photos: items.map(function (p) { return p.name; }), used: used,
+      done({ photos: items.map(function (p) { return p.name; }), info: info(items), used: used,
         free: error ? null : d.free, total: error ? null : d.total, reserve: RESERVE,
         full: !error && d.free <= RESERVE });
     });
@@ -102,6 +113,8 @@ function photos(dir, log, disk) {
         fs.rename(part, file, function (e) {
           if (e) return fail(500, 'write');
           settle();
+          var meta = about(req.url);
+          if (meta) try { fs.writeFileSync(file + '.json', JSON.stringify(meta)); } catch (e) {}
           if (disk.reset) disk.reset();
           log('photo in: ' + name + ' (' + Math.round(got / 1024) + ' KB)');
           status(function (s) { json(res, 200, { name: name, status: s }); });
@@ -115,6 +128,7 @@ function photos(dir, log, disk) {
     if (!NAME.test(name)) return json(res, 404, { error: 'not found' });
     fs.unlink(path.join(dir, name), function (e) {
       if (e) return json(res, 404, { error: 'not found' });
+      fs.unlink(path.join(dir, name + '.json'), function () {});
       if (disk.reset) disk.reset();
       log('photo out: ' + name);
       status(function (s) { json(res, 200, { status: s }); });
@@ -126,6 +140,15 @@ function photos(dir, log, disk) {
       if (e) return json(res, 500, { error: 'page' });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
+    });
+  }
+
+  /** The page's font (the home screen's Sora), packed next to the helper by build.py. */
+  function font(res) {
+    fs.readFile(path.join(__dirname, 'sora.ttf'), function (e, data) {
+      if (e) return json(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'max-age=31536000' });
+      res.end(data);
     });
   }
 
@@ -143,6 +166,7 @@ function photos(dir, log, disk) {
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
     var rest = m[2] || '';
     if (req.method === 'GET' && (rest === '' || rest === '/')) return page(res);
+    if (req.method === 'GET' && rest === '/sora.ttf') return font(res);
     if (req.method === 'GET' && rest === '/status') return status(function (s) { json(res, 200, s); });
     if (req.method === 'POST' && rest === '/photos') return receive(req, res);
     if ((m = /^\/photos\/([^/]+)$/.exec(rest))) {
@@ -184,6 +208,19 @@ function photos(dir, log, disk) {
   };
 }
 
+/** date and place from an upload's address, checked: they come from the phone and show on the TV. null without them. */
+function about(url) {
+  var q = {}, out = {};
+  (url.split('?')[1] || '').split('&').forEach(function (kv) {
+    var i = kv.indexOf('=');
+    if (i > 0) try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); } catch (e) {}
+  });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q.date || '')) out.date = q.date;
+  var place = (q.place || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
+  if (place) out.place = place;
+  return out.date || out.place ? out : null;
+}
+
 /** disk() answers again within ms from the last answer (status is asked every few seconds while the TV shows it). */
 function cached(disk, ms) {
   var at = 0, last = null;
@@ -209,4 +246,4 @@ function df(dir) {
   };
 }
 
-module.exports = { photos: photos, df: df, PORT: PORT, RESERVE: RESERVE };
+module.exports = { photos: photos, about: about, df: df, PORT: PORT, RESERVE: RESERVE };

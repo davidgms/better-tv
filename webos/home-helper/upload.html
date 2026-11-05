@@ -5,56 +5,127 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Better TV photos</title>
 <style>
+  /* The Dusk look of the TV's home screen (web/home.css): deep purple night, ember line on cards, orange to press, Sora. */
+  @font-face { font-family: 'Sora'; src: url('sora.ttf') format('truetype'); font-weight: 100 800; }
   :root { color-scheme: dark; }
-  body { margin: 0; font: 16px/1.4 -apple-system, system-ui, sans-serif; background: #0b0b0d; color: #f5f5f7; }
-  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  .meter { color: rgba(245, 245, 247, 0.65); margin: 0 0 20px; }
-  .bar { display: block; height: 8px; border-radius: 4px; background: #2c2c2e; overflow: hidden; margin: 8px 0 0; }
-  .bar i { display: block; height: 100%; background: #0a84ff; width: 0; }
-  .warn { background: #3a1d1d; color: #ffb4ab; border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; display: none; }
-  label.pick { display: block; text-align: center; background: #0a84ff; color: #fff; font-weight: 600; font-size: 18px;
-    padding: 16px; border-radius: 14px; cursor: pointer; }
-  label.pick.off { background: #3a3a3c; color: #8e8e93; pointer-events: none; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.45 'Sora', system-ui, sans-serif; color: #F7F2FF;
+    background: radial-gradient(120% 60% at 90% 110%, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%) fixed, #0B0814; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .card { background: #17122A; border-radius: 22px; padding: 16px 18px; margin: 0 0 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
+  .meter { color: #ADA4C2; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 8px; border-radius: 4px; background: #4A3E62; overflow: hidden; margin: 10px 0 0; }
+  .bar i { display: block; height: 100%; background: #FF7A30; width: 0; border-radius: 4px; }
+  .warn { background: #3a1d24; color: #ffb4ab; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; display: none; }
+  label.pick { display: block; text-align: center; background: #FF6A1A; color: #fff; font-weight: 600; font-size: 18px;
+    padding: 16px; border-radius: 34px; cursor: pointer; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.45); }
+  label.pick:active { background: #FF8A3D; }
+  label.pick.off { background: #2A2240; color: #6E6585; box-shadow: none; pointer-events: none; }
   input[type=file] { display: none; }
-  .progress { margin: 14px 0; color: rgba(245, 245, 247, 0.8); min-height: 22px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
-  .cell { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #1c1c1e; }
-  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .status { color: #ADA4C2; margin: -10px 0 18px; font-size: 14px; }
+  .status::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 8px;
+    background: #6E6585; vertical-align: 1px; }
+  .status.on::before { background: #5FD38D; }
+  .status.wait::before { background: #FF7A30; animation: pulse 1s infinite alternate; }
+  .status.off::before { background: #FF5A5F; }
+  @keyframes pulse { to { opacity: 0.3; } }
+  .note { display: none; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; }
+  .note.show { display: block; }
+  .note.ok { background: #1D2E26; color: #A8EBC4; }
+  .note.err { background: #3a1d24; color: #ffb4ab; }
+  .note.warn { background: #3a2a1a; color: #FFC09A; }
+  .note button { display: block; margin: 10px 0 0; border: 0; border-radius: 18px; padding: 8px 16px; font: inherit;
+    font-weight: 600; background: rgba(255, 255, 255, 0.12); color: inherit; }
+  .batch { display: none; margin: 14px 4px 0; color: #ADA4C2; font-variant-numeric: tabular-nums; }
+  .batch.show { display: block; }
+  h2 { font-size: 16px; font-weight: 600; color: #ADA4C2; margin: 26px 4px 0; }
+  h2:empty { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; }
+  .grid:empty { display: none; }
+  .cell { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(100deg, #140F22 30%, #221A38 50%, #140F22 70%) 0 0 / 300% 100%;
+    animation: shine 1.4s infinite linear; box-shadow: inset 0 1px 0 rgba(255, 130, 60, 0.35); }
+  .cell.loaded { animation: none; background: #140F22; }
+  @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.3s; }
+  .cell.loaded img { opacity: 1; }
+  .cell.nopic img { visibility: hidden; }
   .cell button { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 15px; border: 0;
-    background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 16px; line-height: 30px; padding: 0; }
-  .empty { color: rgba(245, 245, 247, 0.5); margin-top: 12px; }
+    background: rgba(11, 8, 20, 0.7); color: #F7F2FF; font-size: 15px; line-height: 30px; padding: 0; }
+  .cell .tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; font-weight: 600;
+    background: rgba(11, 8, 20, 0.75); color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell.busy img { opacity: 0.45; }
+  .cell.sent .tag { color: #A8EBC4; }
+  .cell.bad .tag { color: #ffb4ab; white-space: normal; }
+  .empty { display: none; text-align: center; color: #ADA4C2; margin: 28px 8px 0; }
+  .empty.show { display: block; }
+  .empty b { display: block; color: #F7F2FF; font-size: 18px; font-weight: 600; margin-bottom: 6px; }
 </style>
 </head>
 <body>
 <main>
   <h1 data-t="title">Photos for your TV</h1>
-  <p class="meter"><span id="meter">…</span><span class="bar"><i id="bar"></i></span></p>
-  <p class="warn" id="warn"></p>
-  <label class="pick" id="pick"><span data-t="pick">Choose photos</span>
+  <p class="status wait" id="status"></p>
+  <div class="card"><p class="meter"><span id="meter">&nbsp;</span><span class="bar"><i id="bar"></i></span></p></div>
+  <div class="note" id="note"><span id="noteText"></span><button id="noteButton" hidden></button></div>
+  <label class="pick off" id="pick"><span id="pickLabel"></span>
     <input type="file" id="files" accept="image/*" multiple></label>
-  <p class="progress" id="progress"></p>
+  <p class="batch" id="batch"></p>
+  <div class="grid" id="queue"></div>
+  <h2 id="count"></h2>
   <div class="grid" id="grid"></div>
-  <p class="empty" id="empty" data-t="empty">No photos on the TV yet.</p>
+  <div class="empty" id="empty"><b data-t="emptyTitle"></b><span data-t="emptyText"></span></div>
 </main>
 <script>
 // Better TV: the phone's side of sending photos to the TV (webos/home-helper/photos.js serves it).
-// Each photo is made at most MAX px on its long side here, as a JPEG, so the TV stores small files and draws them fast.
-var MAX = 1920, QUALITY = 0.85;
+// Each photo is made at most MAX px on its long side here, as a JPEG: the TV's screen is 4K (3840 × 2160), so more
+// pixels would never show, only make the TV slower. The day and place are read from the photo before (the JPEG made
+// here drops them) and sent with it.
+var MAX = 3840, QUALITY = 0.92;
 var base = location.pathname.replace(/\/$/, '');
 var pt = /^pt/i.test(navigator.language || '');
 var T = {
   title: ['Photos for your TV', 'Fotos para a sua TV'],
+  connecting: ['Connecting to the TV…', 'Conectando à TV…'],
+  connected: ['Connected to the TV', 'Conectado à TV'],
+  lost: ['The TV is not answering', 'A TV não está respondendo'],
   pick: ['Choose photos', 'Escolher fotos'],
-  empty: ['No photos on the TV yet.', 'Ainda não há fotos na TV.'],
+  more: ['Add more photos', 'Adicionar mais fotos'],
+  wait: ['Connecting…', 'Conectando…'],
+  busy: ['Sending…', 'Enviando…'],
+  noRoom: ['No space on the TV', 'Sem espaço na TV'],
+  emptyTitle: ['No photos on the TV yet', 'Ainda não há fotos na TV'],
+  emptyText: ['Tap the button to send photos from this phone. They show on the TV home screen.',
+              'Toque no botão para enviar fotos deste celular. Elas aparecem na tela inicial da TV.'],
+  count1: ['On the TV · 1 photo', 'Na TV · 1 foto'],
+  countN: ['On the TV · {n} photos', 'Na TV · {n} fotos'],
   meter: ['Photos: {used} · TV free space: {free}', 'Fotos: {used} · Espaço livre na TV: {free}'],
   sending: ['Sending {n} of {total}…', 'Enviando {n} de {total}…'],
-  done: ['Done: {n} sent.', 'Pronto: {n} enviadas.'],
+  queued: ['Waiting', 'Na fila'],
+  preparing: ['Preparing…', 'Preparando…'],
+  uploading: ['Sending…', 'Enviando…'],
+  sent: ['✓ On the TV', '✓ Na TV'],
+  deleting: ['Deleting…', 'Apagando…'],
+  done1: ['Done! 1 photo sent. It already shows on the TV.', 'Pronto! 1 foto enviada. Ela já aparece na TV.'],
+  doneN: ['Done! {n} photos sent. They already show on the TV.', 'Pronto! {n} fotos enviadas. Elas já aparecem na TV.'],
+  someFailed1: ['The photo could not be sent. See why on it, in red.', 'A foto não pôde ser enviada. Veja o motivo nela, em vermelho.'],
+  someFailed: ['{n} of {total} photos could not be sent. See the photos marked in red.',
+               '{n} de {total} fotos não puderam ser enviadas. Veja as fotos marcadas em vermelho.'],
+  retry: ['Try again', 'Tentar de novo'],
   full: ['The TV is almost out of space ({reserve} must stay free for the TV itself). Delete some photos to add more.',
          'A TV está quase sem espaço ({reserve} precisam ficar livres para a própria TV). Apague algumas fotos para adicionar mais.'],
-  failed: ['A photo could not be sent ({why}).', 'Uma foto não pôde ser enviada ({why}).'],
+  whyFull: ['No space on the TV', 'Sem espaço na TV'],
+  whyType: ['Not a photo this TV can show', 'Não é uma foto que a TV mostra'],
+  whySize: ['Photo too big', 'Foto grande demais'],
+  whyRead: ['The phone could not open this photo', 'O celular não conseguiu abrir esta foto'],
+  whyNet: ['The connection dropped', 'A conexão caiu'],
+  whyOther: ['Error: {why}', 'Erro: {why}'],
   remove: ['Delete this photo from the TV?', 'Apagar esta foto da TV?'],
-  gone: ['The TV is not answering. Is it on? Scan the QR code again.', 'A TV não está respondendo. Ela está ligada? Leia o QR code de novo.']
+  removeFailed: ['The photo could not be deleted. Try again.', 'Não foi possível apagar a foto. Tente de novo.'],
+  gone: ['The TV is not answering. Is it on and on the same Wi-Fi? If it was turned off, scan the QR code on the TV again.',
+         'A TV não está respondendo. Ela está ligada e no mesmo Wi-Fi? Se ela foi desligada, leia o QR code na TV de novo.'],
+  leave: ['Photos are still being sent.', 'Ainda há fotos sendo enviadas.']
 };
 function t(key, vars) {
   var s = T[key][pt ? 1 : 0];
@@ -71,36 +142,84 @@ function size(b) {
   return b.toLocaleString(document.documentElement.lang, { maximumFractionDigits: i < 2 ? 0 : 1 }) + ' ' + u[i];
 }
 
-var full = false;
+function $(id) { return document.getElementById(id); }
+var full = false, sending = false, connected = false, count = 0;
+
+/** The button and the line under the title follow the state: connecting, ready, sending, full, or lost. */
+function state() {
+  $('status').className = 'status ' + (connected ? 'on' : connected === null ? 'off' : 'wait');
+  $('status').textContent = t(connected ? 'connected' : connected === null ? 'lost' : 'connecting');
+  $('pickLabel').textContent = t(sending ? 'busy' : !connected ? 'wait' : full ? 'noRoom' : count ? 'more' : 'pick');
+  $('pick').className = 'pick' + (sending || !connected || full ? ' off' : '');
+}
+
+/** A message over the button: kind ok, warn or err ('' hides it); with a button when action is given. fromTv: about
+ *  the TV itself (lost, full), so it goes away by itself once the TV answers with room again. */
+var noteFromTv = false;
+function note(kind, text, label, action, fromTv) {
+  noteFromTv = !!fromTv;
+  $('note').className = 'note' + (kind ? ' show ' + kind : '');
+  $('noteText').textContent = text || '';
+  $('noteButton').hidden = !action;
+  $('noteButton').textContent = label || '';
+  $('noteButton').onclick = action || null;
+}
+
+function cell(parent, src, first) {
+  var c = document.createElement('div'), img = document.createElement('img');
+  c.className = 'cell';
+  img.onload = function () { c.className += ' loaded'; };
+  img.onerror = function () { c.className += ' loaded nopic'; };
+  img.loading = 'lazy';
+  img.src = src;
+  c.appendChild(img);
+  parent.insertBefore(c, first ? parent.firstChild : null);
+  return c;
+}
+function tag(c, text, kind) {
+  var e = c.querySelector('.tag') || c.appendChild(document.createElement('span'));
+  e.className = 'tag';
+  e.textContent = text;
+  c.className = c.className.replace(/ (busy|sent|bad)\b/g, '') + (kind ? ' ' + kind : '');
+}
+
 function show(s) {
+  connected = true;
   full = s.full;
-  document.getElementById('meter').textContent = t('meter', { used: size(s.used), free: size(s.free) });
-  document.getElementById('bar').style.width = s.total ? Math.min(100, 100 * (s.total - s.free) / s.total) + '%' : '0';
-  var warn = document.getElementById('warn');
-  warn.textContent = t('full', { reserve: size(s.reserve) });
-  warn.style.display = s.full ? 'block' : 'none';
-  document.getElementById('pick').className = 'pick' + (s.full ? ' off' : '');
-  var grid = document.getElementById('grid');
+  count = s.photos.length;
+  $('meter').textContent = t('meter', { used: size(s.used), free: size(s.free) });
+  $('bar').style.width = s.total ? Math.min(100, 100 * (s.total - s.free) / s.total) + '%' : '0';
+  if (s.full) note('warn', t('full', { reserve: size(s.reserve) }), null, null, true);
+  else if (noteFromTv) note('');   // the TV is back, or has room again
+  $('count').textContent = count ? (count === 1 ? t('count1') : t('countN', { n: count })) : '';
+  var grid = $('grid');
   grid.innerHTML = '';
   s.photos.slice().reverse().forEach(function (name) {
-    var cell = document.createElement('div'), img = document.createElement('img'), x = document.createElement('button');
-    cell.className = 'cell';
-    img.loading = 'lazy';
-    img.src = base + '/photos/' + name;
+    var c = cell(grid, base + '/photos/' + name), x = document.createElement('button');
     x.textContent = '✕';
+    x.setAttribute('aria-label', t('remove'));
     x.onclick = function () {
       if (!confirm(t('remove'))) return;
+      tag(c, t('deleting'), 'busy');
+      x.disabled = true;
       fetch(base + '/photos/' + name, { method: 'DELETE' }).then(function (r) { return r.json(); })
-        .then(function (j) { if (j.status) show(j.status); }, offline);
+        .then(function (j) { if (j.status) show(j.status); else throw 0; })
+        .catch(function () { tag(c, '', ''); c.removeChild(c.querySelector('.tag')); x.disabled = false; note('err', t('removeFailed')); });
     };
-    cell.appendChild(img);
-    cell.appendChild(x);
-    grid.appendChild(cell);
+    c.appendChild(x);
   });
-  document.getElementById('empty').style.display = s.photos.length ? 'none' : 'block';
+  $('empty').className = 'empty' + (count || sending ? '' : ' show');
+  state();
 }
-function offline() { document.getElementById('progress').textContent = t('gone'); }
-function refresh() { fetch(base + '/status').then(function (r) { return r.json(); }).then(show, offline); }
+function offline() {
+  connected = null;
+  note('err', t('gone'), t('retry'), function () { connected = false; state(); note(''); refresh(); }, true);
+  state();
+}
+function refresh() {
+  return fetch(base + '/status').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(show, offline);
+}
+function skeletons() { for (var i = 0; i < 6; i++) $('grid').appendChild(document.createElement('div')).className = 'cell'; }
 
 /** The photo as a JPEG at most MAX px on its long side (the orientation the phone shows is kept). */
 function shrink(file) {
@@ -115,28 +234,141 @@ function shrink(file) {
   });
 }
 
-document.getElementById('files').onchange = function () {
-  var files = Array.prototype.slice.call(this.files), sent = 0, failed = 0, progress = document.getElementById('progress');
-  this.value = '';
+/** {date: 'YYYY-MM-DD', lat, lon} from the photo's EXIF, as much as it has ({} for none, or not a JPEG). */
+function exif(file) {
+  return file.slice(0, 256 * 1024).arrayBuffer().then(function (buf) {
+    var v = new DataView(buf), out = {}, p = 2;
+    if (v.getUint16(0) !== 0xFFD8) return out;
+    while (p + 10 < v.byteLength) {
+      var marker = v.getUint16(p);
+      if (marker === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) { tiff(v, p + 10, out); break; }   // "Exif"
+      if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) break;
+      p += 2 + v.getUint16(p + 2);
+    }
+    return out;
+  }).catch(function () { return {}; });   // a broken EXIF: the photo still goes, without them
+}
+function tiff(v, t, out) {
+  var le = v.getUint16(t) === 0x4949;
+  function u16(o) { return v.getUint16(t + o, le); }
+  function u32(o) { return v.getUint32(t + o, le); }
+  function ifd(o) { var tags = {}, n = u16(o); for (var i = 0; i < n; i++) tags[u16(o + 2 + i * 12)] = o + 2 + i * 12; return tags; }
+  function text(e, n) { var s = '', o = u32(e + 8); for (var i = 0; i < n; i++) s += String.fromCharCode(v.getUint8(t + o + i)); return s; }
+  function deg(e) { var o = u32(e + 8), r = function (k) { return u32(o + k * 8) / u32(o + k * 8 + 4); }; return r(0) + r(1) / 60 + r(2) / 3600; }
+  var zero = ifd(u32(4)), when = null;
+  if (zero[0x8769]) { var sub = ifd(u32(zero[0x8769] + 8)); if (sub[0x9003]) when = text(sub[0x9003], 10); }   // taken
+  if (!when && zero[0x0132]) when = text(zero[0x0132], 10);   // changed: what a phone without "taken" writes
+  if (when && /^\d{4}:\d{2}:\d{2}$/.test(when) && when.indexOf('0000') !== 0) out.date = when.replace(/:/g, '-');
+  if (zero[0x8825]) {
+    var g = ifd(u32(zero[0x8825] + 8));
+    if (g[2] && g[4]) {
+      var lat = deg(g[2]) * (g[1] && v.getUint8(g[1] + 8 + t) === 83 ? -1 : 1);   // 'S'
+      var lon = deg(g[4]) * (g[3] && v.getUint8(g[3] + 8 + t) === 87 ? -1 : 1);   // 'W'
+      if (isFinite(lat) && isFinite(lon) && (lat || lon)) { out.lat = lat; out.lon = lon; }
+    }
+  }
+}
+
+/** "City, State" for a place, from BigDataCloud's free reverse geocoding (no key); '' when it doesn't answer. */
+var places = {};
+function place(lat, lon) {
+  if (lat == null) return Promise.resolve('');
+  var key = lat.toFixed(2) + ',' + lon.toFixed(2);   // ~1 km: photos from the same spot ask once
+  if (places[key]) return places[key];
+  var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 5000);
+  return places[key] = fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon +
+      '&localityLanguage=' + (pt ? 'pt' : 'en'), { signal: stop.signal })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      return [j.locality || j.city, j.principalSubdivision].filter(Boolean).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');
+    })
+    .catch(function () { return ''; })
+    .then(function (s) { clearTimeout(timer); return s; });
+}
+
+/** The address to send a photo to, with its day and place when the photo has them. */
+function target(file) {
+  return exif(file).then(function (x) {
+    return place(x.lat, x.lon).then(function (where) {
+      var q = [];
+      if (x.date) q.push('date=' + x.date);
+      if (where) q.push('place=' + encodeURIComponent(where));
+      return base + '/photos' + (q.length ? '?' + q.join('&') : '');
+    });
+  });
+}
+
+function why(error) {
+  if (error === 'full') return t('whyFull');
+  if (error === 'type' || error === 415) return t('whyType');
+  if (error === 'size' || error === 413) return t('whySize');
+  if (error === 'read') return t('whyRead');
+  if (error === 'net') return t('whyNet');
+  return t('whyOther', { why: error });
+}
+
+/** Sends the photos one after another; each shows in the queue with what happens to it. */
+function send(files) {
+  if (!files.length || sending) return;
+  sending = true;
+  note('');
+  state();
+  $('empty').className = 'empty';
+  var queue = $('queue'), cells = [], sent = 0, failed = [], urls = [];
+  queue.innerHTML = '';
+  files.forEach(function (file) {
+    var url = URL.createObjectURL(file);
+    urls.push(url);
+    var c = cell(queue, url);
+    tag(c, t('queued'), 'busy');
+    cells.push(c);
+  });
   var chain = Promise.resolve();
   files.forEach(function (file, i) {
     chain = chain.then(function () {
-      if (full) return;
-      progress.textContent = t('sending', { n: i + 1, total: files.length });
-      return shrink(file).then(function (blob) {
-        return fetch(base + '/photos', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      var c = cells[i];
+      $('batch').className = 'batch show';
+      $('batch').textContent = t('sending', { n: i + 1, total: files.length });
+      if (full) { failed.push(file); return tag(c, why('full'), 'bad'); }
+      tag(c, t('preparing'), 'busy');
+      return Promise.all([target(file), shrink(file).catch(function () { throw 'read'; })]).then(function (both) {
+        tag(c, t('uploading'), 'busy');
+        return fetch(both[0], { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: both[1] })
+          .catch(function () { throw 'net'; });
       }).then(function (r) {
-        return r.json().then(function (j) {
-          if (j.status) { sent++; show(j.status); }
-          else if (j.error === 'full') { full = true; refresh(); }
-          else { failed++; progress.textContent = t('failed', { why: j.error || r.status }); }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (j.status) { sent++; tag(c, t('sent'), 'sent'); show(j.status); return; }
+          if (j.error === 'full') full = true;
+          throw j.error || r.status;
         });
-      }).catch(function (e) { failed++; progress.textContent = t('failed', { why: e && e.message || 'error' }); });
+      }).catch(function (e) { failed.push(file); tag(c, why(e), 'bad'); });
     });
   });
-  chain.then(function () { if (!full && !failed) progress.textContent = t('done', { n: sent }); });   // a failure stays shown
-};
+  chain.then(function () {
+    sending = false;
+    $('batch').className = 'batch';
+    // What was sent is in the list now; what failed stays in the queue, marked, with a button to send it again.
+    cells.forEach(function (c) { if (/ sent\b/.test(c.className)) queue.removeChild(c); });
+    if (!failed.length) {
+      urls.forEach(function (u) { URL.revokeObjectURL(u); });
+      note('ok', sent === 1 ? t('done1') : t('doneN', { n: sent }));
+    } else {
+      note('err', files.length === 1 ? t('someFailed1') : t('someFailed', { n: failed.length, total: files.length }), t('retry'), function () { send(failed); });
+    }
+    refresh();
+  });
+}
 
+$('files').onchange = function () {
+  var files = Array.prototype.slice.call(this.files);
+  this.value = '';
+  send(files);
+};
+window.addEventListener('beforeunload', function (e) { if (sending) { e.preventDefault(); e.returnValue = t('leave'); } });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !sending) refresh(); });
+
+state();
+skeletons();
 refresh();
 </script>
 </body>

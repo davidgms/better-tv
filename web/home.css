@@ -643,12 +643,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #banner { left: 76px; width: 1768px; }
 .has-recent #banner { width: 1172px; }
 
+#banner .slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+#banner .slide.go {
+  -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+#banner .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
 #banner .photo {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background-size: cover; background-position: center;
-  opacity: 0; -webkit-transition: opacity 1.2s; transition: opacity 1.2s;
+  background-size: contain; background-position: center; background-repeat: no-repeat;
 }
-#banner .photo.on { opacity: 1; }
+#banner .info {
+  position: absolute; left: 40px; top: 34px; padding: 10px 20px; border-radius: 18px; max-width: 70%;
+  background: rgba(11, 8, 20, 0.6); color: #F7F2FF; font-size: 24px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 #banner .empty {
   position: absolute; left: 0; right: 0; top: 50%; margin-top: -24px; text-align: center;
   font-size: 40px; font-weight: 500; color: rgba(245, 245, 247, 0.4);
@@ -731,8 +739,8 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 /* The photos: a dark violet frame with the ember line, and dots for which photo shows. */
 #banner { background: #140F22; border-radius: 32px; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
 #banner .empty { color: #ADA4C2; }
-#banner .dots { position: absolute; right: 40px; bottom: 46px; z-index: 1; }
-#banner .dots span { display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 1; text-align: center; }
+#banner .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 5px; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
 #banner .dots span.on { width: 32px; background: #FF7A30; }
 
 /* The recent block: purple into ember, its app's logo in the corner, and an orange Open. */
@@ -748,7 +756,8 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #recent .art img.logo { top: 50%; width: 72%; height: 52%; }
 #recent .art .word { top: 50%; font-size: 28px; }
 #recent .label { bottom: 190px; font-size: 26px; font-weight: 400; color: #FFE6D6; opacity: 1; text-shadow: none; }
-#recent .name { bottom: 112px; font-size: 62px; font-weight: 700; line-height: 1.1; text-shadow: none; }
+/* Room around the glyphs: the box clips (for the ellipsis), and Sora's bold Y reaches past its left edge. */
+#recent .name { bottom: 106px; left: 32px; padding: 0.06em 8px; font-size: 62px; font-weight: 700; line-height: 1.1; text-shadow: none; }
 #recent .open { position: absolute; left: 40px; bottom: 40px; height: 64px; line-height: 64px; padding: 0 32px; border-radius: 32px; background: #FF6A1A; font-size: 24px; font-weight: 600; color: #FFFFFF; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.5); }
 
 /* The apps: no glass bar behind them, each tile with the ember line and its own shadow; focused, an orange ring. */
