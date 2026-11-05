@@ -712,7 +712,7 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #quotes { display: none; }   /* the prices stay in the drawer below the shelf */
 
 /* Top right: the weather and the connection, then the buttons (Live TV, Inputs, Settings in orange). */
-#status { position: absolute; right: 340px; top: 69px; height: 68px; white-space: nowrap; }
+#status { position: absolute; right: 164px; top: 69px; height: 68px; white-space: nowrap; }
 #status .chip {
   display: inline-block; vertical-align: top; height: 68px; line-height: 68px; padding: 0 26px; margin-left: 14px;
   border-radius: 22px; background: #17122A; font-size: 26px; font-weight: 600; color: #F7F2FF;
