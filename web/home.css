@@ -839,3 +839,8 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 .box .row .logo { display: inline-block; width: 44px; height: 44px; margin-right: 20px; vertical-align: -10px; text-align: center; }
 .box .row .logo img { max-width: 44px; max-height: 44px; vertical-align: middle; }
 .box .row .logo .sym { width: 36px; height: 36px; margin-top: 4px; }
+#sports.many .head { display: none; }
+#sports.many .filters { left: 34px; right: auto; }
+#sports.many .filter { width: 46px; height: 46px; margin: 0 8px 0 0; }
+#sports.many .filter .sym { left: 11px; top: 11px; width: 24px; height: 24px; }
+#sports.many .filters + .game, #sports.many .filters + .empty { margin-top: 62px; }

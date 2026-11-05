@@ -749,21 +749,34 @@
 
   var sportsShown = '';
 
-  // The filters on the card, icon only: which games show (Home Settings keeps them). [kind, symbol]
-  var SPORT_KINDS = [['football', 'soccer'], ['lol', 'lol'], ['valorant', 'valorant']];
+  /** The filters on the card, icon only: the games with a championship on (football always: the teams followed). */
+  function sportKinds() {
+    var leagues = Prefs.leaguesOn();
+    return Data.catalog.filter(function (g) {
+      return g.kind === 'football' || g.leagues.some(function (l) { return leagues.indexOf(l.id) >= 0; });
+    });
+  }
+
+  /** The kinds the filters leave on. */
+  function sportsOn() {
+    var off = Prefs.sportsOff();
+    return sportKinds().map(function (g) { return g.kind; }).filter(function (k) { return off.indexOf(k) < 0; });
+  }
 
   function renderSports() {
-    var on = Prefs.sportsOn(), games = Data.sports(on), now = new Date();
-    var key = JSON.stringify(games) + on.join() + I18N.lang + now.getDate();
+    var kinds = sportKinds(), on = sportsOn(), games = Data.sports(on), now = new Date();
+    var key = JSON.stringify(games) + on.join() + kinds.length + I18N.lang + now.getDate();
     if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
     sportsShown = key;
     var box = $('sports');
     box.innerHTML = '';
+    setClass(box, 'many', kinds.length > 5);   // more filters than fit beside the title: they take its place
     el('div', 'head', box, tr('Next games'));
     var filters = el('div', 'filters', box);
-    for (var f = 0; f < SPORT_KINDS.length; f++) {
-      var b = el('div', 'filter' + (on.indexOf(SPORT_KINDS[f][0]) >= 0 ? ' on' : ''), filters);
-      sym(SPORT_KINDS[f][1], b);
+    st.sport = Math.min(st.sport, kinds.length - 1);
+    for (var f = 0; f < kinds.length; f++) {
+      var b = el('div', 'filter' + (on.indexOf(kinds[f].kind) >= 0 ? ' on' : ''), filters);
+      sym(kinds[f].sym, b);
       hover(b, Z.SPORTS, f);
     }
     if (!games.length) { el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
@@ -775,8 +788,10 @@
       el('span', '', when, formatDate('format|h:mm', g.t));
       var teams = el('div', 'teams', row);
       sportsTeam(teams, g.a, g.aId, g.aLogo);
-      el('i', '', teams, '×');
-      sportsTeam(teams, g.b, g.bId, g.bLogo);
+      if (g.b) {   // a race has only its name
+        el('i', '', teams, '×');
+        sportsTeam(teams, g.b, g.bId, g.bLogo);
+      }
       el('div', 'league', row, g.league);
     }
     updateFocus();
@@ -784,10 +799,10 @@
 
   /** A filter turned on or off (never the last one on). */
   function toggleSport(i) {
-    var kind = SPORT_KINDS[i][0], on = Prefs.sportsOn().slice(), at = on.indexOf(kind);
-    if (at >= 0 && on.length === 1) return;
-    if (at >= 0) on.splice(at, 1); else on.push(kind);
-    Prefs.set('sportsOn', on);
+    var kind = sportKinds()[i].kind, off = Prefs.sportsOff().slice(), at = off.indexOf(kind);
+    if (at < 0 && sportsOn().length === 1) return;
+    if (at >= 0) off.splice(at, 1); else off.push(kind);
+    Prefs.set('sportsOff', off);
     renderSports();
   }
 
@@ -1170,7 +1185,10 @@
 
   // MARK: - Next games: the games and their ten championships, in two tabs (sports, esports), each one on or off
 
-  function gameName(g) { return g.title || tr('Football'); }
+  function gameName(g) {
+    return g.title || {football: tr('Football'), basketball: tr('Basketball'), volleyball: tr('Volleyball'), tennis: tr('Tennis'),
+      amfootball: tr('American football'), motorsport: tr('Motorsport')}[g.kind] || g.kind;
+  }
 
   /** The games of the tab open (st.sgame -1), or the championships of one game (st.sgame, its index in Data.catalog). */
   function gamesRows() {
@@ -1838,7 +1856,7 @@
         }
         break;
       case Z.SPORTS:   // the filters on the games card
-        if (dx) st.sport = Math.max(0, Math.min(SPORT_KINDS.length - 1, st.sport + dx));
+        if (dx) st.sport = Math.max(0, Math.min(sportKinds().length - 1, st.sport + dx));
         else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         else if (shelf.length) st.zone = Z.SHELF;
         break;
