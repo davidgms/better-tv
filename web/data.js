@@ -85,7 +85,8 @@ var Prefs = (function () {
     hideAnimation: function () { return pick('hideAnimation', CONFIG.hideAnimation === true) === true; },
     shelf: function () { return pick('shelf', null); },
     /** The games card's filters: the kinds of games it shows. */
-    sportsOn: function () { var v = pick('sportsOn', null); return v && v.length ? v : ['football', 'lol', 'valorant']; },
+    /** The games card's filters turned off (kinds of games). */
+    sportsOff: function () { return pick('sportsOff', []); },
     /** The championships the games card follows (Data.catalog ids). */
     leaguesOn: function () { return pick('leaguesOn', ['uefa.champions', 'worlds', 'cblol', 'vctchampions', 'vctamericas']); },
     /** The shelf_apps of the build that last set the shelf, so a new one wins once over the TV's choice. */
@@ -654,11 +655,12 @@ var Data = (function () {
   // ponytail: the teams are fixed here (ESPN ids); a setting when someone else wants their own.
   var TEAMS = ['3458', '2029', '363'];   // Athletico Paranaense, Palmeiras, Chelsea
   var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
-  var sports = stored('sports2'), fetchingSports = false, sportsAgain = false;   // again: the championships changed meanwhile   // {at, games: [{t, a, b, aId | aLogo, bId | bLogo, league, kind, group}]}
+  // {at, games: [{t, a, b (none for a race), aId | aLogo, bId | bLogo, league, kind, group}]}; again: the championships changed meanwhile
+  var sports = stored('sports2'), fetchingSports = false, sportsAgain = false;
   // The championships the games card can follow, the ten most watched of each game (Home Settings → Next games picks
   // them). Football from ESPN (its league ids); LoL and Valorant from Liquipedia (its tournament pages, any year).
   var CATALOG = [
-    {kind: 'football', sym: 'soccer', tab: 0, leagues: [
+    {kind: 'football', sym: 'soccer', tab: 0, sport: 'soccer', leagues: [
       {id: 'uefa.champions', name: 'UEFA Champions League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/2.png&w=64&h=64'},
       {id: 'eng.1', name: 'Premier League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/23.png&w=64&h=64'},
       {id: 'esp.1', name: 'LALIGA', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/15.png&w=64&h=64'},
@@ -669,6 +671,37 @@ var Data = (function () {
       {id: 'conmebol.libertadores', name: 'CONMEBOL Libertadores', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/58.png&w=64&h=64'},
       {id: 'uefa.europa', name: 'UEFA Europa League', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/2310.png&w=64&h=64'},
       {id: 'bra.copa_do_brazil', name: 'Copa do Brasil', logo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500-dark/528.png&w=64&h=64'}]},
+    {kind: 'basketball', sym: 'basketball', tab: 0, sport: 'basketball', leagues: [
+      {id: 'nba', name: 'NBA', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/nba.png&w=64&h=64'},
+      {id: 'nbb', name: 'NBB', logo: 'https://a.espncdn.com/combiner/i?img=/guid/d02b6f44-1e24-3aae-ac0f-1b5d89334bf1/logos/default-dark.png&w=64&h=64'},
+      {id: 'wnba', name: 'WNBA', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/wnba.png&w=64&h=64'},
+      {id: 'euroleague', name: 'EuroLeague', logo: ''},
+      {id: 'mens-college-basketball', name: 'NCAA (M)', logo: 'https://a.espncdn.com/combiner/i?img=/redesign/assets/img/icons/NCAASports_MensBasketball.png&w=64&h=64'},
+      {id: 'womens-college-basketball', name: 'NCAA (W)', logo: 'https://a.espncdn.com/combiner/i?img=/redesign/assets/img/icons/NCAASports_WomensBasketball.png&w=64&h=64'},
+      {id: 'nbl', name: 'NBL', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/nbl.png&w=64&h=64'},
+      {id: 'nba-development', name: 'NBA G League', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba_gleague.png&w=64&h=64'}]},
+    {kind: 'volleyball', sym: 'volleyball', tab: 0, sport: 'volleyball', leagues: [
+      {id: 'tsdb.4544', tsdb: '4544', name: 'SuperLega (Itália)', logo: 'https://r2.thesportsdb.com/images/media/league/badge/vydgs81785498499.png/tiny'},
+      {id: 'tsdb.4584', tsdb: '4584', name: 'Serie A1 (Itália, feminino)', logo: 'https://r2.thesportsdb.com/images/media/league/badge/y0k0rw1555615564.png/tiny'},
+      {id: 'tsdb.5619', tsdb: '5619', name: 'PlusLiga (Polônia)', logo: 'https://r2.thesportsdb.com/images/media/league/badge/n0zkno1746542488.png/tiny'},
+      {id: 'tsdb.4543', tsdb: '4543', name: 'Efeler Ligi (Turquia)', logo: 'https://r2.thesportsdb.com/images/media/league/badge/o6t0nn1555008684.png/tiny'},
+      {id: 'tsdb.5613', tsdb: '5613', name: 'EuroVolley', logo: 'https://r2.thesportsdb.com/images/media/league/badge/osy9q41746710845.png/tiny'},
+      {id: 'tsdb.5848', tsdb: '5848', name: 'European Golden League', logo: 'https://r2.thesportsdb.com/images/media/league/badge/f6jqu81773062328.png/tiny'},
+      {id: 'tsdb.5849', tsdb: '5849', name: 'European Golden League (W)', logo: 'https://r2.thesportsdb.com/images/media/league/badge/2dta9j1773062294.png/tiny'},
+      {id: 'tsdb.5614', tsdb: '5614', name: 'CEV Challenge Cup', logo: 'https://r2.thesportsdb.com/images/media/league/badge/9rc3jm1746458666.png/tiny'},
+      {id: 'womens-college-volleyball', name: 'NCAA (W)', logo: 'https://a.espncdn.com/combiner/i?img=/redesign/assets/img/icons/sports-volleyball-solid.png&w=64&h=64'}]},
+    {kind: 'tennis', sym: 'tennis', tab: 0, sport: 'tennis', leagues: [
+      {id: 'atp', name: 'ATP', logo: ''},
+      {id: 'wta', name: 'WTA', logo: ''}]},
+    {kind: 'amfootball', sym: 'amfootball', tab: 0, sport: 'football', leagues: [
+      {id: 'nfl', name: 'NFL', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/nfl.png&w=64&h=64'},
+      {id: 'college-football', name: 'NCAA', logo: 'https://a.espncdn.com/combiner/i?img=/redesign/assets/img/icons/NCAASports_Football.png&w=64&h=64'},
+      {id: 'cfl', name: 'CFL', logo: ''},
+      {id: 'ufl', name: 'UFL', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/ufl.png&w=64&h=64'}]},
+    {kind: 'motorsport', sym: 'motorsport', tab: 0, sport: 'racing', leagues: [
+      {id: 'f1', name: 'Fórmula 1', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/f1.png&w=64&h=64'},
+      {id: 'irl', name: 'IndyCar', logo: 'https://a.espncdn.com/combiner/i?img=/i/espn/teamlogos/500/indycar_series.png&w=64&h=64'},
+      {id: 'nascar-premier', name: 'NASCAR Cup Series', logo: ''}]},
     {kind: 'lol', sym: 'lol', tab: 1, title: 'League of Legends', wiki: 'leagueoflegends', leagues: [
       {id: 'worlds', name: 'Worlds', match: /^World Championship\/\d{4}\//, logo: 'https://liquipedia.net/commons/images/thumb/7/7b/League_of_Legends_Worlds_darkmode.png/64px-League_of_Legends_Worlds_darkmode.png'},
       {id: 'msi', name: 'MSI', match: /^Mid-Season Invitational\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5b/Mid-Season_Invitational_2026_darkmode.png/120px-Mid-Season_Invitational_2026_darkmode.png'},
@@ -690,7 +723,55 @@ var Data = (function () {
       {id: 'gamechangers', name: 'Game Changers Championship', match: /^VCT\/\d{4}\/Game Changers Championship\b/, logo: 'https://liquipedia.net/commons/images/thumb/1/1e/VCT_Game_Changers_Championship_darkmode.png/120px-VCT_Game_Changers_Championship_darkmode.png'},
       {id: 'vclbrazil', name: 'Challengers Brasil', match: /^VCL\/\d{4}\/Brazil\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/fb/VALORANT_Challengers_Brazil_2026_allmode.png/120px-VALORANT_Challengers_Brazil_2026_allmode.png'},
       {id: 'vclna', name: 'Challengers North America', match: /^VCL\/\d{4}\/North America\b/, logo: ''},
-      {id: 'valewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: ''}]}
+      {id: 'valewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: ''}]},
+    {kind: 'cs2', sym: 'cs2', tab: 1, title: 'Counter-Strike 2', wiki: 'counterstrike', leagues: [
+      {id: 'cs2major', name: 'Major', match: /\bMajor\b/, logo: ''},
+      {id: 'iem', name: 'IEM', match: /^Intel Extreme Masters\//, logo: ''},
+      {id: 'blast', name: 'BLAST', match: /^BLAST\//, logo: ''},
+      {id: 'eslpro', name: 'ESL Pro League', match: /^ESL\/Pro League\//, logo: ''},
+      {id: 'pgl', name: 'PGL', match: /^PGL\//, logo: ''},
+      {id: 'cs2ewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''},
+      {id: 'gamersclub', name: 'Gamers Club', match: /^Gamers Club\//, logo: ''},
+      {id: 'fissurecs', name: 'FISSURE', match: /^FISSURE\//, logo: ''},
+      {id: 'thunderpick', name: 'Thunderpick World Championship', match: /^Thunderpick World Championship\//, logo: ''},
+      {id: 'eslchallenger', name: 'ESL Challenger', match: /^ESL\/Challenger/, logo: ''}]},
+    {kind: 'dota2', sym: 'dota2', tab: 1, title: 'Dota 2', wiki: 'dota2', leagues: [
+      {id: 'ti', name: 'The International', match: /^The International\//, logo: ''},
+      {id: 'dotaewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''},
+      {id: 'dreamleague', name: 'DreamLeague', match: /^DreamLeague\/Season/, logo: ''},
+      {id: 'wallachia', name: 'PGL Wallachia', match: /^PGL\/Wallachia/, logo: ''},
+      {id: 'blastslam', name: 'BLAST Slam', match: /^BLAST\/Slam/, logo: ''},
+      {id: 'eslone', name: 'ESL One', match: /^ESL One\//, logo: ''},
+      {id: 'fissuredota', name: 'FISSURE', match: /^FISSURE\//, logo: ''},
+      {id: 'dacha', name: 'BetBoom Dacha', match: /^BetBoom Dacha\//, logo: ''},
+      {id: 'epl', name: 'EPL', match: /^EPL\//, logo: ''},
+      {id: 'cct', name: 'CCT', match: /^CCT\//, logo: ''}]},
+    {kind: 'r6', sym: 'r6', tab: 1, title: 'Rainbow Six Siege', wiki: 'rainbowsix', leagues: [
+      {id: 'six', name: 'Six Invitational', match: /^Six Invitational\//, logo: ''},
+      {id: 'r6major', name: 'Major', match: /\bMajor\b/, logo: ''},
+      {id: 'r6ewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''},
+      {id: 'r6sa', name: 'South America League', match: /^(South America|Brazil) League\//, logo: ''},
+      {id: 'r6eu', name: 'Europe MENA League', match: /^Europe MENA League\/\d{4}/, logo: ''},
+      {id: 'r6na', name: 'North America League', match: /^North America League\/\d{4}/, logo: ''},
+      {id: 'r6apac', name: 'Asia Pacific League', match: /^Asia Pacific League\//, logo: ''},
+      {id: 'r6cn', name: 'CN League', match: /^CN League\//, logo: ''},
+      {id: 'r6challenger', name: 'Challenger League', match: /^Challenger League\//, logo: ''}]},
+    {kind: 'mlbb', sym: 'mlbb', tab: 1, title: 'Mobile Legends', wiki: 'mobilelegends', leagues: [
+      {id: 'mworld', name: 'M World Championship', match: /^M\d+ World Championship/, logo: ''},
+      {id: 'msc', name: 'MSC', match: /^MSC\//, logo: ''},
+      {id: 'mplid', name: 'MPL Indonesia', match: /^MPL\/Indonesia\//, logo: ''},
+      {id: 'mplph', name: 'MPL Philippines', match: /^MPL\/Philippines\//, logo: ''},
+      {id: 'mplmy', name: 'MPL Malaysia', match: /^MPL\/Malaysia\//, logo: ''},
+      {id: 'mplsg', name: 'MPL Singapore', match: /^MPL\/Singapore\//, logo: ''},
+      {id: 'mplkh', name: 'MPL Cambodia', match: /^MPL\/Cambodia\//, logo: ''},
+      {id: 'mplmena', name: 'MPL MENA', match: /^MPL\/MENA\//, logo: ''},
+      {id: 'mcc', name: 'MLBB Continental Championships', match: /^MLBB Continental Championships\//, logo: ''},
+      {id: 'mwi', name: 'Women\'s Invitational', match: /Women's Invitational/, logo: ''}]},
+    {kind: 'rocketleague', sym: 'rocketleague', tab: 1, title: 'Rocket League', wiki: 'rocketleague', leagues: [
+      {id: 'rlcsworlds', name: 'RLCS World Championship', match: /^Rocket League Championship Series\/\d{4}\/World Championship/, logo: ''},
+      {id: 'rlcsmajor', name: 'RLCS Majors', match: /^Rocket League Championship Series\/\d{4}\/[^/]+ Major/, logo: ''},
+      {id: 'rlcs', name: 'RLCS', match: /^Rocket League Championship Series\//, logo: ''},
+      {id: 'rlewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''}]}
   ];
 
   /** "2026-11-05T22:30Z" (ESPN, no seconds: old WebKit may not parse it) → epoch ms. */
@@ -720,15 +801,40 @@ var Data = (function () {
   }
 
   /** A football championship's games in the next three weeks, every one (ESPN's scoreboard, about 15 KB gzipped). */
-  function leagueGames(body, id) {
+  function leagueGames(body, game, id) {
     var league = body && body.sports && body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
     var out = [], ev = (league && league.events) || [];
     for (var i = 0; i < ev.length; i++) {
-      var teams = ev[i].competitors || [];
-      if (teams.length !== 2 || ev[i].status === 'post') continue;
-      if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
-      out.push({t: utc(ev[i].date), a: teams[0].shortDisplayName || teams[0].displayName, b: teams[1].shortDisplayName || teams[1].displayName,
-        aId: teams[0].id, bId: teams[1].id, league: leagueName(league), kind: 'football', group: id});
+      var teams = ev[i].competitors || [], g = {t: utc(ev[i].date), league: leagueName(league), kind: game.kind, group: id};
+      if (ev[i].status === 'post') continue;
+      if (teams.length === 2) {   // a match: home first; tennis players, with their country's flag
+        if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
+        g.a = teams[0].shortDisplayName || teams[0].displayName;
+        g.b = teams[1].shortDisplayName || teams[1].displayName;
+        g.aLogo = espnSmall(teams[0].logo);
+        g.bLogo = espnSmall(teams[1].logo);
+      } else if (!teams.length && ev[i].name) g.a = ev[i].name;   // a race: its name
+      else continue;
+      out.push(g);
+    }
+    return out;
+  }
+
+  /** ESPN's 500 px logo, resized by ESPN to 64 px. */
+  function espnSmall(url) {
+    var m = /^https?:\/\/a\.espncdn\.com(\/[^?]+)$/.exec(url || '');
+    return m ? 'https://a.espncdn.com/combiner/i?img=' + m[1] + '&w=64&h=64' : url || '';
+  }
+
+  /** A volleyball league's next game (TheSportsDB's free key: one game per league). */
+  function tsdbGames(body, game, id, name) {
+    var out = [], ev = (body && body.events) || [];
+    for (var i = 0; i < ev.length; i++) {
+      var e = ev[i], t = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(e.strTimestamp || '');
+      if (!t || !e.strHomeTeam) continue;
+      out.push({t: Date.UTC(+t[1], t[2] - 1, +t[3], +t[4], +t[5]), a: e.strHomeTeam, b: e.strAwayTeam,
+        aLogo: e.strHomeTeamBadge ? e.strHomeTeamBadge + '/tiny' : '', bLogo: e.strAwayTeamBadge ? e.strAwayTeamBadge + '/tiny' : '',
+        league: name, kind: game.kind, group: id});
     }
     return out;
   }
@@ -738,19 +844,22 @@ var Data = (function () {
 
   /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML), only of the leagues followed: each opponent's
    *  full name and its logo for dark backgrounds (Liquipedia's own image, 100 px), and the series length (Bo3, Bo5). */
+  // Qualifiers and open cups of a big tournament: many small games nobody follows.
+  var SMALL = /Qualifier|\/Open( \d+)?(\/|$)|Open Cup|Last Chance/;
+
   function esportsGames(game, html) {
     var out = [], items = String(html || '').split('<div class="match-info"').slice(1);
     for (var i = 0; i < items.length; i++) {
       var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
       var league = null;
-      for (var k = 0; tour && k < game.leagues.length; k++) if (game.leagues[k].match.test(tour[1])) league = game.leagues[k];
-      if (!t || !league) continue;
+      for (var k = 0; tour && !league && k < game.leagues.length; k++) if (game.leagues[k].match.test(tour[1])) league = game.leagues[k];
+      if (!t || !league || SMALL.test(tour[1])) continue;
       var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
       for (var n = 1; n < side.length && team.length < 2; n++) {
         var dark = /team-template-darkmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]) || /<img [^>]*src="([^"]+)"/.exec(side[n]);
         var name = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/.exec(side[n]);
-        team.push({name: (name && (name[1] || name[2])) || 'TBD', logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
+        team.push({name: ((name && (name[1] || name[2])) || 'TBD').replace(/ \(page does not exist\)$/, ''), logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
       }
       while (team.length < 2) team.push({name: 'TBD', logo: ''});
       out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,
@@ -764,9 +873,13 @@ var Data = (function () {
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
     sportsAgain = false;
-    var on = Prefs.leaguesOn(), football = CATALOG[0].leagues.filter(function (l) { return on.indexOf(l.id) >= 0; });
-    var wikis = CATALOG.slice(1).filter(function (g) { return g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }); });
-    var games = [], left = TEAMS.length + football.length + wikis.length, failed = false;
+    var on = Prefs.leaguesOn(), espn = [], tsdb = [];
+    CATALOG.forEach(function (g) {
+      if (g.wiki) return;
+      g.leagues.forEach(function (l) { if (on.indexOf(l.id) >= 0) (l.tsdb ? tsdb : espn).push([g, l]); });
+    });
+    var wikis = CATALOG.filter(function (g) { return g.wiki && g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }); });
+    var games = [], left = TEAMS.length + espn.length + tsdb.length + wikis.length, failed = false;
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
       if (--left) return;
@@ -788,9 +901,13 @@ var Data = (function () {
         function (err, body) { one(err, err ? null : teamGames(body, id)); });
     });
     var days = ymd(new Date()) + '-' + ymd(new Date(now + 21 * 86400000));
-    football.forEach(function (l) {
-      get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=soccer&league=' + l.id + '&dates=' + days + '&lang=' + lang, {},
-        function (err, body) { one(err, err ? null : leagueGames(body, l.id)); });
+    espn.forEach(function (x) {
+      get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=' + x[0].sport + '&league=' + x[1].id + '&dates=' + days + '&lang=' + lang, {},
+        function (err, body) { one(err, err ? null : leagueGames(body, x[0], x[1].id)); });
+    });
+    tsdb.forEach(function (x) {
+      get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + x[1].tsdb, {},
+        function (err, body) { one(err, err ? null : tsdbGames(body, x[0], x[1].id, x[1].name)); });
     });
     // Liquipedia's API asks for one page parse per 30 s at most: the wikis 35 s apart, once per TV every few hours, and
     // only a wiki with a championship on.
