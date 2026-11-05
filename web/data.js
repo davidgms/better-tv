@@ -85,8 +85,6 @@ var Prefs = (function () {
     hideAnimation: function () { return pick('hideAnimation', CONFIG.hideAnimation === true) === true; },
     shelf: function () { return pick('shelf', null); },
     /** The games card's filters: the kinds of games it shows. */
-    /** The games card's filters turned off (kinds of games). */
-    sportsOff: function () { return pick('sportsOff', []); },
     /** The championships the games card follows (Data.catalog ids). */
     leaguesOn: function () { return pick('leaguesOn', ['uefa.champions', 'worlds', 'cblol', 'vctchampions', 'vctamericas']); },
     /** The shelf_apps of the build that last set the shelf, so a new one wins once over the TV's choice. */
@@ -703,22 +701,22 @@ var Data = (function () {
       {id: 'irl', name: 'IndyCar', logo: 'https://a.espncdn.com/combiner/i?img=/i/espn/teamlogos/500/indycar_series.png&w=64&h=64'},
       {id: 'nascar-premier', name: 'NASCAR Cup Series', logo: 'https://r2.thesportsdb.com/images/media/league/badge/spqryk1581101437.png/tiny'}]},
     {kind: 'lol', sym: 'lol', tab: 1, title: 'League of Legends', wiki: 'leagueoflegends', leagues: [
-      {id: 'worlds', name: 'Worlds', match: /^World Championship\/\d{4}\//, logo: 'https://liquipedia.net/commons/images/thumb/7/7b/League_of_Legends_Worlds_darkmode.png/64px-League_of_Legends_Worlds_darkmode.png'},
-      {id: 'msi', name: 'MSI', match: /^Mid-Season Invitational\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5b/Mid-Season_Invitational_2026_darkmode.png/120px-Mid-Season_Invitational_2026_darkmode.png'},
-      {id: 'firststand', name: 'First Stand', match: /^First Stand Tournament\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/46/First_Stand_Tournament_icon_allmode.png/64px-First_Stand_Tournament_icon_allmode.png'},
-      {id: 'lck', name: 'LCK', match: /^LCK\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a9/LCK_2021_darkmode.png/64px-LCK_2021_darkmode.png'},
-      {id: 'lpl', name: 'LPL', match: /^LPL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/aa/LPL_2024_darkmode.png/120px-LPL_2024_darkmode.png'},
-      {id: 'lec', name: 'LEC', match: /^LEC\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/f0/LEC_darkmode.png/64px-LEC_darkmode.png'},
-      {id: 'lcs', name: 'LCS', match: /^LCS\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/3/3e/LCS_2021_icon.png'},
-      {id: 'cblol', name: 'CBLOL', match: /^CBLOL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/49/CBLOL_2021_icon_darkmode.png/64px-CBLOL_2021_icon_darkmode.png'},
+      {id: 'worlds', name: 'Worlds', match: /^World Championship\/\d{4}\//, logo: 'https://liquipedia.net/commons/images/thumb/7/7b/League_of_Legends_Worlds_darkmode.png/64px-League_of_Legends_Worlds_darkmode.png', watch: 'Twitch riotgames · YouTube LoL Esports'},
+      {id: 'msi', name: 'MSI', match: /^Mid-Season Invitational\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5b/Mid-Season_Invitational_2026_darkmode.png/120px-Mid-Season_Invitational_2026_darkmode.png', watch: 'Twitch riotgames · YouTube LoL Esports'},
+      {id: 'firststand', name: 'First Stand', match: /^First Stand Tournament\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/46/First_Stand_Tournament_icon_allmode.png/64px-First_Stand_Tournament_icon_allmode.png', watch: 'Twitch riotgames · YouTube LoL Esports'},
+      {id: 'lck', name: 'LCK', match: /^LCK\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a9/LCK_2021_darkmode.png/64px-LCK_2021_darkmode.png', watch: 'Twitch lck · YouTube LCK'},
+      {id: 'lpl', name: 'LPL', match: /^LPL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/aa/LPL_2024_darkmode.png/120px-LPL_2024_darkmode.png', watch: 'Twitch lpl'},
+      {id: 'lec', name: 'LEC', match: /^LEC\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/f0/LEC_darkmode.png/64px-LEC_darkmode.png', watch: 'Twitch lec · YouTube LEC'},
+      {id: 'lcs', name: 'LCS', match: /^LCS\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/3/3e/LCS_2021_icon.png', watch: 'Twitch lcs · YouTube LCS'},
+      {id: 'cblol', name: 'CBLOL', match: /^CBLOL\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/4/49/CBLOL_2021_icon_darkmode.png/64px-CBLOL_2021_icon_darkmode.png', watch: 'Twitch cblol · YouTube CBLOL'},
       {id: 'lcp', name: 'LCP', match: /^LCP\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/6/66/League_of_Legends_Championship_Pacific_icon_darkmode.png/73px-League_of_Legends_Championship_Pacific_icon_darkmode.png'},
       {id: 'lolewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'}]},
     {kind: 'valorant', sym: 'valorant', tab: 1, title: 'Valorant', wiki: 'valorant', leagues: [
-      {id: 'vctchampions', name: 'VCT Champions', match: /^VCT\/\d{4}\/Champions\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/ae/VCT_Champions_icon_allmode.png/64px-VCT_Champions_icon_allmode.png'},
-      {id: 'vctmasters', name: 'VCT Masters', match: /^VCT\/\d{4}\/Stage \d\/Masters\b/, logo: 'https://liquipedia.net/commons/images/thumb/7/7e/VCT_Masters_2026_allmode.png/120px-VCT_Masters_2026_allmode.png'},
-      {id: 'vctamericas', name: 'VCT Americas', match: /^VCT\/\d{4}\/Americas League\b/, logo: 'https://liquipedia.net/commons/images/thumb/0/09/VCT_2023_Americas_League_allmode.png/64px-VCT_2023_Americas_League_allmode.png'},
-      {id: 'vctemea', name: 'VCT EMEA', match: /^VCT\/\d{4}\/EMEA League\b/, logo: 'https://liquipedia.net/commons/images/thumb/3/31/VCT_EMEA_League_Stage_2_full_darkmode.png/150px-VCT_EMEA_League_Stage_2_full_darkmode.png'},
-      {id: 'vctpacific', name: 'VCT Pacific', match: /^VCT\/\d{4}\/Pacific League\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5e/VCT_Pacific_League_Stage_2_full_allmode.png/120px-VCT_Pacific_League_Stage_2_full_allmode.png'},
+      {id: 'vctchampions', name: 'VCT Champions', match: /^VCT\/\d{4}\/Champions\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/ae/VCT_Champions_icon_allmode.png/64px-VCT_Champions_icon_allmode.png', watch: 'Twitch valorant · YouTube VALORANT Esports'},
+      {id: 'vctmasters', name: 'VCT Masters', match: /^VCT\/\d{4}\/Stage \d\/Masters\b/, logo: 'https://liquipedia.net/commons/images/thumb/7/7e/VCT_Masters_2026_allmode.png/120px-VCT_Masters_2026_allmode.png', watch: 'Twitch valorant · YouTube VALORANT Esports'},
+      {id: 'vctamericas', name: 'VCT Americas', match: /^VCT\/\d{4}\/Americas League\b/, logo: 'https://liquipedia.net/commons/images/thumb/0/09/VCT_2023_Americas_League_allmode.png/64px-VCT_2023_Americas_League_allmode.png', watch: 'Twitch valorant_americas'},
+      {id: 'vctemea', name: 'VCT EMEA', match: /^VCT\/\d{4}\/EMEA League\b/, logo: 'https://liquipedia.net/commons/images/thumb/3/31/VCT_EMEA_League_Stage_2_full_darkmode.png/150px-VCT_EMEA_League_Stage_2_full_darkmode.png', watch: 'Twitch valorant_emea'},
+      {id: 'vctpacific', name: 'VCT Pacific', match: /^VCT\/\d{4}\/Pacific League\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5e/VCT_Pacific_League_Stage_2_full_allmode.png/120px-VCT_Pacific_League_Stage_2_full_allmode.png', watch: 'Twitch valorant_pacific'},
       {id: 'vctchina', name: 'VCT China', match: /^VCT\/\d{4}\/China League\b/, logo: 'https://liquipedia.net/commons/images/thumb/e/ee/VCT_CN_Stage_2_allmode.png/120px-VCT_CN_Stage_2_allmode.png'},
       {id: 'gamechangers', name: 'Game Changers Championship', match: /^VCT\/\d{4}\/Game Changers Championship\b/, logo: 'https://liquipedia.net/commons/images/thumb/1/1e/VCT_Game_Changers_Championship_darkmode.png/120px-VCT_Game_Changers_Championship_darkmode.png'},
       {id: 'vclbrazil', name: 'Challengers Brasil', match: /^VCL\/\d{4}\/Brazil\b/, logo: 'https://liquipedia.net/commons/images/thumb/f/fb/VALORANT_Challengers_Brazil_2026_allmode.png/120px-VALORANT_Challengers_Brazil_2026_allmode.png'},
@@ -726,29 +724,29 @@ var Data = (function () {
       {id: 'valewc', name: 'Esports World Cup', match: /^Esports World Cup\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'}]},
     {kind: 'cs2', sym: 'cs2', tab: 1, title: 'Counter-Strike 2', wiki: 'counterstrike', leagues: [
       {id: 'cs2major', name: 'Major', match: /\bMajor\b/, logo: ''},
-      {id: 'iem', name: 'IEM', match: /^Intel Extreme Masters\//, logo: 'https://liquipedia.net/commons/images/thumb/4/4d/Intel_Extreme_Masters_2022_icon_allmode.png/64px-Intel_Extreme_Masters_2022_icon_allmode.png'},
-      {id: 'blast', name: 'BLAST', match: /^BLAST\//, logo: 'https://liquipedia.net/commons/images/thumb/0/0f/BLAST_Premier_2026_icon_darkmode.png/100px-BLAST_Premier_2026_icon_darkmode.png'},
-      {id: 'eslpro', name: 'ESL Pro League', match: /^ESL\/Pro League\//, logo: 'https://liquipedia.net/commons/images/thumb/5/50/ESL_Pro_League_2019_new_darkmode.png/150px-ESL_Pro_League_2019_new_darkmode.png'},
-      {id: 'pgl', name: 'PGL', match: /^PGL\//, logo: 'https://liquipedia.net/commons/images/thumb/7/78/PGL_Astana_2026_icon_darkmode.png/100px-PGL_Astana_2026_icon_darkmode.png'},
+      {id: 'iem', name: 'IEM', match: /^Intel Extreme Masters\//, logo: 'https://liquipedia.net/commons/images/thumb/4/4d/Intel_Extreme_Masters_2022_icon_allmode.png/64px-Intel_Extreme_Masters_2022_icon_allmode.png', watch: 'Twitch eslcs · YouTube ESL Counter-Strike'},
+      {id: 'blast', name: 'BLAST', match: /^BLAST\//, logo: 'https://liquipedia.net/commons/images/thumb/0/0f/BLAST_Premier_2026_icon_darkmode.png/100px-BLAST_Premier_2026_icon_darkmode.png', watch: 'Twitch blastpremier'},
+      {id: 'eslpro', name: 'ESL Pro League', match: /^ESL\/Pro League\//, logo: 'https://liquipedia.net/commons/images/thumb/5/50/ESL_Pro_League_2019_new_darkmode.png/150px-ESL_Pro_League_2019_new_darkmode.png', watch: 'Twitch eslcs · YouTube ESL Counter-Strike'},
+      {id: 'pgl', name: 'PGL', match: /^PGL\//, logo: 'https://liquipedia.net/commons/images/thumb/7/78/PGL_Astana_2026_icon_darkmode.png/100px-PGL_Astana_2026_icon_darkmode.png', watch: 'Twitch pgl'},
       {id: 'cs2ewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'},
       {id: 'gamersclub', name: 'Gamers Club', match: /^Gamers Club\//, logo: ''},
       {id: 'fissurecs', name: 'FISSURE', match: /^FISSURE\//, logo: 'https://liquipedia.net/commons/images/thumb/e/ee/FISSURE_2024_icon_darkmode.png/64px-FISSURE_2024_icon_darkmode.png'},
       {id: 'thunderpick', name: 'Thunderpick World Championship', match: /^Thunderpick World Championship\//, logo: 'https://liquipedia.net/commons/images/thumb/1/1f/Thunderpick_World_Championship_2025_icon_darkmode.png/64px-Thunderpick_World_Championship_2025_icon_darkmode.png'},
       {id: 'eslchallenger', name: 'ESL Challenger', match: /^ESL\/Challenger/, logo: 'https://liquipedia.net/commons/images/thumb/e/e6/ESL_Challenger_League_icon_darkmode.png/100px-ESL_Challenger_League_icon_darkmode.png'}]},
     {kind: 'dota2', sym: 'dota2', tab: 1, title: 'Dota 2', wiki: 'dota2', leagues: [
-      {id: 'ti', name: 'The International', match: /^The International\//, logo: 'https://liquipedia.net/commons/images/thumb/e/ec/The_International_2023_darkmode.png/120px-The_International_2023_darkmode.png'},
+      {id: 'ti', name: 'The International', match: /^The International\//, logo: 'https://liquipedia.net/commons/images/thumb/e/ec/The_International_2023_darkmode.png/120px-The_International_2023_darkmode.png', watch: 'Twitch dota2ti'},
       {id: 'dotaewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'},
-      {id: 'dreamleague', name: 'DreamLeague', match: /^DreamLeague\/Season/, logo: 'https://liquipedia.net/commons/images/thumb/1/10/DreamLeague_2023_icon_darkmode.png/64px-DreamLeague_2023_icon_darkmode.png'},
-      {id: 'wallachia', name: 'PGL Wallachia', match: /^PGL\/Wallachia/, logo: 'https://liquipedia.net/commons/images/thumb/0/0c/PGL_Wallachia_icon_allmode.png/64px-PGL_Wallachia_icon_allmode.png'},
+      {id: 'dreamleague', name: 'DreamLeague', match: /^DreamLeague\/Season/, logo: 'https://liquipedia.net/commons/images/thumb/1/10/DreamLeague_2023_icon_darkmode.png/64px-DreamLeague_2023_icon_darkmode.png', watch: 'Twitch esl_dota2'},
+      {id: 'wallachia', name: 'PGL Wallachia', match: /^PGL\/Wallachia/, logo: 'https://liquipedia.net/commons/images/thumb/0/0c/PGL_Wallachia_icon_allmode.png/64px-PGL_Wallachia_icon_allmode.png', watch: 'Twitch pgl_dota2'},
       {id: 'blastslam', name: 'BLAST Slam', match: /^BLAST\/Slam/, logo: ''},
-      {id: 'eslone', name: 'ESL One', match: /^ESL One\//, logo: 'https://liquipedia.net/commons/images/thumb/d/de/ESL_One_2025_icon_darkmode.png/64px-ESL_One_2025_icon_darkmode.png'},
+      {id: 'eslone', name: 'ESL One', match: /^ESL One\//, logo: 'https://liquipedia.net/commons/images/thumb/d/de/ESL_One_2025_icon_darkmode.png/64px-ESL_One_2025_icon_darkmode.png', watch: 'Twitch esl_dota2'},
       {id: 'fissuredota', name: 'FISSURE', match: /^FISSURE\//, logo: 'https://liquipedia.net/commons/images/thumb/e/ee/FISSURE_2024_icon_darkmode.png/64px-FISSURE_2024_icon_darkmode.png'},
       {id: 'dacha', name: 'BetBoom Dacha', match: /^BetBoom Dacha\//, logo: 'https://liquipedia.net/commons/images/thumb/9/9a/BetBoom_Dacha_icon_allmode.png/120px-BetBoom_Dacha_icon_allmode.png'},
       {id: 'epl', name: 'EPL', match: /^EPL\//, logo: 'https://liquipedia.net/commons/images/thumb/6/61/EPL_2026_darkmode.png/100px-EPL_2026_darkmode.png'},
       {id: 'cct', name: 'CCT', match: /^CCT\//, logo: 'https://liquipedia.net/commons/images/thumb/8/8f/CCT_Contenders_icon_allmode.png/64px-CCT_Contenders_icon_allmode.png'}]},
     {kind: 'r6', sym: 'r6', tab: 1, logo: 'https://liquipedia.net/commons/images/thumb/c/c4/Rainbow_Six_Siege_X_default_allmode.png/64px-Rainbow_Six_Siege_X_default_allmode.png', title: 'Rainbow Six Siege', wiki: 'rainbowsix', leagues: [
-      {id: 'six', name: 'Six Invitational', match: /^Six Invitational\//, logo: 'https://liquipedia.net/commons/images/thumb/6/6c/Six_Invitational_darkmode.png/120px-Six_Invitational_darkmode.png'},
-      {id: 'r6major', name: 'Major', match: /\bMajor\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a8/BLAST_R6_Major_darkmode.png/100px-BLAST_R6_Major_darkmode.png'},
+      {id: 'six', name: 'Six Invitational', match: /^Six Invitational\//, logo: 'https://liquipedia.net/commons/images/thumb/6/6c/Six_Invitational_darkmode.png/120px-Six_Invitational_darkmode.png', watch: 'Twitch rainbow6'},
+      {id: 'r6major', name: 'Major', match: /\bMajor\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a8/BLAST_R6_Major_darkmode.png/100px-BLAST_R6_Major_darkmode.png', watch: 'Twitch rainbow6'},
       {id: 'r6ewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'},
       {id: 'r6sa', name: 'South America League', match: /^(South America|Brazil) League\//, logo: ''},
       {id: 'r6eu', name: 'Europe MENA League', match: /^Europe MENA League\/\d{4}/, logo: 'https://liquipedia.net/commons/images/8/86/Rainbow_Six_Siege_-_European_League_darkmode.png'},
@@ -768,9 +766,9 @@ var Data = (function () {
       {id: 'mcc', name: 'MLBB Continental Championships', match: /^MLBB Continental Championships\//, logo: ''},
       {id: 'mwi', name: 'Women\'s Invitational', match: /Women's Invitational/, logo: 'https://liquipedia.net/commons/images/thumb/2/26/MLBB_Women_Invitational_allmode.png/100px-MLBB_Women_Invitational_allmode.png'}]},
     {kind: 'rocketleague', sym: 'rocketleague', tab: 1, title: 'Rocket League', wiki: 'rocketleague', leagues: [
-      {id: 'rlcsworlds', name: 'RLCS World Championship', match: /^Rocket League Championship Series\/\d{4}\/World Championship/, logo: 'https://liquipedia.net/commons/images/thumb/5/57/RLCS_2024_World_Championship_darkmode.png/120px-RLCS_2024_World_Championship_darkmode.png'},
-      {id: 'rlcsmajor', name: 'RLCS Majors', match: /^Rocket League Championship Series\/\d{4}\/[^/]+ Major/, logo: 'https://liquipedia.net/commons/images/thumb/6/62/RLCS_2026_BOSTON_MAJOR_darkmode.png/120px-RLCS_2026_BOSTON_MAJOR_darkmode.png'},
-      {id: 'rlcs', name: 'RLCS', match: /^Rocket League Championship Series\//, logo: 'https://liquipedia.net/commons/images/thumb/5/55/RLCS_2025_darkmode.png/120px-RLCS_2025_darkmode.png'},
+      {id: 'rlcsworlds', name: 'RLCS World Championship', match: /^Rocket League Championship Series\/\d{4}\/World Championship/, logo: 'https://liquipedia.net/commons/images/thumb/5/57/RLCS_2024_World_Championship_darkmode.png/120px-RLCS_2024_World_Championship_darkmode.png', watch: 'Twitch rocketleague'},
+      {id: 'rlcsmajor', name: 'RLCS Majors', match: /^Rocket League Championship Series\/\d{4}\/[^/]+ Major/, logo: 'https://liquipedia.net/commons/images/thumb/6/62/RLCS_2026_BOSTON_MAJOR_darkmode.png/120px-RLCS_2026_BOSTON_MAJOR_darkmode.png', watch: 'Twitch rocketleague'},
+      {id: 'rlcs', name: 'RLCS', match: /^Rocket League Championship Series\//, logo: 'https://liquipedia.net/commons/images/thumb/5/55/RLCS_2025_darkmode.png/120px-RLCS_2025_darkmode.png', watch: 'Twitch rocketleague'},
       {id: 'rlewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'}]}
   ];
 
@@ -806,6 +804,9 @@ var Data = (function () {
     var out = [], ev = (league && league.events) || [];
     for (var i = 0; i < ev.length; i++) {
       var teams = ev[i].competitors || [], g = {t: utc(ev[i].date), league: leagueName(league), kind: game.kind, group: id};
+      // Where to watch, when ESPN knows (US sports, with the US channels): national ones first, three at most.
+      var tv = (ev[i].broadcasts || []).slice().sort(function (x, y) { return (y.isNational ? 1 : 0) - (x.isNational ? 1 : 0); });
+      if (tv.length) { g.watch = tv.slice(0, 3).map(function (b) { return b.shortName || b.name; }).join(' · '); g.watchIn = tv[0].region || ''; }
       if (ev[i].status === 'post') continue;
       if (teams.length === 2) {   // a match: home first; tennis players, with their country's flag
         if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
@@ -853,7 +854,10 @@ var Data = (function () {
       var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
       var league = null;
       for (var k = 0; tour && !league && k < game.leagues.length; k++) if (game.leagues[k].match.test(tour[1])) league = game.leagues[k];
-      if (!t || !league || SMALL.test(tour[1])) continue;
+      if (!t || !tour || SMALL.test(tour[1])) continue;
+      // A tournament not in the list still counts for the games page's search (a team's other games), not for the card.
+      var shown = /match-info-tournament-name"><a [^>]*>(?:<span>)?([^<]+)/.exec(it);
+      if (!league) league = {id: 'other', name: shown ? shown[1] : tour[1].split('/')[0]};
       var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
       for (var n = 1; n < side.length && team.length < 2; n++) {
@@ -863,7 +867,7 @@ var Data = (function () {
       }
       while (team.length < 2) team.push({name: 'TBD', logo: ''});
       out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,
-        league: league.name + (bo ? ' · ' + bo[1] : ''), kind: game.kind, group: league.id});
+        league: league.name + (bo ? ' · ' + bo[1] : ''), kind: game.kind, group: league.id, watch: league.watch || '', watchIn: ''});
     }
     return out;
   }
@@ -944,6 +948,14 @@ var Data = (function () {
         out.push(g);
       }
       return out;
+    },
+    /** Every game known, for the games page: all the championships fetched (and other tournaments on the same wikis). */
+    allGames: function () {
+      var since = Date.now() - 2 * 3600000, seen = {};
+      return ((sports && sports.games) || []).filter(function (g) {
+        if (g.t < since || seen[g.t + g.a]) return false;
+        return (seen[g.t + g.a] = true);
+      });
     },
     /** The championships to pick from (Home Settings → Next games). */
     catalog: CATALOG,

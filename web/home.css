@@ -823,25 +823,43 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #system .meter .fill.high { background: #FF4D4D; }
 
 /* The games card's filters: icon only, on the card's top right; on is orange, off is dim. */
-#sports .filters { position: absolute; right: 34px; top: 26px; white-space: nowrap; }
-#sports .filter { position: relative; display: inline-block; width: 52px; height: 52px; margin-left: 12px; border-radius: 16px; background: rgba(173, 164, 194, 0.12); color: #6F6687; }
-#sports .filter .sym { position: absolute; left: 13px; top: 13px; width: 26px; height: 26px; }
-#sports .filter.on { background: rgba(255, 122, 48, 0.18); color: #FF8A3D; }
-#sports .filter.focus { background: #FF8A3D; color: #FFFFFF; -webkit-transform: scale(1.1); transform: scale(1.1); }
-
-/* The settings sheets, bigger: 1000 px wide, nine rows. */
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box { left: 460px; top: 90px; width: 1000px; }
-
-/* Next games: two tabs, then rows with a logo (a championship's, or the game's icon). */
-.box .gametabs { padding: 0 14px 18px; }
-.box .gametab { display: inline-block; padding: 10px 26px; margin-right: 10px; border-radius: 16px; font-size: 26px; font-weight: 600; color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.06); }
-.box .gametab.on { color: #FFFFFF; background: #FF6A1A; }
-.box .row .logo { display: inline-block; width: 44px; height: 44px; margin-right: 20px; vertical-align: -10px; text-align: center; }
-.box .row .logo img { max-width: 44px; max-height: 44px; vertical-align: middle; }
-.box .row .logo .sym { width: 36px; height: 36px; margin-top: 4px; }
-#sports.many .head { display: none; }
-#sports.many .filters { left: 34px; right: auto; }
-#sports.many .filter { width: 46px; height: 46px; margin: 0 8px 0 0; }
-#sports.many .filter .sym { left: 11px; top: 11px; width: 24px; height: 24px; }
-#sports.many .filters + .game, #sports.many .filters + .empty { margin-top: 62px; }
 .box .title .gamelogo { width: 40px; height: 40px; object-fit: contain; vertical-align: -7px; margin-right: 14px; }
+
+/* The games card's button to its page, top right. */
+#sports .more { position: absolute; right: 34px; top: 26px; width: 52px; height: 52px; border-radius: 16px; background: rgba(173, 164, 194, 0.12); color: #ADA4C2; }
+#sports .more .sym { position: absolute; left: 14px; top: 14px; width: 24px; height: 24px; }
+#sports .more.focus { background: #FF8A3D; color: #FFFFFF; -webkit-transform: scale(1.1); transform: scale(1.1); }
+
+/* The games page: full screen, a dropdown and a search on top, then the games (8 at once, 104 px each). */
+#gamespage { background: #0B0814; }
+#gamespage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
+#gamespage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #F7F2FF; }
+#gamespage .pick, #gamespage .search { position: absolute; top: 0; height: 64px; line-height: 64px; border-radius: 20px; background: #17122A; color: #F7F2FF; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+#gamespage .pick { left: 660px; width: 420px; padding: 0 24px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#gamespage .pick img, #gamespage .pick .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 14px; object-fit: contain; }
+#gamespage .pick .sym:last-child { position: absolute; right: 22px; top: 21px; width: 22px; height: 22px; margin: 0; color: #ADA4C2; }
+#gamespage .search { left: 1104px; width: 656px; }
+#gamespage .search .sym { position: absolute; left: 22px; top: 19px; width: 26px; height: 26px; color: #ADA4C2; }
+#gamespage .search input { position: absolute; left: 62px; right: 20px; top: 0; height: 64px; border: 0; outline: 0; background: transparent; color: #F7F2FF; font: inherit; }
+#gamespage .pick.focus, #gamespage .search.focus { box-shadow: inset 0 0 0 3px #FF8A3D; }
+#gamespage .list { position: absolute; left: 0; right: 0; top: 104px; height: 832px; overflow: hidden; }
+#gamespage .rows { -webkit-transition: -webkit-transform 0.2s; transition: transform 0.2s; }
+#gamespage .row { position: relative; height: 92px; margin-bottom: 12px; border-radius: 22px; background: #140F22; padding: 0 0 0 230px; line-height: 1.25; font-size: 24px; white-space: normal; }
+#gamespage .row.focus { box-shadow: inset 0 0 0 3px #FF8A3D; background: #1D1630; }
+#gamespage .row .when { position: absolute; left: 28px; top: 14px; width: 130px; }
+#gamespage .row .when b { display: block; font-size: 24px; font-weight: 600; color: #FF8A3D; white-space: nowrap; }
+#gamespage .row .when span { display: block; font-size: 24px; color: #ADA4C2; }
+#gamespage .row .kind { position: absolute; left: 164px; top: 28px; width: 36px; height: 36px; text-align: center; color: #ADA4C2; }
+#gamespage .row .kind img, #gamespage .row .kind .sym { width: 36px; height: 36px; object-fit: contain; }
+#gamespage .row .teams { padding-top: 12px; width: 900px; height: 40px; font-size: 30px; font-weight: 600; color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #ADA4C2; font-weight: 400; }
+#gamespage .row .team img { width: 34px; height: 34px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
+#gamespage .row .league { width: 900px; font-size: 21px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .watch { position: absolute; right: 28px; top: 0; width: 560px; height: 92px; line-height: 92px; text-align: right; font-size: 22px; color: #D9CFF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #ADA4C2; }
+#gamespage .menu { position: absolute; left: 660px; top: 76px; width: 420px; padding: 10px; border-radius: 22px; background: #1D1630; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7); z-index: 2; }
+#gamespage .opt { height: 58px; line-height: 58px; padding: 0 18px; border-radius: 14px; font-size: 24px; font-weight: 600; color: #F7F2FF; white-space: nowrap; }
+#gamespage .opt .mark { display: inline-block; width: 30px; margin-right: 14px; text-align: center; }
+#gamespage .opt .mark img, #gamespage .opt .mark .sym { width: 28px; height: 28px; vertical-align: -6px; object-fit: contain; }
+#gamespage .opt.on { color: #FF8A3D; }
+#gamespage .opt.focus { background: #FF8A3D; color: #FFFFFF; }
