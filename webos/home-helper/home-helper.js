@@ -234,9 +234,11 @@ function testPhotos(done) {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-photos-'));
   var free = 600 * 1024 * 1024;
   var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); });
-  function call(method, url, body, type, cb) {
+  function call(method, url, body, type, cb, origin) {
+    var headers = body ? { 'Content-Type': type || 'image/jpeg', 'Content-Length': body.length } : {};
+    if (origin) headers.Origin = origin;
     var req = http.request({ host: '127.0.0.1', port: p.server.address().port, method: method, path: url,
-      headers: body ? { 'Content-Type': type || 'image/jpeg', 'Content-Length': body.length } : {} }, function (res) {
+      headers: headers }, function (res) {
       var data = '';
       res.on('data', function (c) { data += c; });
       res.on('end', function () { cb(res.statusCode, data); });
@@ -254,6 +256,9 @@ function testPhotos(done) {
           var s = JSON.parse(body);
           assert.deepStrictEqual(s.photos, [name], 'the TV lists it');
           assert.strictEqual(s.used, jpeg.length);
+          call('GET', '/api/status', null, null, function (code) {
+            assert.strictEqual(code, 403, 'a web page in the TV browser gets no token');
+          }, 'http://example.com');
           call('POST', u + '/photos', Buffer.from('x'), 'text/plain', function (code) {
             assert.strictEqual(code, 415, 'only images');
             free = 500 * 1024 * 1024 + 10 * 1024;   // less than RESERVE once this photo is in

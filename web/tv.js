@@ -606,7 +606,6 @@ var TV = (function () {
       else this.launch('com.palm.app.settings', null, done);
     },
 
-    /** The TV's model, firmware, system, IP address and this app's version, for About this TV. */
     /**
      * The connection, now and whenever it changes: done({type: 'wifi'|'wired'|null, online, ssid}). One subscription,
      * pushed by the TV (no polling); done(null) when the TV doesn't say.
@@ -626,6 +625,7 @@ var TV = (function () {
       bridge.call('luna://com.palm.connectionmanager/getStatus', JSON.stringify({subscribe: true}));
     },
 
+    /** The TV's model, firmware, system, IP address and this app's version, for About this TV. */
     about: about,
 
     /** LG: keeps the TV's screensaver away while ours will take over (`hold` says when). */

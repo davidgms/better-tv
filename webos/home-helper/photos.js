@@ -44,8 +44,11 @@ function photos(dir, log, disk) {
     });
   }
 
-  function json(res, code, body) {
-    res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+  /** allow: the one origin that may read it from another page (only the TV's own home screen, for /api/status). */
+  function json(res, code, body, allow) {
+    var head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+    if (allow) head['Access-Control-Allow-Origin'] = allow;
+    res.writeHead(code, head);
     res.end(JSON.stringify(body));
   }
 
@@ -59,7 +62,7 @@ function photos(dir, log, disk) {
       stream.on('error', function () { if (!res.headersSent) json(res, 404, { error: 'not found' }); else res.destroy(); });
       stream.on('open', function () {
         res.writeHead(200, { 'Content-Type': TYPES[name.split('.').pop()], 'Content-Length': st.size,
-          'Cache-Control': 'max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' });
+          'Cache-Control': 'max-age=31536000, immutable' });
         stream.pipe(res);
       });
       res.on('close', function () { stream.destroy(); });
@@ -129,12 +132,12 @@ function photos(dir, log, disk) {
   function handle(req, res) {
     var url = req.url.split('?')[0], local = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
     var m;
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' });
-      return res.end();
-    }
+    // The list and the upload address only for the TV's own home screen (a file:// page, origin "null" or file://...):
+    // a web page open in the TV's browser is local too, but has an http(s) origin and gets nothing.
+    var origin = req.headers.origin;
     if (local && req.method === 'GET' && url === '/api/status') {
-      return status(function (s) { s.url = address(); json(res, 200, s); });
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return status(function (s) { s.url = address(); json(res, 200, s, origin); });
     }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });

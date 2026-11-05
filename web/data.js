@@ -320,7 +320,8 @@ var Data = (function () {
 
   // MARK: - Picks (TMDB)
 
-  var KEY = Prefs.tmdbKey();
+  // Better TV has no picks (photos and the recent app stand in their place): no key, so TMDB is never asked.
+  var KEY = '';
   var REGION = Place.country;
   var API = 'https://api.tmdb.org/3';   // TMDB's own mirror of api.themoviedb.org: some ISPs block the other name (#327)
 

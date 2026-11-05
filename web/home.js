@@ -351,7 +351,7 @@
   // MARK: - Focus
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
-  var SETTINGS_BUTTON = 5;   // st.top: 0 to 2 the tabs (off with the picks), then the button(s) on the right
+  var SETTINGS_BUTTON = 3;   // st.top: 0 to 2 the tabs (off with the picks), then the button(s) on the right
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -551,7 +551,9 @@
     var box = $('status'), w = Data.weather;
     box.innerHTML = '';
     var weather = el('div', 'chip', box);
-    if (w) {
+    if (!Prefs.weather()) {   // the Weather widget setting hides it here too
+      box.removeChild(weather);
+    } else if (w) {
       sym(Data.symbol(w.code, w.isDay), weather).className += ' warm';
       el('span', 'temp', weather, Data.degrees(w.temp));
       if (Data.city) el('span', 'dim', weather, Data.city);
@@ -560,9 +562,10 @@
     } else {
       box.removeChild(weather);
     }
-    var net = el('div', 'chip round-chip' + (network && !network.online ? ' off' : ''), box);
-    sym(network && network.type === 'wired' ? 'ethernet' : 'wifi', net);
-    if (network && !network.online) el('span', 'dim', net, tr('No internet'));
+    if (!network) return;   // the TV didn't say: better no chip than a wrong one
+    var net = el('div', 'chip round-chip' + (network.online ? '' : ' off'), box);
+    sym(network.type === 'wired' ? 'ethernet' : 'wifi', net);
+    if (!network.online) el('span', 'dim', net, tr('No internet'));
   }
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
@@ -596,7 +599,8 @@
   /** Fresh photos from the helper; the banner changes only when the list does. */
   function loadPhotos(done) {
     photoStatus(function (s) {
-      helperPhotos = s && s.photos ? s.photos.map(function (n) { return HELPER + '/photos/' + n; }) : [];
+      // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
+      if (s && s.photos) helperPhotos = s.photos.map(function (n) { return HELPER + '/photos/' + n; });
       renderBanner();
       if (done) done(s);
     });
@@ -903,13 +907,13 @@
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
-        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); }},
+        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
         step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
       {label: tr('Weather widget'), toggle: Prefs.weather(),
-        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
+        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); renderStatus(); }},
       {label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
         step: function (d) { if (d >= 0) openCities(); }},
       {label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
@@ -1824,6 +1828,7 @@
 
   function renderAll() {
     renderRecent();
+    renderStatus();
     renderTop();
     renderQuotes();
     cards = [];
@@ -1915,7 +1920,8 @@
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
   window.addEventListener('appcontrol', reopened);        // Samsung: the same
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hideSaver(); hideAmbient(); return; }
+    if (document.hidden) { hideSaver(); hideAmbient(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
+    if (st.zone === Z.PHOTOS) openPhotos();   // and back
     idleAt = Date.now();
     loadPhotos();
     loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
@@ -1936,6 +1942,7 @@
   renderAll();
   renderBanner();
   renderStatus();
+  setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
   loadPhotos();
   loadApps(function () {

@@ -202,8 +202,6 @@ def build(preview, config, generic=False, hd=False):
         print('With the TV\'s app list from webos/apps.py (%d apps).' % len(apps))
     print('With %d photos from photos.local/ for the banner.' % len(mine) if mine else
           'No photos for the banner yet: put them in photos.local/ and build again.')
-    if not config['tmdbKey']:
-        print('No TMDB key built in: the picks come once one is typed on the TV (Home Settings > TMDB key).')
 
 
 if __name__ == '__main__':
