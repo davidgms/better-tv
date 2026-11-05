@@ -690,3 +690,82 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #photopick .qr { display: block; width: 360px; height: 360px; margin: 6px auto 10px; border-radius: 18px; image-rendering: pixelated; }
 #photopick .hint { text-align: center; }
 #photopick .hint.meter { color: rgba(255, 255, 255, 0.85); font-feature-settings: 'tnum'; }
+
+/* MARK: - Dusk: the Better TV look. A deep purple night, cards with a thin ember line on their top edge and deep
+   shadows, orange for what you press, Sora. One big glow only (the recent block): glows cost old TVs the most. */
+
+@font-face {
+  font-family: 'Sora';
+  src: url('fonts/SoraVariable.ttf') format('truetype');
+  font-weight: 100 800;
+}
+body { font-family: 'Sora', 'Inter', 'LG Smart UI', 'Helvetica Neue', Arial, sans-serif; color: #F7F2FF; }
+html, body, #sky, .night #sky .night { background: #0B0814; }
+.night #sky .night {
+  background: -webkit-radial-gradient(88% 115%, 1000px 760px, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%), #0B0814;
+  background: radial-gradient(1000px 760px at 88% 115%, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%), #0B0814;
+}
+.night #sky .veil { background: transparent; }
+
+.night #clock { color: #F7F2FF; font-size: 68px; font-weight: 300; top: 60px; }
+.night #clock .date { color: #ADA4C2; font-size: 26px; font-weight: 400; }
+#quotes { display: none; }   /* the prices stay in the drawer below the shelf */
+
+/* Top right: the weather and the connection, then the buttons (Live TV, Inputs, Settings in orange). */
+#status { position: absolute; right: 340px; top: 69px; height: 68px; white-space: nowrap; }
+#status .chip {
+  display: inline-block; vertical-align: top; height: 68px; line-height: 68px; padding: 0 26px; margin-left: 14px;
+  border-radius: 22px; background: #17122A; font-size: 26px; font-weight: 600; color: #F7F2FF;
+  box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5);
+}
+#status .chip .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 12px; }
+#status .chip .sym.warm { background-color: #FF7A30; }
+#status .chip .dim { margin-left: 12px; font-weight: 400; color: #ADA4C2; }
+#status .round-chip { padding: 0 19px; }
+#status .round-chip .sym { margin-right: 0; }
+#status .round-chip.off .sym { background-color: #ADA4C2; }
+.night .round { background: #17122A; border-radius: 22px; color: #F7F2FF; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
+.night .round.last { background: #FF6A1A; border-radius: 34px; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.45); }
+.night .round.focus { background: #FF8A3D; color: #FFFFFF; box-shadow: 0 0 0 3px #FFC09A, 0 14px 34px rgba(255, 106, 26, 0.5); }
+
+/* The photos: a dark violet frame with the ember line, and dots for which photo shows. */
+#banner { background: #140F22; border-radius: 32px; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
+#banner .empty { color: #ADA4C2; }
+#banner .dots { position: absolute; right: 40px; bottom: 46px; z-index: 1; }
+#banner .dots span { display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots span.on { width: 32px; background: #FF7A30; }
+
+/* The recent block: purple into ember, its app's logo in the corner, and an orange Open. */
+#recent {
+  border-radius: 32px;
+  background: -webkit-linear-gradient(-75deg, #6E2FB5 0%, #A3409E 55%, #E0663F 100%);
+  background: linear-gradient(165deg, #6E2FB5 0%, #A3409E 55%, #E0663F 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 190, 140, 0.8), 0 30px 80px rgba(176, 72, 210, 0.5);
+}
+#recent.focus { -webkit-transform: scale(1.03); transform: scale(1.03); box-shadow: inset 0 2px 0 rgba(255, 190, 140, 0.8), 0 0 0 4px #FF8A3D, 0 30px 80px rgba(176, 72, 210, 0.6); }
+#recent .tag { position: absolute; left: 40px; top: 40px; padding: 10px 20px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); font-size: 24px; font-weight: 600; color: #FFFFFF; }
+#recent .art { left: auto; right: 40px; top: 40px; width: 200px; height: 112px; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+#recent .art img.logo { top: 50%; width: 72%; height: 52%; }
+#recent .art .word { top: 50%; font-size: 28px; }
+#recent .label { bottom: 190px; font-size: 26px; font-weight: 400; color: #FFE6D6; opacity: 1; text-shadow: none; }
+#recent .name { bottom: 112px; font-size: 62px; font-weight: 700; line-height: 1.1; text-shadow: none; }
+#recent .open { position: absolute; left: 40px; bottom: 40px; height: 64px; line-height: 64px; padding: 0 32px; border-radius: 32px; background: #FF6A1A; font-size: 24px; font-weight: 600; color: #FFFFFF; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.5); }
+
+/* The apps: no glass bar behind them, each tile with the ember line and its own shadow; focused, an orange ring. */
+.night #platter { background: transparent; box-shadow: none; }
+.night #platter .more { color: #ADA4C2; }
+.tile { border-radius: 22px; }
+.night .tile { box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.35), 0 10px 22px rgba(0, 0, 0, 0.45); }
+.tile.focus, .night .tile.focus { -webkit-transform: scale(1.15); transform: scale(1.15); box-shadow: 0 0 0 3px #FF8A3D, 0 18px 40px rgba(255, 106, 26, 0.35); }
+
+/* The drawer, the sheets and the placeholders, in the same violet. */
+.night .glass { background: #17122A; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); }
+.night .key.focus, .key.focus { background: #FF6A1A; color: #FFFFFF; box-shadow: 0 14px 34px rgba(255, 106, 26, 0.45); }
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box {
+  background: -webkit-linear-gradient(top, rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
+  background: linear-gradient(rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
+  box-shadow: inset 0 2px 0 rgba(255, 140, 70, 0.4), 0 40px 90px rgba(0, 0, 0, 0.65);
+}
+.box .row.focus { background: rgba(255, 122, 48, 0.16); box-shadow: inset 0 0 0 2px rgba(255, 138, 61, 0.6); }
+.toggle.on { background: #FF6A1A; }
+.skel { background: #1A1430 !important; }

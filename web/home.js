@@ -540,7 +540,30 @@
   function renderClock() {
     var d = new Date(), c = $('clock');
     c.firstChild.textContent = formatDate('format|h:mm', d.getTime());
-    c.lastChild.textContent = formatDate('format|EEEE, MMMM d', d.getTime());
+    var h = d.getHours(), hi = h < 5 || h >= 18 ? tr('Good evening') : h < 12 ? tr('Good morning') : tr('Good afternoon');
+    c.lastChild.textContent = hi + ' · ' + formatDate('format|EEEE, MMMM d', d.getTime());
+  }
+
+  // MARK: - Status: the weather and the connection, left of the buttons
+
+  var network = null;
+
+  function renderStatus() {
+    var box = $('status'), w = Data.weather;
+    box.innerHTML = '';
+    var weather = el('div', 'chip', box);
+    if (w) {
+      sym(Data.symbol(w.code, w.isDay), weather).className += ' warm';
+      el('span', 'temp', weather, Data.degrees(w.temp));
+      if (Data.city) el('span', 'dim', weather, Data.city);
+    } else if (Date.now() - STARTED < 20000) {
+      skeleton(weather, true);   // still loading
+    } else {
+      box.removeChild(weather);
+    }
+    var net = el('div', 'chip round-chip' + (network && !network.online ? ' off' : ''), box);
+    sym(network && network.type === 'wired' ? 'ethernet' : 'wifi', net);
+    if (network && !network.online) el('span', 'dim', net, tr('No internet'));
   }
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
@@ -591,9 +614,12 @@
       return;
     }
     var layers = [el('div', 'photo', b), el('div', 'photo', b)], front = 0;
+    var dots = el('div', 'dots', b), n = Math.min(photos.length, 10);   // ponytail: 10 dots at most, the rest share them
+    for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
     function show() {
-      var layer = layers[1 - front], url = photos[bannerIndex++ % photos.length], img = new Image();
+      var at = bannerIndex++ % photos.length, layer = layers[1 - front], url = photos[at], img = new Image();
+      for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
       img.onload = function () {
@@ -627,10 +653,12 @@
     if (!recent) return;
     var app = null;
     for (var i = 0; i < apps.length; i++) if (apps[i].id === recent.id) app = apps[i];
-    var art = el('div', 'art', r);
-    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 64);
+    el('div', 'tag', r, tr('Recent'));
+    var art = el('div', 'art', r);   // the app's own logo, small, on its brand color
+    face(app || {id: recent.id, title: recent.title, icon: '', color: recent.color, cached: !apps.length}, art, 28);
     el('div', 'label', r, tr('Continue watching'));
     el('div', 'name', r, (app || recent).title);
+    el('div', 'open', r, tr('Open'));
     hover(r, Z.RECENT, 0);
   }
 
@@ -1870,6 +1898,7 @@
   }
 
   Data.onChange(function () {
+    renderStatus();
     renderQuotes();
     renderCards();
     renderPanels();
@@ -1915,6 +1944,8 @@
   }
   renderAll();
   renderBanner();
+  renderStatus();
+  TV.network(function (n) { network = n; renderStatus(); });
   loadPhotos();
   loadApps(function () {
     renderAll();

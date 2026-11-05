@@ -607,6 +607,25 @@ var TV = (function () {
     },
 
     /** The TV's model, firmware, system, IP address and this app's version, for About this TV. */
+    /**
+     * The connection, now and whenever it changes: done({type: 'wifi'|'wired'|null, online, ssid}). One subscription,
+     * pushed by the TV (no polling); done(null) when the TV doesn't say.
+     */
+    network: function (done) {
+      if (!webos) { done({type: 'wifi', online: true, ssid: ''}); return; }
+      var bridge = new window.PalmServiceBridge();
+      calls.push(bridge);   // kept, so the subscription lives as long as the page
+      bridge.onservicecallback = function (message) {
+        var r = null;
+        try { r = JSON.parse(message); } catch (e) {}
+        if (!r || r.returnValue === false) { done(null); return; }
+        var wired = r.wired || {}, wifi = r.wifi || {};
+        var type = wired.state === 'connected' ? 'wired' : wifi.state === 'connected' ? 'wifi' : null;
+        done({type: type, online: r.isInternetConnectionAvailable !== false && !!type, ssid: wifi.ssid || ''});
+      };
+      bridge.call('luna://com.palm.connectionmanager/getStatus', JSON.stringify({subscribe: true}));
+    },
+
     about: about,
 
     /** LG: keeps the TV's screensaver away while ours will take over (`hold` says when). */
