@@ -1321,7 +1321,7 @@
   function squeeze(line, names) {
     var full = [], i, n;
     for (i = 0; i < names.length; i++) full.push(names[i].textContent);
-    while (line.scrollWidth > line.clientWidth) {
+    while (line.scrollWidth > line.clientWidth - 2) {   // 2 px spare: widths round, and a fraction over hides the star
       for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 4 && (n < 0 || full[i].length > full[n].length)) n = i;
       if (n < 0) return;
       full[n] = full[n].slice(0, -1);
