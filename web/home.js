@@ -1319,9 +1319,13 @@
    *  so what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. A CSS ellipsis would cut
    *  the whole line's end instead. ponytail: a layout per letter; fine for the few lines that overflow. */
   function squeeze(line, names) {
-    var full = [], i, n;
+    // Where the content really ends (scrollWidth never says less than the box, and rounds): its last piece's right edge,
+    // against the box's inner right edge, with 1 px spare.
+    var cs = getComputedStyle(line), range = document.createRange(), full = [], i, n;
+    var limit = line.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - 1;
+    var over = function () { range.selectNodeContents(line); return range.getBoundingClientRect().right > limit; };
     for (i = 0; i < names.length; i++) full.push(names[i].textContent);
-    while (line.scrollWidth > line.clientWidth - 2) {   // 2 px spare: widths round, and a fraction over hides the star
+    while (over()) {
       for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 4 && (n < 0 || full[i].length > full[n].length)) n = i;
       if (n < 0) return;
       full[n] = full[n].slice(0, -1);
