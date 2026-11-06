@@ -1315,9 +1315,9 @@
     el('div', 'tip', e, tr('Star teams on the favorites page.'));
   }
 
-  /** A line too long for its box: its names shorten, the longest first, a letter at a time, down to 4 and an ellipsis,
-   *  so what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. A CSS ellipsis would cut
-   *  the whole line's end instead. ponytail: a layout per letter; fine for the few lines that overflow. */
+  /** A line too long for its box: its names shorten, the longest first, a letter at a time, down to 6 and an ellipsis,
+   *  so they stay alike and what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. Past
+   *  that, the line's own CSS ellipsis. ponytail: a layout per letter; fine for the few lines that overflow. */
   function squeeze(line, names) {
     // Where the content really ends (scrollWidth never says less than the box, and rounds): its last piece's right edge,
     // against the box's inner right edge, with 1 px spare.
@@ -1326,19 +1326,19 @@
     var over = function () { range.selectNodeContents(line); return range.getBoundingClientRect().right > limit; };
     for (i = 0; i < names.length; i++) full.push(names[i].textContent);
     while (over()) {
-      for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 4 && (n < 0 || full[i].length > full[n].length)) n = i;
+      for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 6 && (n < 0 || full[i].length > full[n].length)) n = i;
       if (n < 0) return;
       full[n] = full[n].slice(0, -1);
       names[n].textContent = full[n].replace(/\s+$/, '') + '…';
     }
   }
 
-  /** The second team starred: its star is the line's end, so the names give way, not the star. Again as each logo
-   *  arrives: a logo still loading takes no room yet. */
+  /** Both teams' names give way alike, so neither is cut to a stub and a favorite's star after them stays. Again as
+   *  each logo arrives: a logo still loading takes no room yet. */
   function fitTeams(row) {
-    var teams = row.querySelector('.teams'), last = teams && teams.lastChild;
-    if (!last || !last.querySelector || !last.querySelector('.star')) return;
-    squeeze(teams, teams.querySelectorAll('.name'));
+    var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
+    if (names.length < 2) return;   // a race: its name, the CSS ellipsis
+    squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete) imgs[i].addEventListener('load', function () { fitTeams(row); });
   }
