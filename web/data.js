@@ -75,6 +75,8 @@ var Prefs = (function () {
     language: function () { return pick('language', CONFIG.language || 'auto'); },
     temperature: function () { return pick('temperature', CONFIG.temperature || 'auto'); },
     theme: function () { return pick('theme', CONFIG.theme || 'auto'); },
+    /** The light mode (Lavanda): Home Settings → Mode, or the header's button. Dark otherwise, and at first. */
+    light: function () { return this.theme() === 'light'; },
     weather: function () { return pick('weather', true); },
     /** OK on the screensaver opens the title it shows, in its app; any other key only closes it (off by default). */
     saverWatch: function () { return pick('saverWatch', false) === true; },
@@ -124,9 +126,9 @@ var Prefs = (function () {
       var k = kind + ':' + plain(name);
       return !!name && this.favTeams().some(function (t) { return t.k === k; });
     },
-    setFav: function (kind, name, on, logo, id) {
+    setFav: function (kind, name, on, logo, id, logoL) {
       var k = kind + ':' + plain(name), list = this.favTeams().filter(function (t) { return t.k !== k; });
-      if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || ''});
+      if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || '', logoL: logoL || ''});
       this.set('favTeams', list);
     },
     /** Game reminders (the games page's game menu): [{id, at: the game's start, text: the toast's}], of games not
@@ -907,11 +909,13 @@ var Data = (function () {
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
       for (var n = 1; n < side.length && team.length < 2; n++) {
         var dark = /team-template-darkmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]) || /<img [^>]*src="([^"]+)"/.exec(side[n]);
+        var light = /team-template-lightmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]);   // for the light mode
         var name = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/.exec(side[n]);
-        team.push({name: unhtml(((name && (name[1] || name[2])) || 'TBD').replace(/ \(page does not exist\)$/, '')), logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
+        team.push({name: unhtml(((name && (name[1] || name[2])) || 'TBD').replace(/ \(page does not exist\)$/, '')), logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : '',
+          logoL: light && /^\/commons\//.test(light[1]) ? 'https://liquipedia.net' + light[1] : ''});
       }
-      while (team.length < 2) team.push({name: 'TBD', logo: ''});
-      out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,
+      while (team.length < 2) team.push({name: 'TBD', logo: '', logoL: ''});
+      out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo, aLogoL: team[0].logoL, bLogoL: team[1].logoL,
         league: league.name + (bo ? ' · ' + bo[1] : ''), kind: game.kind, group: league.id, watch: league.watch || '', watchIn: ''});
     }
     return out;

@@ -351,7 +351,7 @@
   // MARK: - Focus
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
-  var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
+  var MODE_BUTTON = 3, SAVER_BUTTON = 4, SETTINGS_BUTTON = 5;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -365,7 +365,7 @@
       setClass(list[i], 'focus', st.zone === Z.TOP && st.top === i);
     }
     list = $('buttons').children;
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === SAVER_BUTTON + i);
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === MODE_BUTTON + i);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
@@ -433,7 +433,13 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // The screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
+    // The light or dark mode (the icon shows where it goes), the screensaver at once, and Settings: Live TV and the
+    // inputs are in the drawer below the shelf.
+    var light = Prefs.light(), m = el('button', 'round', buttons);
+    m.style.left = '1604px';
+    sym(light ? 'clear_night' : 'sunny', m);
+    el('div', 'tip', m, light ? tr('Dark mode') : tr('Light mode'));
+    hover(m, Z.TOP, MODE_BUTTON);
     var z = el('button', 'round', buttons);
     z.style.left = '1688px';
     sym('slideshow', z);
@@ -807,10 +813,10 @@
   /** Both sides with their logos (a race: its name only). */
   function teamsBox(row, g) {
     var teams = el('div', 'teams', row);
-    sportsTeam(teams, g.a, g.aId, g.aLogo, g.b && Prefs.isFav(g.kind, g.a));
+    sportsTeam(teams, g.a, g.aId, g.aLogo, g.b && Prefs.isFav(g.kind, g.a), g.aLogoL);
     if (g.b) {
       el('i', '', teams, '×');
-      sportsTeam(teams, g.b, g.bId, g.bLogo, Prefs.isFav(g.kind, g.b));
+      sportsTeam(teams, g.b, g.bId, g.bLogo, Prefs.isFav(g.kind, g.b), g.bLogoL);
     }
   }
 
@@ -874,7 +880,7 @@
   }
 
   /** A game's logo, or its symbol. */
-  function gameMark(game, box) { if (game.logo) el('img', '', box).src = game.logo; else sym(game.sym, box); }
+  function gameMark(game, box) { if (game.logo) themedLogo(el('img', '', box), game.logo); else sym(game.sym, box); }
 
   function renderGamesPage() {
     var box = $('gamespage').firstChild, old = fieldOf('gamespage'), inField = typingIn('gamespage');
@@ -1040,7 +1046,7 @@
       return;
     }
     var a = it.team === g.a;
-    Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team), a ? g.aLogo : g.bLogo, a ? g.aId : g.bId);
+    Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team), a ? g.aLogo : g.bLogo, a ? g.aId : g.bId, a ? g.aLogoL : g.bLogoL);
     gameMenu.items = gameActions(g);
     renderGamesPage();
     renderSports();
@@ -1090,11 +1096,11 @@
     var seen = {}, out = [];
     Data.allGames().forEach(function (g) {
       if (!g.b || (g.group === 'other' && !searching)) return;
-      [[g.a, g.aLogo, g.aId], [g.b, g.bLogo, g.bId]].forEach(function (t) {
+      [[g.a, g.aLogo, g.aId, g.aLogoL], [g.b, g.bLogo, g.bId, g.bLogoL]].forEach(function (t) {
         var k = g.kind + ':' + plain(t[0]), had = seen[k];
         if (t[0] === 'TBD') return;
-        if (had) { if (!had.logo && !had.id) { had.logo = t[1] || ''; had.id = t[2] || ''; } return; }   // a logo from a later game
-        out.push(seen[k] = {k: k, kind: g.kind, name: t[0], logo: t[1] || '', id: t[2] || ''});
+        if (had) { if (!had.logo && !had.id) { had.logo = t[1] || ''; had.id = t[2] || ''; had.logoL = t[3] || ''; } return; }   // a logo from a later game
+        out.push(seen[k] = {k: k, kind: g.kind, name: t[0], logo: t[1] || '', id: t[2] || '', logoL: t[3] || ''});
       });
     });
     return out;
@@ -1174,7 +1180,7 @@
         cells = el('div', 'cells', content);
       }
       var t = favCells[i], c = el('div', 'fcard', cells), logo = el('div', 'logo', c);
-      if (!teamLogo(logo, t.id, t.logo)) el('span', 'mono', logo, t.name.slice(0, 3).toUpperCase());
+      if (!teamLogo(logo, t.id, t.logo, t.logoL)) el('span', 'mono', logo, t.name.slice(0, 3).toUpperCase());
       el('div', 'nm', c, t.name);
       star(c, i < favMine || Prefs.isFav(t.kind, t.name));
       hover(c, Z.FAVS, i);
@@ -1237,7 +1243,7 @@
     var t = favCells[st.fpos], cell = $('favpage').querySelectorAll('.fcard')[st.fpos];
     if (!t || !cell) return;
     var on = !Prefs.isFav(t.kind, t.name);
-    Prefs.setFav(t.kind, t.name, on, t.logo, t.id);
+    Prefs.setFav(t.kind, t.name, on, t.logo, t.id, t.logoL);
     cell.querySelector('.star').setAttribute('class', 'star' + (on ? ' on' : ''));   // an svg: no className to set
     $('favpage').querySelector('.head').textContent = trf('Your favorites · {n}', {n: Prefs.favTeams().length});
     renderSports();
@@ -1316,23 +1322,34 @@
   /** id: ESPN's team (its square logo resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
    *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
    *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot. */
-  function sportsTeam(box, name, id, logo, fav) {
+  function sportsTeam(box, name, id, logo, fav, light) {
     var t = el('span', 'team', box);
-    teamLogo(t, id, logo);
+    teamLogo(t, id, logo, light);
     el('span', 'name', t, name);
     if (fav) star(t, true);
   }
 
-  function teamLogo(box, id, logo) {
-    var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96'
-        : logo && logo.replace(/\/\d+px-([^\/]+)$/, '/200px-$1');
-    if (!src) return null;
-    var img = el('img', '', box);
-    img.onerror = function () {
-      if (logo && img.src !== logo) img.src = logo;
+  /** light: Liquipedia's logo for light backgrounds (a dark one has white wordmarks), used in the light mode. */
+  function teamLogo(box, id, logo, light) {
+    var big = function (u) { return u && u.replace(/\/\d+px-([^\/]+)$/, '/200px-$1'); };
+    var tries = id ? ['https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96']
+        : (Prefs.light() && light ? [big(light), light] : []).concat([big(logo), logo]).filter(function (u) { return u; });
+    if (!tries.length) return null;
+    var img = el('img', '', box), at = 0;
+    img.onerror = function () {   // the next size or version; none left: no logo
+      if (++at < tries.length) img.src = tries[at];
       else if (img.parentNode) img.parentNode.removeChild(img);
     };
-    img.src = src;
+    img.src = tries[0];
+    return img;
+  }
+
+  /** A championship's or a game's logo in the light mode: ESPN's for light backgrounds, Liquipedia's lightmode file,
+   *  the dark one if that's missing. */
+  function themedLogo(img, url) {
+    var light = Prefs.light() ? url.replace('/500-dark/', '/500/').replace('_darkmode.', '_lightmode.') : url;
+    if (light !== url) img.onerror = function () { img.onerror = null; img.src = url; };
+    img.src = light;
     return img;
   }
 
@@ -1690,6 +1707,8 @@
       {label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
+      {label: tr('Mode'), value: Prefs.light() ? tr('mode|Light') : tr('mode|Dark'),
+        step: function () { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
       {label: tr('Dim'), value: dimName(),
@@ -1776,7 +1795,7 @@
     var box = $('sportspick').firstChild, on = Prefs.leaguesOn(), cat = Data.catalog, game = st.sgame >= 0 ? cat[st.sgame] : null;
     box.innerHTML = '';
     var title = el('div', 'title', box);
-    if (game && game.logo) el('img', 'gamelogo', title).src = game.logo; else sym(game ? game.sym : 'soccer', title);
+    if (game && game.logo) themedLogo(el('img', 'gamelogo', title), game.logo); else sym(game ? game.sym : 'soccer', title);
     title.appendChild(document.createTextNode(game ? gameName(game) : tr('Next games')));
     if (!game) {
       var tabs = el('div', 'gametabs', box);
@@ -1791,12 +1810,12 @@
       if (game) {   // a championship: its logo, its name, on or off
         var logo = el('span', 'logo', row);
         // its own logo, else the game's (or the game's symbol: a racket for tennis, a ball for football)
-        if (r.logo || game.logo) el('img', '', logo).src = r.logo || game.logo; else sym(game.sym, logo);
+        if (r.logo || game.logo) themedLogo(el('img', '', logo), r.logo || game.logo); else sym(game.sym, logo);
         row.appendChild(document.createTextNode(r.name));
         setClass(el('div', 'toggle', row), 'on', on.indexOf(r.id) >= 0);
       } else {   // a game: its icon, its name, how many of its championships are on
         var mark = el('span', 'logo', row);   // the game's own logo where it isn't one of the symbols
-        if (r.logo) { var gi = el('img', '', mark); gi.src = r.logo; } else sym(r.sym, mark);
+        if (r.logo) themedLogo(el('img', '', mark), r.logo); else sym(r.sym, mark);
         row.appendChild(document.createTextNode(gameName(r)));
         var n = r.leagues.filter(function (l) { return on.indexOf(l.id) >= 0; }).length, v = el('span', 'value', row);
         v.appendChild(document.createTextNode(n + ' / ' + r.leagues.length));
@@ -2366,6 +2385,7 @@
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
         else if (st.top === SAVER_BUTTON) startSaver(true);
+        else if (st.top === MODE_BUTTON) { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }
         return;
       case Z.SPORTS:   // 0 the games page's button, 1 the star filter left of it
         if (st.sport === 1) { Prefs.set('favOnlyCard', !Prefs.favOnly('Card')); renderSports(); }
@@ -2468,7 +2488,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : SAVER_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : MODE_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
@@ -2585,13 +2605,25 @@
 
   var lastNight = null;
 
+  /** Dark (Graphite), or light (Lavanda: body.light over the dark rules, home.css's last block, tools/lavanda.py). */
   function checkNight() {
-    var night = true;   // dark only: this home screen has no light look
-    setClass(body, 'night', night);
-    if (night === lastNight) return;
-    lastNight = night;
-    document.documentElement.style.background = night ? '#0E0D10' : '';
-    try { localStorage.setItem('btv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
+    setClass(body, 'night', true);
+    var light = Prefs.light();
+    setClass(body, 'light', light);
+    if (light === lastNight) return;
+    lastNight = light;
+    document.documentElement.style.background = light ? '#F2EDF8' : '#0E0D10';
+    try { localStorage.setItem('btv.light', light ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
+  }
+
+  /** The mode just changed: at once, no reload. The logos that have a light version come again. */
+  function applyTheme() {
+    checkNight();
+    renderTop();
+    updateFocus();
+    sportsShown = '';
+    renderSports();
+    if (st.zone === Z.SETTINGS) renderSettings();
   }
 
   var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverPick = null, SAVER_AFTER = 5 * 60000;

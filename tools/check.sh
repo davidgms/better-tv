@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # What CI runs on every pull request (.github/workflows/check.yml). Run it before you push:
 #
-#   tools/check.sh   # translations, the LG packages (app and Home helper), the helper's self-check, and ES5
+#   tools/check.sh   # translations, the light mode's colors, the LG packages (app and Home helper), the helper's self-check, and ES5
 #                    # (needs Python 3 and Node)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 python3 tools/translate.py --check
+python3 tools/lavanda.py --check   # the light mode's colors, made from the dark ones
 node webos/home-helper/home-helper.js --test
 
 # The generic package lands where your own build leaves yours (with your city, photos and TMDB key):

@@ -107,3 +107,33 @@ The line on the shelf stands in the middle between the recent app ("Último app"
 - AI design tells: [impeccable.style/slop](https://impeccable.style/slop),
   [925 Studios](https://www.925studios.co/blog/ai-slop-design-tells),
   [Superdesign](https://superdesign.dev/blog/why-ai-design-looks-generic)
+
+## Light mode: Lavanda
+
+Picked on 2026-11-06 from three versions (Papel, Névoa, Lavanda) on the "Better TV Modo claro" canvas. Dark stays the
+default. The header has a round button between Wi-Fi and the screensaver: a sun in dark mode ("Modo claro"), a moon in
+light mode ("Modo escuro"). Home Settings has a "Modo" row too. The change is instant, with no reload, and
+`index.html` paints the right color from the first frame (`btv.light`).
+
+How it is built: `body.light` sits over the dark rules (`body.night` stays on). `tools/lavanda.py` writes the last block
+of `web/home.css`: every dark rule that sets a color comes again under `.light`, with the same selectors made one class
+stronger and kept in the same order, its colors swapped through one table. A few hand-written fixes come after it,
+where one dark color has two light ones. `tools/check.sh` fails when the block is out of date, so a dark change is
+followed by `python3 tools/lavanda.py`. The TVs have no CSS variables (Chrome 38).
+
+| Token | Dark | Lavanda |
+|---|---|---|
+| page | `#0E0D10` → `#1C1428` | `#F2EDF8` → `#E0D3F0` |
+| card / raised / dialog | `#17161A` / `#201E24` / `#28262D` | `#FCFAFE` / `#E8E0F2` / `#FCFAFE` |
+| focused row | `#34303D` | `#ECE2F7` |
+| text / muted / hint | `#EDEBF0` / `#A9A5B0` / `#97939F` | `#1C1426` / `#5C5069` / `#685C76` |
+| focus ring, stars, bells | `#E86A2C`, `#F08A4B` | `#D9581C` |
+| "Hoje", the chosen option | `#F08A4B` | `#B54A14` |
+| chosen tab, star filter on | `#3A1E10` | `#FADFD0` |
+| switch off | `#3E3B44`, knob `#A9A5B0` | `#D3C8E0`, knob `#6E6280` |
+| button focus | `#4A2F7A`, ring `#A07CEB` | `#4A2F7A`, ring `#9C7AE6` |
+
+In the light mode, cards and dialogs get a soft plum shadow and the app tiles a small one. Lite TVs (1 GB) drop all
+shadows, so there the cards keep only their edge. The screensaver and the dim layer stay dark in both modes. Team and
+championship logos use their light versions (Liquipedia's `lightmode` file, ESPN's `500` instead of `500-dark`) and
+fall back to the dark ones. The switches are round again in both modes (22 px; the knob 18).

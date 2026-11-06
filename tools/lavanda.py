@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""The light mode ("Lavanda", docs/design.md): its colors, made from the dark ones in web/home.css.
+
+    python3 tools/lavanda.py          rewrite the Lavanda block at the end of web/home.css
+    python3 tools/lavanda.py --check  exit 1 when the block is out of date (tools/check.sh)
+
+The page is dark (body.night) with body.light on top for the light mode. Every rule that sets a color, a background,
+a border, a shadow, a fill or a stroke comes again under .light, its colors swapped through COLORS: same selectors one
+class stronger, in the same order, so the light mode follows the dark one's cascade exactly. FIXES, written by hand,
+come after: where one dark color has two light ones, and what only the light mode has (shadows under its cards).
+Run it after changing a dark color; there are no CSS variables on the TVs (Chrome 38).
+"""
+import re
+import sys
+from pathlib import Path
+
+CSS = Path(__file__).resolve().parent.parent / "web" / "home.css"
+START = "/* MARK: - Lavanda (light mode): made by tools/lavanda.py from the rules above. Don't edit by hand. */"
+END = "/* end of Lavanda */"
+
+# dark → light. A color not here stays as it is (the plum of a focused button, the brand colors, white on plum).
+COLORS = {
+    "#0e0d10": "#F2EDF8", "#1c1428": "#E0D3F0", "#191222": "#E6DCF2",            # page, its shade, a tile's gap
+    "#17161a": "#FCFAFE", "#1a191d": "#F5F0FA", "#26242b": "#E2D8EE",            # card, photo placeholders
+    "#201e24": "#E8E0F2", "#28262d": "#FCFAFE", "#34303d": "#ECE2F7",            # raised, dialog, focused row
+    "#edebf0": "#1C1426", "#a9a5b0": "#5C5069", "#97939f": "#685C76",            # text, muted, hint
+    "#6f6b77": "#9C90AA", "#8c8894": "#776A86",                                  # disabled, an input with no signal
+    "#e86a2c": "#D9581C", "#f08a4b": "#D9581C", "#3a1e10": "#FADFD0",            # focus ring, stars, on (chosen)
+    "#3e3b44": "#D3C8E0", "#2f2c35": "#D3C6E3", "#3a3740": "rgba(28, 20, 38, 0.09)",  # switch off, line, menu line
+    "#a07ceb": "#9C7AE6", "#5a2e1a": "#F6D2BE",                                  # plum ring, a pressed row
+    "#e8b04a": "#9A6200", "#30d158": "#1F8A3B", "#ff453a": "#C8261D",            # warning, prices up and down
+    "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#5C5069",            # Free My TV's night text
+    "rgba(255,255,255,0.06)": "rgba(28, 20, 38, 0.07)", "rgba(255,255,255,0.07)": "rgba(28, 20, 38, 0.09)",
+    "rgba(255,255,255,0.08)": "rgba(28, 20, 38, 0.07)", "rgba(255,255,255,0.14)": "rgba(28, 20, 38, 0.14)",
+    "rgba(255,255,255,0.05)": "rgba(28, 20, 38, 0.05)", "rgba(173,164,194,0.14)": "rgba(28, 20, 38, 0.09)",
+    "rgba(255,255,255,0.95)": "#1C1426", "rgba(255,255,255,0.92)": "#1C1426", "rgba(255,255,255,0.85)": "#1C1426",
+    "rgba(255,255,255,0.8)": "#1C1426", "rgba(255,255,255,0.7)": "#5C5069", "rgba(255,255,255,0.68)": "#5C5069",
+    "rgba(255,255,255,0.65)": "#5C5069", "rgba(255,255,255,0.6)": "#5C5069", "rgba(255,255,255,0.42)": "#776A86",
+    "rgba(245,245,247,0.62)": "#5C5069", "rgba(245,245,247,0.6)": "#5C5069", "rgba(245,245,247,0.4)": "#685C76",
+    "rgba(237,235,240,0.4)": "rgba(28, 20, 38, 0.25)", "rgba(0,0,0,0.72)": "rgba(224, 211, 240, 0.94)",
+    "rgba(48,209,88,0.2)": "rgba(31, 138, 59, 0.12)", "rgba(255,69,58,0.2)": "rgba(200, 38, 29, 0.1)",
+}
+PROPS = {"color", "background", "background-color", "background-image", "border", "border-color", "border-top",
+         "border-bottom", "border-left", "border-right", "border-top-color", "border-bottom-color", "box-shadow",
+         "fill", "stroke", "outline-color"}
+BODY = {"night", "drawer-open", "has-recent", "no-key", "no-picks"}   # classes on <body>, beside .light
+SKIP = re.compile(r"^(html|\.lite|\.flat)\b|#saver|#dim\b|#ambient")   # dark in both modes: the screensaver, dimming
+
+# By hand, after the made rules (same selectors, so they win by coming later).
+FIXES = """
+/* "Hoje", the chosen option and the photo shown now: a darker ember, text-strong on lavender. */
+.light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
+.light #gamespage .opt.on { color: #B54A14; }
+.light #banner .dots span.on { background: #B54A14; }
+.light .toggle::after { background: #6E6280; }
+.light .toggle.on::after { background: #FFFFFF; }
+/* The drawer is a page of its own: no black film over the light page when it opens. */
+.light.night.drawer-open #sky .lift { opacity: 0; }
+/* Sheets' own text was white; a typed field's too. */
+.light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
+/* A tile on a card (a team with no logo, a meter's track): raised, not the card's own white. */
+.light #favpage .fcard .mono, .light #system .meter .bar { background: #E8E0F2; }
+/* Cards lift off the page a little (lite TVs keep only their edge). */
+.light #banner, .light #sports, .light.night .glass {
+  box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 12px 32px rgba(60, 30, 90, 0.09);
+}
+.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box,
+.light #about .box, .light #photopick .box, .light #sportspick .box, .light #toast, .light #gamespage .gmenu,
+.light #gamespage .menu { box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 30px 70px rgba(60, 30, 90, 0.2); }
+.light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: 0 6px 16px rgba(60, 30, 90, 0.14); }
+/* A focused header button's name: in a bubble, so it reads on the light page. */
+.light.night .round .tip {
+  left: 50%; width: auto; margin-left: 0; padding: 8px 16px; border-radius: 6px; color: #1C1426; background: #FCFAFE;
+  -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 8px 24px rgba(60, 30, 90, 0.16);
+}
+.light.night .round.last .tip { left: auto; right: -10px; -webkit-transform: none; transform: none; }
+""".strip()
+
+
+def color_key(c):
+    return re.sub(r"\s+", "", c.lower())
+
+
+def swap(value):
+    def one(m):
+        return COLORS.get(color_key(m.group(0)), m.group(0))
+    value = re.sub(r"rgba?\([^)]*\)|#[0-9a-fA-F]{3,6}\b", one, value)
+    # Shadows of black on a light page: a faint plum.
+    return re.sub(r"rgba\(0, ?0, ?0, ?([0-9.]+)\)", lambda m: "rgba(60, 30, 90, %s)" % round(min(0.2, float(m.group(1)) / 3), 3), value)
+
+
+def lighten(selector):
+    s = selector.strip()
+    m = re.match(r"\.([a-z-]+)", s)
+    if m and m.group(1) in BODY:
+        return ".light" + s
+    if s == "body":
+        return "body.light"
+    return ".light " + s
+
+
+def rules(css):
+    """(selectors, declarations) of each top-level rule, comments and at-rules out."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    i, out = 0, []
+    while True:
+        open_ = css.find("{", i)
+        if open_ < 0:
+            return out
+        head = css[i:open_].strip()
+        depth, j = 1, open_ + 1
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[j], 0)
+            j += 1
+        if not head.startswith("@"):
+            out.append((head, css[open_ + 1:j - 1]))
+        i = j
+
+
+def block(css):
+    lines = [START]
+    for head, body in rules(css):
+        sels = [s for s in head.split(",") if s.strip() and not SKIP.search(s.strip())]
+        if not sels:
+            continue
+        decls = []
+        for d in body.split(";"):
+            if ":" not in d:
+                continue
+            prop, value = d.split(":", 1)
+            if prop.strip().lower() in PROPS:
+                decls.append("%s: %s" % (prop.strip(), swap(value.strip())))
+        if decls:
+            lines.append("%s { %s; }" % (", ".join(lighten(s) for s in sels), "; ".join(decls)))
+    lines.append(FIXES)
+    lines.append(END)
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    text = CSS.read_text()
+    dark = text.split(START)[0].rstrip() + "\n"
+    new = dark + "\n" + block(dark)
+    if "--check" in sys.argv:
+        if new != text:
+            print("web/home.css: the Lavanda block is out of date: python3 tools/lavanda.py")
+            return 1
+        print("Lavanda block up to date")
+        return 0
+    CSS.write_text(new)
+    print("web/home.css: Lavanda block written (%d lines)" % new.count("\n", len(dark)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
