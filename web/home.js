@@ -764,22 +764,44 @@
     return days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate();
   }
 
-  /** "Today", "Tomorrow" or "Sat 8", and the time. */
-  function whenBox(row, t, now) {
-    var when = el('div', 'when', row), day = dayWord(t, now);
+  /** "Today", "Tomorrow" or "Sat 8", and the time; a bell after the time when the game has a reminder (after the day
+   *  it wouldn't fit beside a long word, "Huomenna"). */
+  function whenBox(row, g, now) {
+    var when = el('div', 'when', row), day = dayWord(g.t, now);
     el('b', day === tr('Today') ? 'today' : '', when, day);
-    el('span', '', when, formatDate('format|h:mm', t));
+    var time = el('span', '', when, formatDate('format|h:mm', g.t));
+    if (Prefs.reminded(gameId(g))) bell(time, true);
   }
 
-  /** A star (no symbol has one): filled for a favorite team, else an outline. */
-  function star(parent, on) {
+  /** A star or a bell, drawn (no symbol has them): filled for a favorite team or a reminder set, else an outline. */
+  function drawn(parent, kind, d, on) {
     var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', 'star' + (on ? ' on' : ''));
-    path.setAttribute('d', 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z');
+    svg.setAttribute('class', kind + (on ? ' on' : ''));
+    path.setAttribute('d', d);
     svg.appendChild(path);
     parent.appendChild(svg);
     return svg;
+  }
+
+  function star(parent, on) { return drawn(parent, 'star', 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z', on); }
+  function bell(parent, on) { return drawn(parent, 'bell', 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0', on); }
+
+  // MARK: - Reminders: a game's toast 10 minutes before it starts, shown by the Home helper (so over any app)
+
+  /** A game, the same across fetches: its kind, its start and its first side. */
+  function gameId(g) { return g.kind + ':' + g.t + ':' + plain(g.a); }
+
+  /** The whole list to the helper: when the home screen starts, and when a reminder changes. done(ok) when it answered. */
+  function sendReminders(done) {
+    var x = new XMLHttpRequest(), list = Prefs.reminders().map(function (r) { return {at: r.at, text: r.text}; });
+    x.onreadystatechange = function () { if (x.readyState === 4 && done) done(x.status === 200); };
+    x.timeout = 3000;
+    try {
+      x.open('POST', HELPER + '/api/remind');
+      x.setRequestHeader('Content-Type', 'text/plain');   // a simple request: no preflight
+      x.send(JSON.stringify({list: list}));
+    } catch (e) { if (done) done(false); }
   }
 
   /** Both sides with their logos (a race: its name only). */
@@ -807,7 +829,7 @@
     if (!games.length) { if (favOnly) noFavGames(box); else el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
     for (var i = 0; i < games.length && i < 5; i++) {
       var g = games[i], row = el('div', 'game', box);
-      whenBox(row, g.t, now);
+      whenBox(row, g, now);
       teamsBox(row, g);
       el('div', 'league', row, g.league);
       fitTeams(row);
@@ -916,7 +938,7 @@
     }
     for (var i = 0; i < list.length; i++) {
       var g = list[i], row = el('div', 'row', holder), game = kindGame(g.kind);
-      whenBox(row, g.t, now);
+      whenBox(row, g, now);
       if (game) gameMark(game, el('span', 'kind', row));
       teamsBox(row, g);
       el('div', 'league', row, g.league);
@@ -980,6 +1002,10 @@
       if (team === 'TBD') return;
       out.push({label: Prefs.isFav(g.kind, team) ? tr('Remove {team} from favorites') : tr('Favorite {team}'), team: team, group: 1});
     });
+    if (g.t > Date.now()) {   // not started yet: a reminder (a race has only this)
+      var on = Prefs.reminded(gameId(g));
+      out.push({label: on ? tr('Cancel the reminder') : tr('Remind me of this game'), note: tr('10 min before'), remind: true, group: 2});
+    }
     return out;
   }
 
@@ -1000,10 +1026,19 @@
     focusGames();
   }
 
-  /** OK on an entry: an app opens; a team's star flips, and the menu stays open with the entry's new label. */
+  /** OK on an entry: an app opens; a team's star or the reminder flips, and the menu stays open with the new label. */
   function runGameAction() {
     var it = gameMenu.items[st.gact], g = gameMenu.g;
     if (it.app) { closeGameMenu(); launcher(it.app.id, it.app.title)(); return; }
+    if (it.remind) {
+      var on = !Prefs.reminded(gameId(g));
+      Prefs.setReminder({id: gameId(g), at: g.t, text: trf('{game} starts in 10 min', {game: g.b ? g.a + ' × ' + g.b : g.a})}, on);
+      sendReminders(function (ok) { if (!ok && on) toast(tr('Reminders need Better TV Helper.')); });
+      gameMenu.items = gameActions(g);
+      renderGamesPage();
+      renderSports();
+      return;
+    }
     var a = it.team === g.a;
     Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team), a ? g.aLogo : g.bLogo, a ? g.aId : g.bId);
     gameMenu.items = gameActions(g);
@@ -1025,6 +1060,9 @@
         var k = shelfKey(it.app), ic = el('span', 'ic', act), src = logos[it.app.id] || it.app.icon;
         ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
         if (src) el('img', '', ic).src = src;
+        act.appendChild(document.createTextNode(it.label));
+      } else if (it.remind) {
+        bell(act, Prefs.reminded(gameId(g)));
         act.appendChild(document.createTextNode(it.label));
       } else {   // "Tirar {team} dos favoritos": the name apart, so a long one shortens and the words around it stay
         star(act, Prefs.isFav(g.kind, it.team));
@@ -2885,6 +2923,7 @@
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
   loadPhotos();
+  sendReminders();   // the helper keeps them too (a file): this puts it in step with ours, one local request
   loadApps(function () {
     renderAll();
     restInDrawer();

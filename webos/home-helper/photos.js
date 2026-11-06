@@ -4,7 +4,8 @@
 // at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU and RAM in use), GET /photos/<name>.
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU and RAM in use), GET /photos/<name>,
+// POST /api/remind (the game reminders, reminders.js).
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
 // GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
 // as the body; date and place are optional), GET and POST /u/<token>/photos/<name>/thumb (a small copy for the phone's
@@ -23,8 +24,8 @@ var MAX_THUMB = 1024 * 1024;       // its small copy for the phone's list: about
 var NAME = /^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$/;
 var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). */
-function photos(dir, log, disk) {
+/** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). remind: reminders.js's. */
+function photos(dir, log, disk, remind) {
   var token = crypto.randomBytes(16).toString('hex');
   var inFlight = 0;   // bytes of uploads under way: the reserve counts them before they land
   disk = disk || cached(df(dir), 5000);
@@ -172,6 +173,19 @@ function photos(dir, log, disk) {
   }
 
   /** One change from the phone's page: a new order, photos off or on the TV, photos deleted. */
+  /** {list: [{at, text}]}: the home screen's reminders, all of them. */
+  function reminderList(req, res, origin) {
+    var body = '', big = false;
+    req.setEncoding('utf8');
+    req.on('data', function (c) { body += c; if (body.length > 64 * 1024) { big = true; req.destroy(); } });
+    req.on('end', function () {
+      if (big) return json(res, 413, { error: 'size' });
+      var q;
+      try { q = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'json' }); }
+      json(res, 200, { list: remind.set(q && q.list) }, origin);
+    });
+  }
+
   function edit(req, res) {
     var body = '', big = false;
     req.setEncoding('utf8');
@@ -236,6 +250,10 @@ function photos(dir, log, disk) {
     if (local && req.method === 'GET' && url === '/api/sys') {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
       return sys(function (s) { json(res, 200, s, origin); });
+    }
+    if (local && req.method === 'POST' && url === '/api/remind' && remind) {
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return reminderList(req, res, origin);
     }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
