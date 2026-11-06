@@ -941,3 +941,109 @@ html, body, #sky { background: #0E0D10; }
 }
 .night .round.focus.press, .key.focus.press, .night .key.focus.press, #sports .more.focus.press { background: #33205A; }
 .box .row.focus.press, #gamespage .row.focus.press, #gamespage .pick.focus.press, #gamespage .opt.focus.press { background: #5A2E1A; }
+
+/* MARK: - Favorites: a star after a favorite team's name, and a game's menu on the games page (OK on a game). The
+   menu is a dialog under its game: where to watch, then each team's star. Its edge is a border, so it shows on lite TVs
+   (no shadows) too. */
+.team .star { width: 22px; height: 22px; margin-left: 12px; vertical-align: -2px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
+#sports .team .star { width: 20px; height: 20px; }
+#gamespage .gmenu {
+  position: absolute; left: 400px; min-width: 640px; max-width: 820px; padding: 24px 20px 20px; border-radius: 12px; z-index: 3;
+  background: #28262D; border: 1px solid rgba(255, 255, 255, 0.07); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+}
+#gamespage .gmenu .head { padding: 0 16px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .ttl { font-size: 26px; font-weight: 600; color: #EDEBF0; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .sub { margin-top: 4px; font-size: 21px; color: #A9A5B0; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .line { height: 1px; margin: 8px 16px; background: #3A3740; }
+#gamespage .gmenu .act {
+  position: relative; height: 64px; line-height: 58px; margin-bottom: 4px; padding: 0 13px 0 61px; border-radius: 5px;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box;
+  font-size: 27px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#gamespage .gmenu .act.focus { background: #34303D; border-color: #E86A2C; }
+#gamespage .gmenu .act.focus.press { background: #5A2E1A; }
+#gamespage .gmenu .note { float: right; margin-left: 18px; font-size: 21px; font-weight: 500; color: #A9A5B0; }
+#gamespage .gmenu .ic, #gamespage .gmenu .star { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; }
+#gamespage .gmenu .ic { border-radius: 6px; overflow: hidden; }
+#gamespage .gmenu .ic img { width: 100%; height: 100%; object-fit: contain; }
+#gamespage .gmenu .star { fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+#gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
+#gamespage .row.owner { background: #34303D; }
+#gamespage .gmenu .hint { padding: 12px 16px 0; font-size: 20px; font-weight: 500; color: #97939F; }
+
+/* The star filter (the games card, the games page): off, a chip with an outline star; on, dark ember with an ember edge
+   and a filled star. Focused, a system button: plum inside the plum ring (on, it keeps its ember fill). */
+.favbtn {
+  position: absolute; top: 0; width: 64px; height: 64px; border-radius: 8px; background: #201E24; border: 2px solid transparent;
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.favbtn .star { position: absolute; left: 15px; top: 15px; width: 30px; height: 30px; margin: 0; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+.favbtn.on { background: #3A1E10; }   /* no edge: beside a focused search, two orange lines read as two focuses */
+.favbtn.on .star { fill: #F08A4B; stroke: #F08A4B; }
+.favbtn.focus { background: #4A2F7A; -webkit-transform: scale(1.05); transform: scale(1.05); }
+.favbtn.focus .star { stroke: #FFFFFF; }
+.favbtn.on.focus { background: #3A1E10; }
+.favbtn.on.focus .star { stroke: #F08A4B; }
+.favbtn::after {
+  content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: inherit; border: 3px solid #A07CEB;
+  -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; pointer-events: none;
+}
+.favbtn.focus::after { opacity: 1; }
+.favbtn.focus.press { -webkit-transform: scale(1); transform: scale(1); background: #33205A; }
+#sports .favbtn { right: 98px; top: 26px; width: 52px; height: 52px; border-radius: 6px; }
+#sports .favbtn .star { left: 12px; top: 12px; width: 24px; height: 24px; }
+#gamespage .favbtn { left: 1180px; }
+#gamespage .search { left: 1264px; width: 496px; }
+#gamespage .favnote { position: absolute; left: 18px; top: 72px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; }
+/* No favorite plays soon. */
+.nofav { padding-top: 90px; text-align: center; font-size: 22px; color: #A9A5B0; }
+.nofav .big { margin-bottom: 12px; font-size: 26px; font-weight: 600; color: #EDEBF0; }
+.nofav .tip { margin-top: 30px; color: #97939F; }
+#gamespage .nofav { padding-top: 120px; }
+
+/* The favorite teams page: the games on the left (the one picked dark ember), the teams in a grid of 5, each with its
+   logo, its name and its star; focused, a team lightens inside the ember ring and grows 5%. */
+#favpage { background: -webkit-linear-gradient(top, #0E0D10 40%, #1C1428); background: linear-gradient(#0E0D10 40%, #1C1428); }
+#favpage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
+#favpage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #EDEBF0; }
+#favpage .search {
+  position: absolute; left: 1200px; top: 0; width: 560px; height: 64px; line-height: 58px; border-radius: 7px; background: #201E24;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; color: #EDEBF0; font-size: 26px; font-weight: 600;
+}
+#favpage .search .sym { position: absolute; left: 20px; top: 16px; width: 26px; height: 26px; color: #A9A5B0; }
+#favpage .search input { position: absolute; left: 60px; right: 18px; top: 0; height: 58px; border: 0; outline: 0; background: transparent; color: #EDEBF0; font: inherit; }
+#favpage .search input::-webkit-input-placeholder { color: #97939F; }
+#favpage .search input::placeholder { color: #97939F; }
+#favpage .search.focus { border-color: #E86A2C; background: #28262D; }
+#favpage .kinds { position: absolute; left: 0; top: 104px; width: 320px; }
+#favpage .kind {
+  position: relative; height: 64px; line-height: 58px; margin-bottom: 10px; padding: 0 22px; border-radius: 7px; background: #201E24;
+  border: 2px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box;
+  font-size: 26px; font-weight: 600; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#favpage .kind .n { float: right; margin-left: 12px; font-size: 22px; font-weight: 500; color: #A9A5B0; }
+#favpage .kind.on { background: #3A1E10; border-color: #C8561E; color: #EDEBF0; }
+#favpage .kind.focus { background: #34303D; border-color: #E86A2C; color: #EDEBF0; }
+#favpage .kind.focus.press { background: #5A2E1A; }
+/* 12 px of room around the grid inside its clip, so a focused team's ring (5% bigger) shows on every edge. */
+#favpage .view { position: absolute; left: 348px; top: 92px; width: 1400px; height: 864px; padding: 12px; overflow: hidden; }
+#favpage .content { position: relative; -webkit-transition: -webkit-transform 0.2s; transition: transform 0.2s; }
+#favpage .head { padding: 0 0 16px; font-size: 24px; font-weight: 600; color: #A9A5B0; }
+#favpage .cells { width: 1420px; margin-bottom: 14px; }
+#favpage .cells::after { content: ''; display: block; clear: both; }   /* holds the floats without clipping a focus */
+#favpage .fcard {
+  position: relative; float: left; width: 264px; height: 176px; margin: 0 20px 20px 0; border-radius: 8px; background: #17161A;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; text-align: center;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#favpage .fcard .logo { width: 72px; height: 72px; margin: 27px auto 0; line-height: 72px; }
+#favpage .fcard .logo img { max-width: 72px; max-height: 72px; vertical-align: middle; object-fit: contain; }
+#favpage .fcard .mono { display: inline-block; width: 72px; height: 72px; border-radius: 6px; background: #28262D; font-size: 18px; font-weight: 700; color: #A9A5B0; }
+#favpage .fcard .nm { margin: 16px auto 0; max-width: 240px; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#favpage .fcard .star { position: absolute; right: 11px; top: 11px; width: 28px; height: 28px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+#favpage .fcard .star.on { fill: #F08A4B; stroke: #F08A4B; }
+#favpage .fcard.focus { background: #34303D; border-color: #E86A2C; -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 1; }
+#favpage .fcard.focus.press { -webkit-transform: scale(1); transform: scale(1); }
+#favpage .hint { padding: 12px 0 40px; font-size: 22px; font-weight: 500; color: #97939F; }

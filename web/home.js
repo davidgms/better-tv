@@ -350,12 +350,12 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES || st.zone === Z.FAVS; }
 
   function updateFocus() {
     var i, list;
@@ -371,7 +371,8 @@
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
-    setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS);
+    setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
+    setClass(document.querySelector('#sports .favbtn'), 'focus', st.zone === Z.SPORTS && st.sport === 1);
     list = $('tiles').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SHELF && st.shelf === i);
     revealShelf();
@@ -756,28 +757,44 @@
     }).map(function (g) { return g.kind; });
   }
 
-  /** "Today", "Tomorrow" or "Sat 8", and the time. */
-  function whenBox(row, t, now) {
+  /** "Today", "Tomorrow" or "Sat 8". */
+  function dayWord(t, now) {
     var d = new Date(t), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     var days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
-    var when = el('div', 'when', row);
-    el('b', days <= 0 ? 'today' : '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate());
+    return days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate();
+  }
+
+  /** "Today", "Tomorrow" or "Sat 8", and the time. */
+  function whenBox(row, t, now) {
+    var when = el('div', 'when', row), day = dayWord(t, now);
+    el('b', day === tr('Today') ? 'today' : '', when, day);
     el('span', '', when, formatDate('format|h:mm', t));
+  }
+
+  /** A star (no symbol has one): filled for a favorite team, else an outline. */
+  function star(parent, on) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'star' + (on ? ' on' : ''));
+    path.setAttribute('d', 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z');
+    svg.appendChild(path);
+    parent.appendChild(svg);
+    return svg;
   }
 
   /** Both sides with their logos (a race: its name only). */
   function teamsBox(row, g) {
     var teams = el('div', 'teams', row);
-    sportsTeam(teams, g.a, g.aId, g.aLogo);
+    sportsTeam(teams, g.a, g.aId, g.aLogo, g.b && Prefs.isFav(g.kind, g.a));
     if (g.b) {
       el('i', '', teams, '×');
-      sportsTeam(teams, g.b, g.bId, g.bLogo);
+      sportsTeam(teams, g.b, g.bId, g.bLogo, Prefs.isFav(g.kind, g.b));
     }
   }
 
   function renderSports() {
-    var games = Data.sports(sportKinds()), now = new Date();
-    var key = JSON.stringify(games) + I18N.lang + now.getDate();
+    var favOnly = Prefs.favOnly('Card'), games = favOnly ? favGames() : Data.sports(sportKinds()), now = new Date();
+    var key = JSON.stringify(games.slice(0, 5)) + I18N.lang + now.getDate() + Prefs.version;
     if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
     sportsShown = key;
     var box = $('sports');
@@ -786,12 +803,14 @@
     var more = el('div', 'more', box);   // the games page: more games, a filter, a search, where to watch
     sym('expand', more);
     hover(more, Z.SPORTS, 0);
-    if (!games.length) { el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
+    favButton(box, favOnly, Z.SPORTS, 1);
+    if (!games.length) { if (favOnly) noFavGames(box); else el('div', 'empty', box, tr('No games soon')); updateFocus(); return; }
     for (var i = 0; i < games.length && i < 5; i++) {
       var g = games[i], row = el('div', 'game', box);
       whenBox(row, g.t, now);
       teamsBox(row, g);
       el('div', 'league', row, g.league);
+      fitTeams(row);
     }
     updateFocus();
   }
@@ -804,13 +823,6 @@
   function gamesPageKinds() { return [''].concat(Data.catalog.map(function (g) { return g.kind; })); }
 
   function kindGame(kind) { return Data.catalog.filter(function (g) { return g.kind === kind; })[0]; }
-
-  /** For the search: lower case, without accents, so "sao paulo" finds "São Paulo". */
-  function plain(text) {
-    var from = 'áàâãäåéèêëíìîïóòôõöúùûüçñýÿ', to = 'aaaaaaeeeeiiiiooooouuuucnyy', low = String(text || '').toLowerCase(), out = '';
-    for (var i = 0; i < low.length; i++) { var at = from.indexOf(low.charAt(i)); out += at < 0 ? low.charAt(i) : to.charAt(at); }
-    return out;
-  }
 
   /** The date dropdown's choices: any day, then today and the next six days, by name (midnight of each, -1 for any). */
   function gamesPageDays() {
@@ -829,11 +841,11 @@
    *  and Valorant; Flamengo in football and its esports teams). At most 80. */
   function gamesPageList() {
     var kind = gamesPageKinds()[st.gkind] || '', words = plain(gamesPageQuery).split(/\s+/).filter(function (w) { return w; });
-    var day = gamesPageDays()[st.gday] || -1;
-    return Data.allGames().filter(function (g) {
+    var day = gamesPageDays()[st.gday] || -1, favOnly = Prefs.favOnly('Page');
+    return (favOnly ? favGames() : Data.allGames()).filter(function (g) {
       if (kind && g.kind !== kind) return false;
       if (day >= 0) { var d = new Date(g.t); if (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() !== day) return false; }
-      if (!words.length) return g.group !== 'other';   // other tournaments only when searched for
+      if (!words.length) return favOnly || g.group !== 'other';   // other tournaments only when searched for, or a favorite's
       var game = kindGame(g.kind), text = plain([g.a, g.b, g.league, game ? gameName(game) : ''].join(' '));
       return words.every(function (w) { return text.indexOf(w) >= 0; });
     }).slice(0, 80);
@@ -851,12 +863,15 @@
     if (game) gameMark(game, pick);
     el('span', 'label', pick, game ? gameName(game) : tr('All games'));
     sym('chevron_down', pick);
-    hover(pick, Z.GAMES, -3);
+    hover(pick, Z.GAMES, -4);
     var date = el('div', 'pick date', box);
     sym('calendar', date);
     el('span', 'label', date, dayName(gamesPageDays()[st.gday] || -1));
     sym('chevron_down', date);
-    hover(date, Z.GAMES, -2);
+    hover(date, Z.GAMES, -3);
+    var favOnly = Prefs.favOnly('Page');
+    favButton(box, favOnly, Z.GAMES, -2);
+    if (favOnly) el('div', 'favnote', box, plural('plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams', Prefs.favTeams().length));
     var search = el('div', 'search', box);
     sym('search', search);
     var field = el('input', '', search);
@@ -883,16 +898,20 @@
         hover(opt, Z.GAMES, -100 - i);
       }
     }
+    if (st.gact >= 0 && gameMenu) renderGameMenu(box);
     if (inField) openField('gamespage');
     focusGames();
   }
 
+  var gamesShown = [];
+
   function renderGamesRows() {
-    var holder = $('gamespage').querySelector('.rows'), list = gamesPageList(), now = new Date();
+    var holder = $('gamespage').querySelector('.rows'), list = gamesShown = gamesPageList(), now = new Date();
     holder.innerHTML = '';
     st.grow = Math.min(st.grow, list.length - 1);
     if (!list.length) {
-      el('div', 'none', holder, tr('No games found.') + ' ' + tr('More championships: Home Settings → Next games.'));
+      if (Prefs.favOnly('Page') && !gamesPageQuery) noFavGames(holder);
+      else el('div', 'none', holder, tr('No games found.') + ' ' + tr('More championships: Home Settings → Next games.'));
       return;
     }
     for (var i = 0; i < list.length; i++) {
@@ -903,6 +922,7 @@
       el('div', 'league', row, g.league);
       // Where to watch: an esports championship's official stream, or ESPN's channels (in their country)
       if (g.watch) el('div', 'watch', row, g.watchIn ? g.watchIn.toUpperCase() + ' · ' + g.watch : g.watch);
+      fitTeams(row);
       hover(row, Z.GAMES, i);
     }
     focusGames();
@@ -912,19 +932,309 @@
   function focusGames() {
     var page = $('gamespage'), rows = page.querySelectorAll('.rows .row'), on = st.zone === Z.GAMES;
     var picks = page.querySelectorAll('.pick');
-    for (var p = 0; p < picks.length; p++) setClass(picks[p], 'focus', on && st.grow === -3 + p && st.gdrop < 0);
+    for (var p = 0; p < picks.length; p++) setClass(picks[p], 'focus', on && st.grow === -4 + p && st.gdrop < 0);
+    setClass(page.querySelector('.favbtn'), 'focus', on && st.grow === -2);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
-    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.grow === i);
+    for (var i = 0; i < rows.length; i++) {
+      setClass(rows[i], 'focus', on && st.grow === i && st.gact < 0);
+      setClass(rows[i], 'owner', on && st.grow === i && st.gact >= 0);   // the game the menu is for
+    }
     var opts = page.querySelectorAll('.menu .opt');
     for (var o = 0; o < opts.length; o++) setClass(opts[o], 'focus', o === st.gdrop);
-    var first = Math.max(0, Math.min(rows.length - 8, st.grow - 3)), holder = page.querySelector('.rows');
+    var acts = page.querySelectorAll('.gmenu .act');
+    for (var a = 0; a < acts.length; a++) setClass(acts[a], 'focus', a === st.gact);
+    var first = gamesFirst(rows.length), holder = page.querySelector('.rows');
     if (holder) holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 104) + 'px)';
+  }
+
+  /** The first game in view: the list shows 8 at once, and scrolls to keep the focused one 3 from the top. */
+  function gamesFirst(n) { return Math.max(0, Math.min(n - 8, st.grow - 3)); }
+
+  // MARK: - A game's menu (OK on a game): where to watch it, on this TV's apps; each team, to star or unstar
+
+  var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
+
+  /** An app on this TV by its name in a broadcast ("Twitch", "YouTube", "Disney+"): the same letters as its title. */
+  function appNamed(name) {
+    var want = plain(name).replace(/[^a-z0-9]/g, '');
+    for (var i = 0; want.length > 2 && i < apps.length; i++) if (plain(apps[i].title).replace(/[^a-z0-9]/g, '') === want) return apps[i];
+    return null;
+  }
+
+  /** The menu's entries. Where to watch: an esports championship's streams ("Twitch riotgames": the platform, then the
+   *  channel to look for) or ESPN's channels, only in this TV's country (US channels would mislead), only the apps this
+   *  TV has. The app opens on its home: links to a channel aren't known to work in webOS apps.
+   *  ponytail: names matched letter for letter; a table of aliases when a channel's name and its app's differ. */
+  function gameActions(g) {
+    var out = [], seen = {};
+    if (!g.watchIn || g.watchIn.toUpperCase() === Place.country) {
+      (g.watch || '').split(' · ').forEach(function (part) {
+        var words = part.split(' '), app = words.length > 1 ? appNamed(words[0]) : null, note = app ? words.slice(1).join(' ') : '';
+        app = app || appNamed(part);
+        if (!app || seen[app.id]) return;
+        seen[app.id] = true;
+        out.push({label: trf('Open {app}', {app: app.title}), note: note, app: app, group: 0});
+      });
+    }
+    if (g.b) [g.a, g.b].forEach(function (team) {
+      if (team === 'TBD') return;
+      out.push({label: Prefs.isFav(g.kind, team) ? tr('Remove {team} from favorites') : tr('Favorite {team}'), team: team, group: 1});
+    });
+    return out;
+  }
+
+  function openGameMenu() {
+    var g = gamesShown[st.grow];
+    if (!g) return;
+    gameMenu = {g: g, items: gameActions(g)};
+    if (!gameMenu.items.length) { gameMenu = null; return; }
+    st.gact = 0;
+    renderGamesPage();
+  }
+
+  function closeGameMenu() {
+    var m = $('gamespage').querySelector('.gmenu');
+    if (m) m.parentNode.removeChild(m);
+    gameMenu = null;
+    st.gact = -1;
+    focusGames();
+  }
+
+  /** OK on an entry: an app opens; a team's star flips, and the menu stays open with the entry's new label. */
+  function runGameAction() {
+    var it = gameMenu.items[st.gact], g = gameMenu.g;
+    if (it.app) { closeGameMenu(); launcher(it.app.id, it.app.title)(); return; }
+    var a = it.team === g.a;
+    Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team), a ? g.aLogo : g.bLogo, a ? g.aId : g.bId);
+    gameMenu.items = gameActions(g);
+    renderGamesPage();
+    renderSports();
+  }
+
+  /** Below the game it belongs to, or above it when it wouldn't fit under (the page's box starts at 56 px). */
+  function renderGameMenu(box) {
+    var g = gameMenu.g, m = el('div', 'gmenu', box), head = el('div', 'head', m), now = new Date();
+    el('div', 'ttl', head, g.b ? g.a + ' × ' + g.b : g.a);
+    el('div', 'sub', head, dayWord(g.t, now) + ' ' + formatDate('format|h:mm', g.t) + ' · ' + g.league);
+    for (var i = 0; i < gameMenu.items.length; i++) {
+      var it = gameMenu.items[i];
+      if (i && it.group !== gameMenu.items[i - 1].group) el('div', 'line', m);
+      var act = el('div', 'act', m);
+      if (it.note) el('span', 'note', act, it.note);
+      if (it.app) {
+        var k = shelfKey(it.app), ic = el('span', 'ic', act), src = logos[it.app.id] || it.app.icon;
+        ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
+        if (src) el('img', '', ic).src = src;
+        act.appendChild(document.createTextNode(it.label));
+      } else {   // "Tirar {team} dos favoritos": the name apart, so a long one shortens and the words around it stay
+        star(act, Prefs.isFav(g.kind, it.team));
+        var part = it.label.split('{team}');
+        act.appendChild(document.createTextNode(part[0]));
+        el('span', 'name', act, it.team);
+        act.appendChild(document.createTextNode(part[1] || ''));
+      }
+      hover(act, Z.GAMES, -200 - i);
+    }
+    el('div', 'hint', m, tr('OK picks · Back closes'));
+    var acts = m.querySelectorAll('.act');   // 640 to 820 px wide: past that, a team's name shortens
+    for (var a = 0; a < acts.length; a++) if (acts[a].querySelector('.name')) squeeze(acts[a], [acts[a].querySelector('.name')]);
+    var row = 104 + (st.grow - gamesFirst(gamesShown.length)) * 104, top = row + 92 + 8;
+    if (56 + top + m.offsetHeight > 1020) top = row - 8 - m.offsetHeight;   // too low: above its game
+    m.style.top = top + 'px';
+  }
+
+  // MARK: - Favorite teams (Home Settings): the teams of the games known, in a grid, each with its star
+
+  var favQuery = '', favCells = [], favMine = 0, favScroll = 0;
+
+  /** Every team in the games known, once a kind (other tournaments' teams only when searched for). No fetch of its own. */
+  function knownTeams(searching) {
+    var seen = {}, out = [];
+    Data.allGames().forEach(function (g) {
+      if (!g.b || (g.group === 'other' && !searching)) return;
+      [[g.a, g.aLogo, g.aId], [g.b, g.bLogo, g.bId]].forEach(function (t) {
+        var k = g.kind + ':' + plain(t[0]), had = seen[k];
+        if (t[0] === 'TBD') return;
+        if (had) { if (!had.logo && !had.id) { had.logo = t[1] || ''; had.id = t[2] || ''; } return; }   // a logo from a later game
+        out.push(seen[k] = {k: k, kind: g.kind, name: t[0], logo: t[1] || '', id: t[2] || ''});
+      });
+    });
+    return out;
+  }
+
+  /** The left column: every game, then each game with teams, with how many. */
+  function favKinds() {
+    var all = Prefs.favTeams().concat(knownTeams(false)), seen = {}, count = {}, out = [{kind: '', n: 0}];
+    all.forEach(function (t) {
+      if (seen[t.k]) return;
+      seen[t.k] = true;
+      out[0].n++;
+      count[t.kind] = (count[t.kind] || 0) + 1;
+    });
+    Data.catalog.forEach(function (g) { if (count[g.kind]) out.push({kind: g.kind, n: count[g.kind]}); });
+    return out;
+  }
+
+  /** The cells: your favorites, then the other teams of the games known, of the kind picked and the search.
+   *  ponytail: 40 others at most (each is a logo to load); the search reaches the rest. */
+  function favLists() {
+    var kind = (favKinds()[st.fkind] || {}).kind || '', words = plain(favQuery).split(/\s+/).filter(function (w) { return w; });
+    var ok = function (t) {
+      return (!kind || t.kind === kind) && words.every(function (w) { return plain(t.name).indexOf(w) >= 0; });
+    };
+    var known = knownTeams(true), seen = {}, keys = {};
+    known.forEach(function (t) { seen[t.k] = t; });
+    // A favorite kept without a logo (starred from the defaults, or before its logo came) takes one from its games.
+    var mine = Prefs.favTeams().map(function (t) {
+      var k = seen[t.k];
+      return t.logo || t.id || !k ? t : {k: t.k, kind: t.kind, name: t.name, logo: k.logo, id: k.id, logoL: k.logoL};
+    });
+    mine.forEach(function (t) { keys[t.k] = true; });
+    var more = knownTeams(words.length > 0).filter(function (t) { return !keys[t.k] && ok(t); }).slice(0, 40);
+    return {mine: mine.filter(ok), more: more};
+  }
+
+  function renderFavs() {
+    var box = $('favpage').firstChild, old = fieldOf('favpage'), inField = typingIn('favpage');
+    box.innerHTML = '';
+    el('div', 'title', box, tr('Favorite teams'));
+    var search = el('div', 'search', box);
+    sym('search', search);
+    var field = el('input', '', search);
+    field.type = 'text';
+    field.value = old ? old.value : favQuery;
+    field.placeholder = tr('Search a team');
+    field.setAttribute('autocomplete', 'off');
+    field.setAttribute('spellcheck', 'false');
+    field.oninput = function () { favQuery = field.value; renderFavGrid(); };
+    hover(search, Z.FAVS, -1);
+    var kinds = el('div', 'kinds', box), list = favKinds();
+    st.fkind = Math.min(st.fkind, list.length - 1);
+    for (var i = 0; i < list.length; i++) {
+      var game = kindGame(list[i].kind), b = el('div', 'kind' + (i === st.fkind ? ' on' : ''), kinds);
+      el('span', 'n', b, String(list[i].n));
+      b.appendChild(document.createTextNode(game ? gameName(game) : tr('teams|All games')));
+      hover(b, Z.FAVS, -100 - i);
+    }
+    el('div', 'content', el('div', 'view', box));
+    renderFavGrid();
+    if (inField) openField('favpage');
+  }
+
+  function renderFavGrid() {
+    var content = $('favpage').querySelector('.content'), lists = favLists();
+    content.innerHTML = '';
+    favMine = lists.mine.length;
+    favCells = lists.mine.concat(lists.more);
+    if (st.fpos >= 0) st.fpos = Math.min(st.fpos, favCells.length - 1);   // -1 (the search) when no team is left
+    el('div', 'head', content, trf('Your favorites · {n}', {n: Prefs.favTeams().length}));
+    var cells = el('div', 'cells', content);
+    for (var i = 0; i < favCells.length; i++) {
+      if (i === favMine) {
+        if (!lists.more.length) break;
+        el('div', 'head', content, tr('Teams in the next games'));
+        cells = el('div', 'cells', content);
+      }
+      var t = favCells[i], c = el('div', 'fcard', cells), logo = el('div', 'logo', c);
+      if (!teamLogo(logo, t.id, t.logo)) el('span', 'mono', logo, t.name.slice(0, 3).toUpperCase());
+      el('div', 'nm', c, t.name);
+      star(c, i < favMine || Prefs.isFav(t.kind, t.name));
+      hover(c, Z.FAVS, i);
+    }
+    el('div', 'hint', content, tr('OK stars or unstars a team'));
+    favScroll = 0;
+    focusFavs();
+  }
+
+  /** The cell at a row and column: favorites fill rows of 5, then the others start a row of their own. -1: none there. */
+  function favAt(r, c) {
+    var r1 = Math.ceil(favMine / 5), start = r < r1 ? r * 5 : favMine + (r - r1) * 5;
+    var end = Math.min(r < r1 ? favMine : favCells.length, start + 5);
+    return r < 0 || start >= end ? -1 : Math.min(start + c, end - 1);
+  }
+
+  function favRC(i) {
+    return i < favMine ? [Math.floor(i / 5), i % 5] : [Math.ceil(favMine / 5) + Math.floor((i - favMine) / 5), (i - favMine) % 5];
+  }
+
+  /** The focus, and the grid scrolled so the focused team shows (whole rows). */
+  function focusFavs() {
+    var page = $('favpage'), on = st.zone === Z.FAVS;
+    setClass(page.querySelector('.search'), 'focus', on && st.fpos === -1);
+    var kinds = page.querySelectorAll('.kind'), cells = page.querySelectorAll('.fcard');
+    for (var k = 0; k < kinds.length; k++) setClass(kinds[k], 'focus', on && st.fpos === -100 - k);
+    for (var i = 0; i < cells.length; i++) setClass(cells[i], 'focus', on && st.fpos === i);
+    var cell = cells[st.fpos], content = page.querySelector('.content');
+    if (!cell || !content) return;
+    var top = cell.offsetTop, view = 864;
+    if (favRC(st.fpos)[0] === 0) favScroll = 0;   // the first row: its title shows too
+    else if (top - 60 < favScroll) favScroll = top - 60;
+    else if (top + 196 > favScroll + view) favScroll = top + 196 - view;
+    content.style.webkitTransform = content.style.transform = 'translateY(' + (-favScroll) + 'px)';
+  }
+
+  /** ← → and ↑ ↓ in the grid; ← from its first column to the games on the left, ↑ from its top to the search. */
+  function moveFavs(dx, dy) {
+    var n = favCells.length, kinds = favKinds().length;
+    if (st.fpos === -1) {   // the search
+      if (dy > 0) st.fpos = n ? 0 : -100 - st.fkind;
+      else if (dx < 0) st.fpos = -100 - st.fkind;
+    } else if (st.fpos <= -100) {   // the games on the left
+      var k = -100 - st.fpos;
+      if (dy) { if (dy < 0 && k === 0) st.fpos = -1; else st.fpos = -100 - Math.max(0, Math.min(kinds - 1, k + dy)); }
+      else if (dx > 0 && n) st.fpos = 0;
+    } else {
+      var rc = favRC(st.fpos);
+      if (dx) { if (dx < 0 && rc[1] === 0) st.fpos = -100 - st.fkind; else { var to = favAt(rc[0], rc[1] + dx); if (to >= 0 && favRC(to)[0] === rc[0]) st.fpos = to; } }
+      else if (dy) { var r = rc[0] + dy; if (r < 0) st.fpos = -1; else { var at = favAt(r, rc[1]); if (at >= 0) st.fpos = at; } }
+    }
+    focusFavs();
+  }
+
+  /** OK: on a game, its teams; on the search, the TV's keyboard; on a team, its star flips where it is (the team moves
+   *  between the two groups the next time the page is drawn, so the focus doesn't jump). */
+  function activateFavs() {
+    if (st.fpos === -1) { openField('favpage'); return; }
+    if (st.fpos <= -100) { st.fkind = -100 - st.fpos; renderFavs(); return; }
+    var t = favCells[st.fpos], cell = $('favpage').querySelectorAll('.fcard')[st.fpos];
+    if (!t || !cell) return;
+    var on = !Prefs.isFav(t.kind, t.name);
+    Prefs.setFav(t.kind, t.name, on, t.logo, t.id);
+    cell.querySelector('.star').setAttribute('class', 'star' + (on ? ' on' : ''));   // an svg: no className to set
+    $('favpage').querySelector('.head').textContent = trf('Your favorites · {n}', {n: Prefs.favTeams().length});
+    renderSports();
+  }
+
+  function openFavs() {
+    setClass($('settings'), 'open', false);
+    st.zone = Z.FAVS;
+    st.fkind = 0;
+    favQuery = '';
+    var f = fieldOf('favpage');
+    if (f) f.value = '';
+    st.fpos = 0;
+    renderFavs();
+    if (!favCells.length) st.fpos = -1;
+    setClass($('favpage'), 'open', true);
+    updateFocus();
+    focusFavs();
+  }
+
+  /** Back: to Home Settings, on its Favorite teams row. */
+  function closeFavs() {
+    closeField('favpage');
+    setClass($('favpage'), 'open', false);
+    openSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].favs) st.row = i;
+    updateFocus();
   }
 
   function openGamesPage() {
     st.zone = Z.GAMES;
     st.grow = 0;
     st.gdrop = -1;
+    st.gact = -1;
+    gameMenu = null;
     renderGamesPage();
     setClass($('gamespage'), 'open', true);
     updateFocus();
@@ -939,44 +1249,104 @@
 
   /** OK: on the dropdown, it opens (or picks the game under the focus); on the search, the TV's keyboard. */
   function activateGamesPage() {
+    if (st.gact >= 0) { runGameAction(); return; }
+    if (st.grow >= 0) { openGameMenu(); return; }
     if (st.gdrop >= 0) {
-      if (st.gmenu === 'day') { st.gday = st.gdrop; st.grow = -2; } else { st.gkind = st.gdrop; st.grow = -3; }
+      if (st.gmenu === 'day') { st.gday = st.gdrop; st.grow = -3; } else { st.gkind = st.gdrop; st.grow = -4; }
       st.gdrop = -1;
       renderGamesPage();
       return;
     }
-    if (st.grow === -3 || st.grow === -2) { st.gmenu = st.grow === -2 ? 'day' : 'kind'; st.gdrop = st.grow === -2 ? st.gday : st.gkind; renderGamesPage(); return; }
+    if (st.grow === -4 || st.grow === -3) { st.gmenu = st.grow === -3 ? 'day' : 'kind'; st.gdrop = st.grow === -3 ? st.gday : st.gkind; renderGamesPage(); return; }
+    if (st.grow === -2) { Prefs.set('favOnlyPage', !Prefs.favOnly('Page')); st.grow = -2; renderGamesPage(); return; }
     if (st.grow === -1) openField('gamespage');
   }
 
-  /** ← → between the two dropdowns and the search; ↓ into the games, ↑ from the first game back to the dropdown. */
+  /** ← → between the two dropdowns, the star and the search; ↓ into the games, ↑ from the first game back to the first dropdown. */
   function moveGamesPage(dx, dy) {
+    if (st.gact >= 0) { if (dy) st.gact = Math.max(0, Math.min(gameMenu.items.length - 1, st.gact + dy)); focusGames(); return; }
     var options = st.gmenu === 'day' ? gamesPageDays().length : gamesPageKinds().length;
     if (st.gdrop >= 0) { if (dy) st.gdrop = Math.max(0, Math.min(options - 1, st.gdrop + dy)); focusGames(); return; }
     var n = $('gamespage').querySelectorAll('.rows .row').length;
     if (st.grow < 0) {
-      if (dx) st.grow = Math.max(-3, Math.min(-1, st.grow + dx));
+      if (dx) st.grow = Math.max(-4, Math.min(-1, st.grow + dx));
       else if (dy > 0 && n) st.grow = 0;
-    } else if (dy) st.grow = dy < 0 && st.grow === 0 ? -3 : Math.max(0, Math.min(n - 1, st.grow + dy));
+    } else if (dy) st.grow = dy < 0 && st.grow === 0 ? -4 : Math.max(0, Math.min(n - 1, st.grow + dy));
     focusGames();
   }
 
   /** id: ESPN's team (its square logo resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
    *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
    *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot. */
-  function sportsTeam(box, name, id, logo) {
+  function sportsTeam(box, name, id, logo, fav) {
     var t = el('span', 'team', box);
+    teamLogo(t, id, logo);
+    el('span', 'name', t, name);
+    if (fav) star(t, true);
+  }
+
+  function teamLogo(box, id, logo) {
     var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96'
         : logo && logo.replace(/\/\d+px-([^\/]+)$/, '/200px-$1');
-    if (src) {
-      var img = el('img', '', t);
-      img.onerror = function () {
-        if (logo && img.src !== logo) img.src = logo;
-        else if (img.parentNode) img.parentNode.removeChild(img);
-      };
-      img.src = src;
+    if (!src) return null;
+    var img = el('img', '', box);
+    img.onerror = function () {
+      if (logo && img.src !== logo) img.src = logo;
+      else if (img.parentNode) img.parentNode.removeChild(img);
+    };
+    img.src = src;
+    return img;
+  }
+
+  /** Only the favorites' games, from every game known (for the card and the page's star filter): a game of a favorite
+   *  counts in other tournaments too. */
+  function favGames() {
+    return Data.allGames().filter(function (g) { return g.b && (Prefs.isFav(g.kind, g.a) || Prefs.isFav(g.kind, g.b)); });
+  }
+
+  /** The star filter's button (the games card, the games page): on, the star is filled. */
+  function favButton(box, on, zone, index) {
+    var b = el('div', 'favbtn' + (on ? ' on' : ''), box);
+    b.setAttribute('aria-label', tr('Only favorites'));
+    star(b, on);
+    hover(b, zone, index);
+    return b;
+  }
+
+  /** No favorite plays soon: say so, and where to star teams. */
+  function noFavGames(box) {
+    var e = el('div', 'nofav', box);
+    el('div', 'big', e, tr('No games of your teams'));
+    el('div', '', e, tr('in the next 3 weeks.'));
+    el('div', 'tip', e, tr('Star teams on the favorites page.'));
+  }
+
+  /** A line too long for its box: its names shorten, the longest first, a letter at a time, down to 6 and an ellipsis,
+   *  so they stay alike and what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. Past
+   *  that, the line's own CSS ellipsis. ponytail: a layout per letter; fine for the few lines that overflow. */
+  function squeeze(line, names) {
+    // Where the content really ends (scrollWidth never says less than the box, and rounds): its last piece's right edge,
+    // against the box's inner right edge, with 1 px spare.
+    var cs = getComputedStyle(line), range = document.createRange(), full = [], i, n;
+    var limit = line.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - 1;
+    var over = function () { range.selectNodeContents(line); return range.getBoundingClientRect().right > limit; };
+    for (i = 0; i < names.length; i++) full.push(names[i].textContent);
+    while (over()) {
+      for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 6 && (n < 0 || full[i].length > full[n].length)) n = i;
+      if (n < 0) return;
+      full[n] = full[n].slice(0, -1);
+      names[n].textContent = full[n].replace(/\s+$/, '') + '…';
     }
-    el('span', '', t, name);
+  }
+
+  /** Both teams' names give way alike, so neither is cut to a stub and a favorite's star after them stays. Again as
+   *  each logo arrives: a logo still loading takes no room yet. */
+  function fitTeams(row) {
+    var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
+    if (names.length < 2) return;   // a race: its name, the CSS ellipsis
+    squeeze(teams, names);
+    var imgs = teams.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete) imgs[i].addEventListener('load', function () { fitTeams(row); });
   }
 
   // MARK: - Shelf
@@ -1257,6 +1627,8 @@
     setClass($('photopick'), 'open', false);
     setClass($('sportspick'), 'open', false);
     setClass($('gamespage'), 'open', false);
+    closeField('favpage');
+    setClass($('favpage'), 'open', false);
     photosGen++;   // stops the Photos sheet's polling
     clearTimeout(photosTimer);
     closeField('citypick');
@@ -1278,6 +1650,7 @@
         step: function (d) { if (d >= 0) openLanguages(); }},
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
       {label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
+      {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
@@ -1956,11 +2329,15 @@
         if (st.top === SETTINGS_BUTTON) openSettings();
         else if (st.top === SAVER_BUTTON) startSaver(true);
         return;
-      case Z.SPORTS:
-        openGamesPage();
+      case Z.SPORTS:   // 0 the games page's button, 1 the star filter left of it
+        if (st.sport === 1) { Prefs.set('favOnlyCard', !Prefs.favOnly('Card')); renderSports(); }
+        else openGamesPage();
         return;
       case Z.GAMES:
         activateGamesPage();
+        return;
+      case Z.FAVS:
+        activateFavs();
         return;
       case Z.CARDS:
         var target = pickTarget(cards[st.card]);
@@ -2038,8 +2415,12 @@
       case Z.GAMES:
         moveGamesPage(dx, dy);
         return;
-      case Z.SPORTS:   // the games card's button to its page
-        if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+      case Z.FAVS:
+        moveFavs(dx, dy);
+        return;
+      case Z.SPORTS:   // the games card's buttons: the star filter (1), then the one to its page (0)
+        if (dx) st.sport = dx < 0 ? 1 : 0;
+        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         else if (shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
@@ -2102,7 +2483,8 @@
     }
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
     if (st.zone === Z.SPORTSET) { backGames(); return; }
-    if (st.zone === Z.GAMES) { if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage(); return; }
+    if (st.zone === Z.GAMES) { if (st.gact >= 0) closeGameMenu(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage(); return; }
+    if (st.zone === Z.FAVS) { closeFavs(); return; }
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
@@ -2116,7 +2498,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS || zone === Z.SPORTSET || zone === Z.GAMES))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS || zone === Z.SPORTSET || zone === Z.GAMES || zone === Z.FAVS))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -2129,11 +2511,13 @@
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.SPORTSET) st.srow = index;
-      else if (zone === Z.GAMES) {   // -3 the game, -2 the day, -1 the search, 0 on the games; -100 - n a dropdown's choices
-        if (index <= -100) { if (st.gdrop >= 0) st.gdrop = -100 - index; } else if (st.gdrop < 0) st.grow = index;
+      else if (zone === Z.GAMES) {   // -4 the game, -3 the day, -2 the star, -1 the search, 0 on the games; -100 - n a dropdown's choices
+        if (index <= -200) { if (st.gact >= 0) st.gact = -200 - index; }   // the game menu's entries
+        else if (index <= -100) { if (st.gdrop >= 0) st.gdrop = -100 - index; } else if (st.gdrop < 0 && st.gact < 0) st.grow = index;
         focusGames();
         return;
       }
+      else if (zone === Z.FAVS) { st.fpos = index; focusFavs(); return; }
       else if (zone === Z.SETTINGS) st.row = index;
       else if (zone === Z.EDIT) st.edit = index;
       else if (zone === Z.LANG) st.lang = index;
@@ -2141,7 +2525,11 @@
       else if (zone === Z.KEY) st.key = index;
       updateFocus();
     };
-    node.onclick = function () { node.onmouseover(); activate(); };
+    node.onclick = function () {
+      if (zone === Z.GAMES && st.gact >= 0 && index > -200) { closeGameMenu(); return; }   // a click beside the game's menu
+      node.onmouseover();
+      activate();
+    };
   }
 
   // MARK: - Toast
@@ -2358,7 +2746,7 @@
    * its Cancel or ↑ ↓ leave the field. Samsung's keyboard sends Done as 65376 and Cancel as 65385. True: handled here.
    */
   function typing(k) {
-    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.GAMES ? 'gamespage' : '';
+    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.GAMES ? 'gamespage' : st.zone === Z.FAVS ? 'favpage' : '';
     if (!sheet || !typingIn(sheet)) return false;
     if (k === TV.keys.ok || k === 65376) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.KEY) saveKey(); else closeField(sheet); }
     else if (k === TV.keys.back || k === 27 || k === 65385) { closeField(sheet); updateFocus(); }
@@ -2490,6 +2878,9 @@
   renderAll();
   renderBanner();
   renderSports();
+  // The names are measured to fit (fitTeams): again once Sora is in, or a fallback font's widths stay. load(), not
+  // ready: ready can come before the page has even asked for the font.
+  if (document.fonts && document.fonts.load) document.fonts.load('600 26px Sora').then(function () { sportsShown = ''; renderSports(); });
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
