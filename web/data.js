@@ -112,15 +112,25 @@ var Prefs = (function () {
       if (off) list.push(key);
       this.set('servicesOff', list);
     },
-    /** Favorite teams: "kind:name" keys, the name plain (esports and league games have no ESPN id). At first the
-     *  three teams the games card follows (TEAMS in Data), as ESPN names them. */
-    favTeams: function () { return pick('favTeams', ['football:palmeiras', 'football:athletico-pr', 'football:chelsea']); },
-    isFav: function (kind, name) { return !!name && this.favTeams().indexOf(kind + ':' + plain(name)) >= 0; },
-    setFav: function (kind, name, on) {
-      var key = kind + ':' + plain(name), list = this.favTeams().filter(function (k) { return k !== key; });
-      if (on) list.push(key);
+    /** Favorite teams: [{k: "kind:name", the name plain (esports and league games have no ESPN id), kind, name, logo,
+     *  id (ESPN's)}], kept with their name and logo for the favorites page when they have no game soon. At first the three
+     *  teams the games card follows (TEAMS in Data), as ESPN names them. */
+    favTeams: function () {
+      return pick('favTeams', [{k: 'football:palmeiras', kind: 'football', name: 'Palmeiras', logo: '', id: '2029'},
+        {k: 'football:athletico-pr', kind: 'football', name: 'Athletico-PR', logo: '', id: '3458'},
+        {k: 'football:chelsea', kind: 'football', name: 'Chelsea', logo: '', id: '363'}]);
+    },
+    isFav: function (kind, name) {
+      var k = kind + ':' + plain(name);
+      return !!name && this.favTeams().some(function (t) { return t.k === k; });
+    },
+    setFav: function (kind, name, on, logo, id) {
+      var k = kind + ':' + plain(name), list = this.favTeams().filter(function (t) { return t.k !== k; });
+      if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || ''});
       this.set('favTeams', list);
     },
+    /** Only the favorites' games: on the games card ('Card') and on the games page ('Page'), each its own (off at first). */
+    favOnly: function (where) { return pick('favOnly' + where, false) === true; },
     openPicks: function () { return pick('openPicks', CONFIG.openPicksIn === 'nuvio' ? 'nuvio' : 'apps'); },
     set: function (name, value) { v[name] = value; save(); this.version++; },
     setCoin: function (i, on) {

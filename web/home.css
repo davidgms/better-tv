@@ -971,3 +971,77 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #gamespage .row.owner { background: #34303D; }
 #gamespage .gmenu .hint { padding: 12px 16px 0; font-size: 20px; font-weight: 500; color: #97939F; }
+
+/* The star filter (the games card, the games page): off, a chip with an outline star; on, dark ember with an ember edge
+   and a filled star. Focused, a system button: plum inside the plum ring (on, it keeps its ember fill). */
+.favbtn {
+  position: absolute; top: 0; width: 64px; height: 64px; border-radius: 8px; background: #201E24; border: 2px solid transparent;
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.favbtn .star { position: absolute; left: 15px; top: 15px; width: 30px; height: 30px; margin: 0; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+.favbtn.on { background: #3A1E10; border-color: #C8561E; }
+.favbtn.on .star { fill: #F08A4B; stroke: #F08A4B; }
+.favbtn.focus { background: #4A2F7A; -webkit-transform: scale(1.05); transform: scale(1.05); }
+.favbtn.focus .star { stroke: #FFFFFF; }
+.favbtn.on.focus { background: #3A1E10; }
+.favbtn.on.focus .star { stroke: #F08A4B; }
+.favbtn::after {
+  content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: inherit; border: 3px solid #A07CEB;
+  -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; pointer-events: none;
+}
+.favbtn.focus::after { opacity: 1; }
+.favbtn.focus.press { -webkit-transform: scale(1); transform: scale(1); background: #33205A; }
+#sports .favbtn { right: 98px; top: 26px; width: 52px; height: 52px; border-radius: 6px; }
+#sports .favbtn .star { left: 12px; top: 12px; width: 24px; height: 24px; }
+#gamespage .favbtn { left: 1180px; }
+#gamespage .search { left: 1264px; width: 496px; }
+#gamespage .favnote { position: absolute; left: 0; top: 72px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; }
+/* No favorite plays soon. */
+.nofav { padding-top: 90px; text-align: center; font-size: 22px; color: #A9A5B0; }
+.nofav .big { margin-bottom: 12px; font-size: 26px; font-weight: 600; color: #EDEBF0; }
+.nofav .tip { margin-top: 30px; color: #97939F; }
+#gamespage .nofav { padding-top: 120px; }
+
+/* The favorite teams page: the games on the left (the one picked dark ember), the teams in a grid of 5, each with its
+   logo, its name and its star; focused, a team lightens inside the ember ring and grows 5%. */
+#favpage { background: -webkit-linear-gradient(top, #0E0D10 40%, #1C1428); background: linear-gradient(#0E0D10 40%, #1C1428); }
+#favpage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
+#favpage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #EDEBF0; }
+#favpage .search {
+  position: absolute; left: 1200px; top: 0; width: 560px; height: 64px; line-height: 58px; border-radius: 7px; background: #201E24;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; color: #EDEBF0; font-size: 26px; font-weight: 600;
+}
+#favpage .search .sym { position: absolute; left: 20px; top: 16px; width: 26px; height: 26px; color: #A9A5B0; }
+#favpage .search input { position: absolute; left: 60px; right: 18px; top: 0; height: 58px; border: 0; outline: 0; background: transparent; color: #EDEBF0; font: inherit; }
+#favpage .search input::-webkit-input-placeholder { color: #97939F; }
+#favpage .search input::placeholder { color: #97939F; }
+#favpage .search.focus { border-color: #E86A2C; background: #28262D; }
+#favpage .kinds { position: absolute; left: 0; top: 104px; width: 320px; }
+#favpage .kind {
+  position: relative; height: 64px; line-height: 58px; margin-bottom: 10px; padding: 0 22px; border-radius: 7px; background: #201E24;
+  border: 2px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box;
+  font-size: 26px; font-weight: 600; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#favpage .kind .n { float: right; margin-left: 12px; font-size: 22px; font-weight: 500; color: #A9A5B0; }
+#favpage .kind.on { background: #3A1E10; border-color: #C8561E; color: #EDEBF0; }
+#favpage .kind.focus { background: #34303D; border-color: #E86A2C; color: #EDEBF0; }
+#favpage .kind.focus.press { background: #5A2E1A; }
+#favpage .view { position: absolute; left: 360px; top: 104px; width: 1400px; height: 864px; overflow: hidden; }
+#favpage .content { position: relative; -webkit-transition: -webkit-transform 0.2s; transition: transform 0.2s; }
+#favpage .head { padding: 0 0 16px; font-size: 24px; font-weight: 600; color: #A9A5B0; }
+#favpage .cells { width: 1420px; overflow: hidden; margin-bottom: 14px; }
+#favpage .fcard {
+  position: relative; float: left; width: 264px; height: 176px; margin: 0 20px 20px 0; border-radius: 8px; background: #17161A;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; text-align: center;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#favpage .fcard .logo { width: 72px; height: 72px; margin: 27px auto 0; line-height: 72px; }
+#favpage .fcard .logo img { max-width: 72px; max-height: 72px; vertical-align: middle; object-fit: contain; }
+#favpage .fcard .mono { display: inline-block; width: 72px; height: 72px; border-radius: 6px; background: #28262D; font-size: 18px; font-weight: 700; color: #A9A5B0; }
+#favpage .fcard .nm { margin: 16px auto 0; max-width: 240px; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#favpage .fcard .star { position: absolute; right: 11px; top: 11px; width: 28px; height: 28px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+#favpage .fcard .star.on { fill: #F08A4B; stroke: #F08A4B; }
+#favpage .fcard.focus { background: #34303D; border-color: #E86A2C; -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 1; }
+#favpage .fcard.focus.press { -webkit-transform: scale(1); transform: scale(1); }
+#favpage .hint { padding: 12px 0 40px; font-size: 22px; font-weight: 500; color: #97939F; }
