@@ -2864,6 +2864,8 @@
   renderAll();
   renderBanner();
   renderSports();
+  // The names are measured to fit (fitTeams): again once the font is in, or a fallback font's widths stay.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { sportsShown = ''; renderSports(); });
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
