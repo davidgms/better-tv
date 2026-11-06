@@ -715,7 +715,7 @@
     // A little bigger than the canvas, so the blur doesn't fade into the edges.
     ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
     ctx.filter = 'none';
-    ctx.fillStyle = 'rgba(15, 15, 17, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillStyle = 'rgba(14, 13, 16, 0.35)';   // darker, so the photo and the text stand out from it
     ctx.fillRect(0, 0, c.width, c.height);
   }
 
@@ -761,7 +761,7 @@
     var d = new Date(t), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     var days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
     var when = el('div', 'when', row);
-    el('b', '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate());
+    el('b', days <= 0 ? 'today' : '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate());
     el('span', '', when, formatDate('format|h:mm', t));
   }
 
@@ -987,7 +987,8 @@
     var gap = 20, pad = 36;
     // The recent app first, 1.75 tiles wide, then a line, then the apps, in 1760 px. The tiles are 15% bigger than ten
     // that fit (16:9, as on Android, never taller than 126): as many as fit show (9 here), the shelf slides for the rest.
-    // The line stands outside the shelf's glass (pad), so the glass and its left arrow never cover it.
+    // The line stands outside the shelf's glass (pad), so the glass and its left arrow never cover it, in the middle
+    // between the recent app and the first app (38 px each side).
     var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 + pad : 0;
     var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 + pad : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
     var n = shelfShown = Math.max(1, Math.min(shelf.length, Math.floor((1760 - line - wide * tw + gap) / (tw + gap))));
@@ -997,7 +998,7 @@
     r.style.top = sep.style.top = y;
     r.style.width = wide * tw + 'px';
     r.style.height = sep.style.height = th + 'px';
-    sep.style.left = (left + wide * tw + gap) + 'px';
+    sep.style.left = (left + wide * tw + (line - 2) / 2) + 'px';
     left += wide * tw + line;
     var platter = $('platter');
     platter.style.display = n ? '' : 'none';
@@ -2163,7 +2164,7 @@
     setClass(body, 'night', night);
     if (night === lastNight) return;
     lastNight = night;
-    document.documentElement.style.background = night ? '#0F0F11' : '';
+    document.documentElement.style.background = night ? '#0E0D10' : '';
     try { localStorage.setItem('btv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
   }
 
