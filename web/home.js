@@ -764,11 +764,13 @@
     return days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate();
   }
 
-  /** "Today", "Tomorrow" or "Sat 8", and the time; a bell after the day when the game has a reminder. */
+  /** "Today", "Tomorrow" or "Sat 8", and the time; a bell after the time when the game has a reminder (after the day
+   *  it wouldn't fit beside a long word, "Huomenna"). */
   function whenBox(row, g, now) {
-    var when = el('div', 'when', row), day = dayWord(g.t, now), b = el('b', day === tr('Today') ? 'today' : '', when, day);
-    if (Prefs.reminded(gameId(g))) bell(b, true);
-    el('span', '', when, formatDate('format|h:mm', g.t));
+    var when = el('div', 'when', row), day = dayWord(g.t, now);
+    el('b', day === tr('Today') ? 'today' : '', when, day);
+    var time = el('span', '', when, formatDate('format|h:mm', g.t));
+    if (Prefs.reminded(gameId(g))) bell(time, true);
   }
 
   /** A star or a bell, drawn (no symbol has them): filled for a favorite team or a reminder set, else an outline. */

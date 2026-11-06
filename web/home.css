@@ -1050,6 +1050,6 @@ html, body, #sky { background: #0E0D10; }
 
 /* A reminder: a bell after the day word (the card, the games page) and in the game's menu. */
 .when .bell { width: 20px; height: 20px; margin-left: 8px; vertical-align: -3px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
-#gamespage .row .when b { overflow: visible; }
+#sports .when span, #gamespage .row .when span { white-space: nowrap; }
 #gamespage .gmenu .bell { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
 #gamespage .gmenu .bell.on { fill: #F08A4B; stroke: #F08A4B; }
