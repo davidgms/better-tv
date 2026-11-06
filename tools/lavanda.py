@@ -60,7 +60,7 @@ FIXES = """
 .light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
 /* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
 .light #favpage .fcard .mono { background: #EBE3F6; }
-.light #system .meter .track { stroke: #EBE3F6; }
+.light #system .meter .track { stroke: #DCCFEE; }
 .light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
