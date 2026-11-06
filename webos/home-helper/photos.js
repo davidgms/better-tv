@@ -4,7 +4,7 @@
 // at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU and RAM in use), GET /photos/<name>,
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use), GET /photos/<name>,
 // POST /api/remind (the game reminders, reminders.js).
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
 // GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
@@ -249,7 +249,12 @@ function photos(dir, log, disk, remind) {
     }
     if (local && req.method === 'GET' && url === '/api/sys') {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
-      return sys(function (s) { json(res, 200, s, origin); });
+      return sys(function (s) {
+        disk(function (error, d) {   // the disk the photos and apps go on, as the photo page counts it
+          if (!error) s.disk = { total: d.total, used: d.total - d.free };
+          json(res, 200, s, origin);
+        });
+      });
     }
     if (local && req.method === 'POST' && url === '/api/remind' && remind) {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
