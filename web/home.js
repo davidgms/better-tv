@@ -1053,10 +1053,10 @@
     Data.allGames().forEach(function (g) {
       if (!g.b || (g.group === 'other' && !searching)) return;
       [[g.a, g.aLogo, g.aId], [g.b, g.bLogo, g.bId]].forEach(function (t) {
-        var k = g.kind + ':' + plain(t[0]);
-        if (t[0] === 'TBD' || seen[k]) return;
-        seen[k] = true;
-        out.push({k: k, kind: g.kind, name: t[0], logo: t[1] || '', id: t[2] || ''});
+        var k = g.kind + ':' + plain(t[0]), had = seen[k];
+        if (t[0] === 'TBD') return;
+        if (had) { if (!had.logo && !had.id) { had.logo = t[1] || ''; had.id = t[2] || ''; } return; }   // a logo from a later game
+        out.push(seen[k] = {k: k, kind: g.kind, name: t[0], logo: t[1] || '', id: t[2] || ''});
       });
     });
     return out;
@@ -1082,7 +1082,13 @@
     var ok = function (t) {
       return (!kind || t.kind === kind) && words.every(function (w) { return plain(t.name).indexOf(w) >= 0; });
     };
-    var mine = Prefs.favTeams(), keys = {};
+    var known = knownTeams(true), seen = {}, keys = {};
+    known.forEach(function (t) { seen[t.k] = t; });
+    // A favorite kept without a logo (starred from the defaults, or before its logo came) takes one from its games.
+    var mine = Prefs.favTeams().map(function (t) {
+      var k = seen[t.k];
+      return t.logo || t.id || !k ? t : {k: t.k, kind: t.kind, name: t.name, logo: k.logo, id: k.id, logoL: k.logoL};
+    });
     mine.forEach(function (t) { keys[t.k] = true; });
     var more = knownTeams(words.length > 0).filter(function (t) { return !keys[t.k] && ok(t); }).slice(0, 40);
     return {mine: mine.filter(ok), more: more};
