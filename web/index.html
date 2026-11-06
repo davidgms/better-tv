@@ -8,9 +8,11 @@
 </head>
 <body>
 <script>
-  // Dark only: the night look from the first frame.
-  document.documentElement.style.background = '#0E0D10';
-  document.body.className = 'night';
+  // The look from the first frame: dark, or the light mode when it was on (home.js keeps btv.light).
+  var light = false;
+  try { light = localStorage.getItem('btv.light') === 'true'; } catch (e) {}
+  document.documentElement.style.background = light ? '#F2EDF8' : '#0E0D10';
+  document.body.className = light ? 'night light' : 'night';
 </script>
 <div id="stage">
   <div id="sky" class="layer">

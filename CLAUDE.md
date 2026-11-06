@@ -8,7 +8,7 @@ more features. Repo: https://github.com/davidgms/better-tv. Its main objectives,
    A feature that makes the TV underperform is not wanted, however nice it looks.
 2. **Better to use, per user.** Fewer presses, Better TV as the real home screen (webos/home-helper), the user's own
    apps and order.
-3. **A better looking home.** Dark only (there is no light mode), clean, fast to draw.
+3. **A better looking home.** Dark by default, with a light mode (Lavanda, `tools/lavanda.py`), clean, fast to draw.
 4. **Useful things to add,** when they pass point 1.
 
 Only LG webOS is built and tested. The Android (Google TV) and Samsung (Tizen) versions of Free My TV were removed;
