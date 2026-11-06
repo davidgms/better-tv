@@ -827,15 +827,21 @@ html, body, #sky { background: #0E0D10; }
 .key.focus, .night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; -webkit-transform: scale(1.05); transform: scale(1.05); }
 .panel { border-radius: 10px; }
 #prices .coin .c { border-radius: 9px; }
-#system .meter { position: absolute; top: 82px; width: 800px; }
+#system .meter { position: absolute; top: 70px; width: 549px; height: 140px; }
 #system .meter:nth-of-type(2) { left: 34px; }
-#system .meter:nth-of-type(3) { left: 926px; }
-#system .meter .name { font-size: 25px; font-weight: 500; color: #A9A5B0; }
-#system .meter .pct { position: absolute; left: 90px; top: -10px; font-size: 44px; font-weight: 600; color: #EDEBF0; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#system .meter .note { position: absolute; right: 0; top: 2px; font-size: 23px; color: #A9A5B0; }
-#system .meter .bar { margin-top: 38px; height: 14px; border-radius: 4px; background: #28262D; overflow: hidden; }
-#system .meter .fill { height: 100%; border-radius: 4px; background: #8A62D8; }
-#system .meter .fill.high { background: #E5484D; }
+#system .meter:nth-of-type(3) { left: 609px; }
+#system .meter:nth-of-type(4) { left: 1184px; }
+#system .meter svg { position: absolute; left: 0; top: 0; }
+#system .meter circle { fill: none; stroke-width: 14; stroke-linecap: round; }
+#system .meter .track { stroke: #28262D; }
+#system .meter .fill { stroke: #8A62D8; }
+#system .meter .fill.high { stroke: #E5484D; }
+#system .meter .fill.none { stroke-linecap: butt; }
+#system .meter .pct { position: absolute; left: 0; top: 0; width: 140px; line-height: 140px; text-align: center; font-size: 36px; font-weight: 600; color: #EDEBF0; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#system .meter .pct.high { color: #FF6B6F; }
+#system .meter .text { position: absolute; left: 166px; top: 36px; white-space: nowrap; }
+#system .meter .name { font-size: 28px; font-weight: 600; color: #EDEBF0; }
+#system .meter .note { margin-top: 6px; font-size: 23px; color: #A9A5B0; }
 
 /* All Apps: the focused app grows 5% inside the ember ring (a border: lite TVs have no shadows). */
 .sheet { background: rgba(0, 0, 0, 0.72); }
@@ -1207,12 +1213,14 @@ body.light, .light #sky { background: #EBE1F7; }
 .light.night .glass { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
 .light.night .key.off { color: #7F7394; }
 .light .key.focus, .light.night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; }
-.light #system .meter .name { color: #3F3450; }
+.light #system .meter circle { fill: none; }
+.light #system .meter .track { stroke: #FFFFFF; }
+.light #system .meter .fill { stroke: #8A62D8; }
+.light #system .meter .fill.high { stroke: #E5484D; }
 .light #system .meter .pct { color: #1C1426; }
+.light #system .meter .pct.high { color: #FF6B6F; }
+.light #system .meter .name { color: #1C1426; }
 .light #system .meter .note { color: #3F3450; }
-.light #system .meter .bar { background: #FFFFFF; }
-.light #system .meter .fill { background: #8A62D8; }
-.light #system .meter .fill.high { background: #E5484D; }
 .light .sheet { background: rgba(216, 198, 240, 0.94); }
 .light .sheet h2 { color: #1C1426; }
 .light .cell .face { box-shadow: none; }
@@ -1326,8 +1334,10 @@ body.light, .light #sky { background: #EBE1F7; }
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */
 .light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
-/* A tile on a card (a team with no logo, a meter's track): raised, not the card's own white. */
-.light #favpage .fcard .mono, .light #system .meter .bar { background: #EBE3F6; }
+/* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
+.light #favpage .fcard .mono { background: #EBE3F6; }
+.light #system .meter .track { stroke: #EBE3F6; }
+.light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
   box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 12px 32px rgba(60, 30, 90, 0.14);
