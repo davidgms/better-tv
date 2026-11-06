@@ -1343,8 +1343,10 @@ body.light, .light #sky { background: #EBE1F7; }
   box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 8px 24px rgba(60, 30, 90, 0.16);
 }
 .light.night .round.last .tip { left: auto; right: -10px; -webkit-transform: none; transform: none; }
-/* Header buttons and the weather chip sit on the page: white like the cards (the cards' own buttons stay raised). */
-.light.night .round, .light #status .chip { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+/* Controls right on the page are white like the cards; raised ones inside a white card stay lavender. */
+.light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
+.light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
+.light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
