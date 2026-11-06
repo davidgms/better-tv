@@ -129,6 +129,18 @@ var Prefs = (function () {
       if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || ''});
       this.set('favTeams', list);
     },
+    /** Game reminders (the games page's game menu): [{id, at: the game's start, text: the toast's}], of games not
+     *  started yet. The Home helper shows each one 10 minutes before (webos/home-helper/reminders.js). */
+    reminders: function () {
+      var now = Date.now();
+      return pick('reminders', []).filter(function (r) { return r.at > now; });
+    },
+    reminded: function (id) { return this.reminders().some(function (r) { return r.id === id; }); },
+    setReminder: function (r, on) {
+      var list = this.reminders().filter(function (x) { return x.id !== r.id; });
+      if (on) list.push(r);
+      this.set('reminders', list);
+    },
     /** Only the favorites' games: on the games card ('Card') and on the games page ('Page'), each its own (off at first). */
     favOnly: function (where) { return pick('favOnly' + where, false) === true; },
     openPicks: function () { return pick('openPicks', CONFIG.openPicksIn === 'nuvio' ? 'nuvio' : 'apps'); },

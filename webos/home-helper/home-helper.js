@@ -68,6 +68,13 @@ function launch() {
     { timeout: 5000 }, function (error, out) { log('launch ' + APP + ': ' + (error ? String(error) : out.trim())); });
 }
 
+/** A toast on the TV, over whatever app is in front: LG's own look and place, our text. */
+function toast(text) {
+  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.notification/createToast',
+    JSON.stringify({ sourceId: 'io.bettertv.homehelper', message: text })],
+    { timeout: 5000 }, function (error, out) { log('toast: ' + (error ? String(error) : out.trim())); });
+}
+
 function remotes() {
   // "N: Name=..." then "H: Handlers=... eventN" for each device
   var list = [], name = '';
@@ -197,7 +204,9 @@ function main() {
   list.forEach(function (d) { listen(d, function () { h.home(); if (askAgain) askAgain(); }); });
   watchForeground(h.foreground);
   // Photos sent from a phone, next to the log (the app's own folder is read-only): webos/home-helper/photos.js.
-  require('./photos').photos(require('path').dirname(LOG) + '/btv-photos', log).listen();
+  // The game reminders, in a file next to the log too: they come from the home screen through the photo server.
+  var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
+  require('./photos').photos(dir + '/btv-photos', log, null, remind).listen();
 }
 
 function test() {
@@ -228,9 +237,30 @@ function test() {
       assert.strictEqual(launched, 6, 'a moment without an app keeps LG Home');
       h.foreground(''); clock += 8000; h.foreground(LG_HOME);
       assert.strictEqual(launched, 7, 'waking up on LG Home opens Better TV');
-      testPhotos(function () { console.log('home-helper self-check passed'); });
+      testPhotos(function () { testReminders(function () { console.log('home-helper self-check passed'); }); });
     }, DELAY + 50);
   }, DELAY + 50);
+}
+
+/** Reminders: one soon fires once, one past goes, one far waits; a restart (a new list, a new process) adds none. */
+function testReminders(done) {
+  var assert = require('assert'), os = require('os'), path = require('path'), R = require('./reminders');
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-remind-')), file = path.join(dir, 'r.json'), shown = [];
+  var list = [{ at: Date.now() + R.BEFORE + 30, text: 'soon' }, { at: Date.now() - 1000, text: 'gone' },
+    { at: Date.now() + 86400000, text: 'later' }, { at: 'x', text: 'bad' }];
+  var r = R.reminders(file, function (t) { shown.push(t); }, function () {});
+  assert.deepStrictEqual(r.set(list).map(function (x) { return x.text; }), ['soon', 'later'], 'a past or a bad one goes');
+  setTimeout(function () {
+    assert.deepStrictEqual(shown, ['soon'], 'the one in 10 minutes shows');
+    r.set(list);
+    R.reminders(file, function (t) { shown.push(t); }, function () {});
+    setTimeout(function () {
+      assert.deepStrictEqual(shown, ['soon'], 'and only once, through a new list and a restart');
+      fs.unlinkSync(file);
+      fs.rmdirSync(dir);
+      done();
+    }, 80);
+  }, 80);
 }
 
 /** The photo server, on a free port with a folder in the system's temp dir and a fake disk. */
