@@ -352,7 +352,7 @@
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var SAVER_BUTTON = 3, SETTINGS_BUTTON = 4;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES; }
@@ -756,28 +756,44 @@
     }).map(function (g) { return g.kind; });
   }
 
-  /** "Today", "Tomorrow" or "Sat 8", and the time. */
-  function whenBox(row, t, now) {
+  /** "Today", "Tomorrow" or "Sat 8". */
+  function dayWord(t, now) {
     var d = new Date(t), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     var days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
-    var when = el('div', 'when', row);
-    el('b', days <= 0 ? 'today' : '', when, days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate());
+    return days <= 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : formatDate('format|EEE', t) + ' ' + d.getDate();
+  }
+
+  /** "Today", "Tomorrow" or "Sat 8", and the time. */
+  function whenBox(row, t, now) {
+    var when = el('div', 'when', row), day = dayWord(t, now);
+    el('b', day === tr('Today') ? 'today' : '', when, day);
     el('span', '', when, formatDate('format|h:mm', t));
+  }
+
+  /** A star (no symbol has one): filled for a favorite team, else an outline. */
+  function star(parent, on) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'star' + (on ? ' on' : ''));
+    path.setAttribute('d', 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z');
+    svg.appendChild(path);
+    parent.appendChild(svg);
+    return svg;
   }
 
   /** Both sides with their logos (a race: its name only). */
   function teamsBox(row, g) {
     var teams = el('div', 'teams', row);
-    sportsTeam(teams, g.a, g.aId, g.aLogo);
+    sportsTeam(teams, g.a, g.aId, g.aLogo, g.b && Prefs.isFav(g.kind, g.a));
     if (g.b) {
       el('i', '', teams, '×');
-      sportsTeam(teams, g.b, g.bId, g.bLogo);
+      sportsTeam(teams, g.b, g.bId, g.bLogo, Prefs.isFav(g.kind, g.b));
     }
   }
 
   function renderSports() {
     var games = Data.sports(sportKinds()), now = new Date();
-    var key = JSON.stringify(games) + I18N.lang + now.getDate();
+    var key = JSON.stringify(games) + I18N.lang + now.getDate() + Prefs.favTeams().join();
     if (key === sportsShown) return;   // Data changes every few minutes (prices); the games, rarely
     sportsShown = key;
     var box = $('sports');
@@ -804,13 +820,6 @@
   function gamesPageKinds() { return [''].concat(Data.catalog.map(function (g) { return g.kind; })); }
 
   function kindGame(kind) { return Data.catalog.filter(function (g) { return g.kind === kind; })[0]; }
-
-  /** For the search: lower case, without accents, so "sao paulo" finds "São Paulo". */
-  function plain(text) {
-    var from = 'áàâãäåéèêëíìîïóòôõöúùûüçñýÿ', to = 'aaaaaaeeeeiiiiooooouuuucnyy', low = String(text || '').toLowerCase(), out = '';
-    for (var i = 0; i < low.length; i++) { var at = from.indexOf(low.charAt(i)); out += at < 0 ? low.charAt(i) : to.charAt(at); }
-    return out;
-  }
 
   /** The date dropdown's choices: any day, then today and the next six days, by name (midnight of each, -1 for any). */
   function gamesPageDays() {
@@ -883,12 +892,15 @@
         hover(opt, Z.GAMES, -100 - i);
       }
     }
+    if (st.gact >= 0 && gameMenu) renderGameMenu(box);
     if (inField) openField('gamespage');
     focusGames();
   }
 
+  var gamesShown = [];
+
   function renderGamesRows() {
-    var holder = $('gamespage').querySelector('.rows'), list = gamesPageList(), now = new Date();
+    var holder = $('gamespage').querySelector('.rows'), list = gamesShown = gamesPageList(), now = new Date();
     holder.innerHTML = '';
     st.grow = Math.min(st.grow, list.length - 1);
     if (!list.length) {
@@ -914,17 +926,109 @@
     var picks = page.querySelectorAll('.pick');
     for (var p = 0; p < picks.length; p++) setClass(picks[p], 'focus', on && st.grow === -3 + p && st.gdrop < 0);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
-    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.grow === i);
+    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.grow === i && st.gact < 0);
     var opts = page.querySelectorAll('.menu .opt');
     for (var o = 0; o < opts.length; o++) setClass(opts[o], 'focus', o === st.gdrop);
-    var first = Math.max(0, Math.min(rows.length - 8, st.grow - 3)), holder = page.querySelector('.rows');
+    var acts = page.querySelectorAll('.gmenu .act');
+    for (var a = 0; a < acts.length; a++) setClass(acts[a], 'focus', a === st.gact);
+    var first = gamesFirst(rows.length), holder = page.querySelector('.rows');
     if (holder) holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 104) + 'px)';
+  }
+
+  /** The first game in view: the list shows 8 at once, and scrolls to keep the focused one 3 from the top. */
+  function gamesFirst(n) { return Math.max(0, Math.min(n - 8, st.grow - 3)); }
+
+  // MARK: - A game's menu (OK on a game): where to watch it, on this TV's apps; each team, to star or unstar
+
+  var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
+
+  /** An app on this TV by its name in a broadcast ("Twitch", "YouTube", "Disney+"): the same letters as its title. */
+  function appNamed(name) {
+    var want = plain(name).replace(/[^a-z0-9]/g, '');
+    for (var i = 0; want.length > 2 && i < apps.length; i++) if (plain(apps[i].title).replace(/[^a-z0-9]/g, '') === want) return apps[i];
+    return null;
+  }
+
+  /** The menu's entries. Where to watch: an esports championship's streams ("Twitch riotgames": the platform, then the
+   *  channel to look for) or ESPN's channels, only in this TV's country (US channels would mislead), only the apps this
+   *  TV has. The app opens on its home: links to a channel aren't known to work in webOS apps.
+   *  ponytail: names matched letter for letter; a table of aliases when a channel's name and its app's differ. */
+  function gameActions(g) {
+    var out = [], seen = {};
+    if (!g.watchIn || g.watchIn.toUpperCase() === Place.country) {
+      (g.watch || '').split(' · ').forEach(function (part) {
+        var words = part.split(' '), app = words.length > 1 ? appNamed(words[0]) : null, note = app ? words.slice(1).join(' ') : '';
+        app = app || appNamed(part);
+        if (!app || seen[app.id]) return;
+        seen[app.id] = true;
+        out.push({label: trf('Open {app}', {app: app.title}), note: note, app: app, group: 0});
+      });
+    }
+    if (g.b) [g.a, g.b].forEach(function (team) {
+      if (team === 'TBD') return;
+      var label = Prefs.isFav(g.kind, team) ? trf('Remove {team} from favorites', {team: team}) : trf('Favorite {team}', {team: team});
+      out.push({label: label, team: team, group: 1});
+    });
+    return out;
+  }
+
+  function openGameMenu() {
+    var g = gamesShown[st.grow];
+    if (!g) return;
+    gameMenu = {g: g, items: gameActions(g)};
+    if (!gameMenu.items.length) { gameMenu = null; return; }
+    st.gact = 0;
+    renderGamesPage();
+  }
+
+  function closeGameMenu() {
+    var m = $('gamespage').querySelector('.gmenu');
+    if (m) m.parentNode.removeChild(m);
+    gameMenu = null;
+    st.gact = -1;
+    focusGames();
+  }
+
+  /** OK on an entry: an app opens; a team's star flips, and the menu stays open with the entry's new label. */
+  function runGameAction() {
+    var it = gameMenu.items[st.gact], g = gameMenu.g;
+    if (it.app) { closeGameMenu(); launcher(it.app.id, it.app.title)(); return; }
+    Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team));
+    gameMenu.items = gameActions(g);
+    renderGamesPage();
+    renderSports();
+  }
+
+  /** Below the game it belongs to, or above it when it wouldn't fit under (the page's box starts at 56 px). */
+  function renderGameMenu(box) {
+    var g = gameMenu.g, m = el('div', 'gmenu', box), head = el('div', 'head', m), now = new Date();
+    el('div', 'ttl', head, g.b ? g.a + ' × ' + g.b : g.a);
+    el('div', 'sub', head, dayWord(g.t, now) + ' ' + formatDate('format|h:mm', g.t) + ' · ' + g.league);
+    for (var i = 0; i < gameMenu.items.length; i++) {
+      var it = gameMenu.items[i];
+      if (i && it.group !== gameMenu.items[i - 1].group) el('div', 'line', m);
+      var act = el('div', 'act', m);
+      if (it.note) el('span', 'note', act, it.note);
+      if (it.app) {
+        var k = shelfKey(it.app), ic = el('span', 'ic', act), src = logos[it.app.id] || it.app.icon;
+        ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
+        if (src) el('img', '', ic).src = src;
+      } else star(act, Prefs.isFav(g.kind, it.team));
+      act.appendChild(document.createTextNode(it.label));
+      hover(act, Z.GAMES, -200 - i);
+    }
+    el('div', 'hint', m, tr('OK picks · Back closes'));
+    var row = 104 + (st.grow - gamesFirst(gamesShown.length)) * 104, top = row + 92 + 8;
+    if (56 + top + m.offsetHeight > 1040) top = row - 8 - m.offsetHeight;
+    m.style.top = top + 'px';
   }
 
   function openGamesPage() {
     st.zone = Z.GAMES;
     st.grow = 0;
     st.gdrop = -1;
+    st.gact = -1;
+    gameMenu = null;
     renderGamesPage();
     setClass($('gamespage'), 'open', true);
     updateFocus();
@@ -939,6 +1043,8 @@
 
   /** OK: on the dropdown, it opens (or picks the game under the focus); on the search, the TV's keyboard. */
   function activateGamesPage() {
+    if (st.gact >= 0) { runGameAction(); return; }
+    if (st.grow >= 0) { openGameMenu(); return; }
     if (st.gdrop >= 0) {
       if (st.gmenu === 'day') { st.gday = st.gdrop; st.grow = -2; } else { st.gkind = st.gdrop; st.grow = -3; }
       st.gdrop = -1;
@@ -951,6 +1057,7 @@
 
   /** ← → between the two dropdowns and the search; ↓ into the games, ↑ from the first game back to the dropdown. */
   function moveGamesPage(dx, dy) {
+    if (st.gact >= 0) { if (dy) st.gact = Math.max(0, Math.min(gameMenu.items.length - 1, st.gact + dy)); focusGames(); return; }
     var options = st.gmenu === 'day' ? gamesPageDays().length : gamesPageKinds().length;
     if (st.gdrop >= 0) { if (dy) st.gdrop = Math.max(0, Math.min(options - 1, st.gdrop + dy)); focusGames(); return; }
     var n = $('gamespage').querySelectorAll('.rows .row').length;
@@ -964,7 +1071,7 @@
   /** id: ESPN's team (its square logo resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
    *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
    *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot. */
-  function sportsTeam(box, name, id, logo) {
+  function sportsTeam(box, name, id, logo, fav) {
     var t = el('span', 'team', box);
     var src = id ? 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96'
         : logo && logo.replace(/\/\d+px-([^\/]+)$/, '/200px-$1');
@@ -977,6 +1084,7 @@
       img.src = src;
     }
     el('span', '', t, name);
+    if (fav) star(t, true);
   }
 
   // MARK: - Shelf
@@ -2102,7 +2210,7 @@
     }
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
     if (st.zone === Z.SPORTSET) { backGames(); return; }
-    if (st.zone === Z.GAMES) { if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage(); return; }
+    if (st.zone === Z.GAMES) { if (st.gact >= 0) closeGameMenu(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage(); return; }
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
@@ -2130,7 +2238,8 @@
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.GAMES) {   // -3 the game, -2 the day, -1 the search, 0 on the games; -100 - n a dropdown's choices
-        if (index <= -100) { if (st.gdrop >= 0) st.gdrop = -100 - index; } else if (st.gdrop < 0) st.grow = index;
+        if (index <= -200) { if (st.gact >= 0) st.gact = -200 - index; }   // the game menu's entries
+        else if (index <= -100) { if (st.gdrop >= 0) st.gdrop = -100 - index; } else if (st.gdrop < 0 && st.gact < 0) st.grow = index;
         focusGames();
         return;
       }
@@ -2141,7 +2250,11 @@
       else if (zone === Z.KEY) st.key = index;
       updateFocus();
     };
-    node.onclick = function () { node.onmouseover(); activate(); };
+    node.onclick = function () {
+      if (zone === Z.GAMES && st.gact >= 0 && index > -200) { closeGameMenu(); return; }   // a click beside the game's menu
+      node.onmouseover();
+      activate();
+    };
   }
 
   // MARK: - Toast

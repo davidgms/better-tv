@@ -56,6 +56,13 @@ var Place = (function () {
   };
 })();
 
+/** Lower case, without accents: "São Paulo" → "sao paulo" (the games page's search, a favorite team's key). */
+function plain(text) {
+  var from = 'áàâãäåéèêëíìîïóòôõöúùûüçñýÿ', to = 'aaaaaaeeeeiiiiooooouuuucnyy', low = String(text || '').toLowerCase(), out = '';
+  for (var i = 0; i < low.length; i++) { var at = from.indexOf(low.charAt(i)); out += at < 0 ? low.charAt(i) : to.charAt(at); }
+  return out;
+}
+
 var Prefs = (function () {
   'use strict';
   var KEY = 'btv.prefs';
@@ -104,6 +111,15 @@ var Prefs = (function () {
       var list = pick('servicesOff', []).filter(function (k) { return k !== key; });
       if (off) list.push(key);
       this.set('servicesOff', list);
+    },
+    /** Favorite teams: "kind:name" keys, the name plain (esports and league games have no ESPN id). At first the
+     *  three teams the games card follows (TEAMS in Data), as ESPN names them. */
+    favTeams: function () { return pick('favTeams', ['football:palmeiras', 'football:athletico-pr', 'football:chelsea']); },
+    isFav: function (kind, name) { return !!name && this.favTeams().indexOf(kind + ':' + plain(name)) >= 0; },
+    setFav: function (kind, name, on) {
+      var key = kind + ':' + plain(name), list = this.favTeams().filter(function (k) { return k !== key; });
+      if (on) list.push(key);
+      this.set('favTeams', list);
     },
     openPicks: function () { return pick('openPicks', CONFIG.openPicksIn === 'nuvio' ? 'nuvio' : 'apps'); },
     set: function (name, value) { v[name] = value; save(); this.version++; },
@@ -848,6 +864,13 @@ var Data = (function () {
   // Qualifiers and open cups of a big tournament: many small games nobody follows.
   var SMALL = /Qualifier|\/Open( \d+)?(\/|$)|Open Cup|Last Chance/;
 
+  /** "Nothin&#39;Here" → "Nothin'Here": Liquipedia's names come out of its HTML escaped. */
+  function unhtml(text) {
+    return text.replace(/&(#\d+|amp|quot|lt|gt|apos);/g, function (m, c) {
+      return c.charAt(0) === '#' ? String.fromCharCode(+c.slice(1)) : {amp: '&', quot: '"', lt: '<', gt: '>', apos: "'"}[c];
+    });
+  }
+
   function esportsGames(game, html) {
     var out = [], items = String(html || '').split('<div class="match-info"').slice(1);
     for (var i = 0; i < items.length; i++) {
@@ -857,13 +880,13 @@ var Data = (function () {
       if (!t || !tour || SMALL.test(tour[1])) continue;
       // A tournament not in the list still counts for the games page's search (a team's other games), not for the card.
       var shown = /match-info-tournament-name"><a [^>]*>(?:<span>)?([^<]+)/.exec(it);
-      if (!league) league = {id: 'other', name: shown ? shown[1] : tour[1].split('/')[0]};
+      if (!league) league = {id: 'other', name: unhtml(shown ? shown[1] : tour[1].split('/')[0])};
       var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
       for (var n = 1; n < side.length && team.length < 2; n++) {
         var dark = /team-template-darkmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]) || /<img [^>]*src="([^"]+)"/.exec(side[n]);
         var name = /class="name"[^>]*>(?:<a [^>]*title="([^"]*)"[^>]*>)?([^<]*)/.exec(side[n]);
-        team.push({name: ((name && (name[1] || name[2])) || 'TBD').replace(/ \(page does not exist\)$/, ''), logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
+        team.push({name: unhtml(((name && (name[1] || name[2])) || 'TBD').replace(/ \(page does not exist\)$/, '')), logo: dark && /^\/commons\//.test(dark[1]) ? 'https://liquipedia.net' + dark[1] : ''});
       }
       while (team.length < 2) team.push({name: 'TBD', logo: ''});
       out.push({t: +t[1] * 1000, a: team[0].name, b: team[1].name, aLogo: team[0].logo, bLogo: team[1].logo,

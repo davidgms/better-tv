@@ -941,3 +941,32 @@ html, body, #sky { background: #0E0D10; }
 }
 .night .round.focus.press, .key.focus.press, .night .key.focus.press, #sports .more.focus.press { background: #33205A; }
 .box .row.focus.press, #gamespage .row.focus.press, #gamespage .pick.focus.press, #gamespage .opt.focus.press { background: #5A2E1A; }
+
+/* MARK: - Favorites: a star after a favorite team's name, and a game's menu on the games page (OK on a game). The
+   menu is a dialog under its game: where to watch, then each team's star. Its edge is a border, so it shows on lite TVs
+   (no shadows) too. */
+.team .star { width: 22px; height: 22px; margin-left: 12px; vertical-align: -2px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
+#sports .team .star { width: 20px; height: 20px; }
+#gamespage .gmenu {
+  position: absolute; left: 400px; width: 640px; padding: 24px 20px 20px; border-radius: 12px; z-index: 3;
+  background: #28262D; border: 1px solid rgba(255, 255, 255, 0.07); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+}
+#gamespage .gmenu .head { padding: 0 16px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .ttl { font-size: 26px; font-weight: 600; color: #EDEBF0; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .sub { margin-top: 4px; font-size: 21px; color: #A9A5B0; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .gmenu .line { height: 1px; margin: 8px 16px; background: #3A3740; }
+#gamespage .gmenu .act {
+  position: relative; height: 64px; line-height: 58px; margin-bottom: 4px; padding: 0 13px 0 61px; border-radius: 5px;
+  border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box;
+  font-size: 27px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#gamespage .gmenu .act.focus { background: #34303D; border-color: #E86A2C; }
+#gamespage .gmenu .act.focus.press { background: #5A2E1A; }
+#gamespage .gmenu .note { float: right; margin-left: 18px; font-size: 21px; font-weight: 500; color: #A9A5B0; }
+#gamespage .gmenu .ic, #gamespage .gmenu .star { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; }
+#gamespage .gmenu .ic { border-radius: 6px; overflow: hidden; }
+#gamespage .gmenu .ic img { width: 100%; height: 100%; object-fit: contain; }
+#gamespage .gmenu .star { fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
+#gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
+#gamespage .gmenu .hint { padding: 12px 16px 0; font-size: 20px; font-weight: 500; color: #97939F; }
