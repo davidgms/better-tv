@@ -20,24 +20,24 @@ END = "/* end of Lavanda */"
 
 # dark → light. A color not here stays as it is (the plum of a focused button, the brand colors, white on plum).
 COLORS = {
-    "#0e0d10": "#F2EDF8", "#1c1428": "#E0D3F0", "#191222": "#E6DCF2",            # page, its shade, a tile's gap
-    "#17161a": "#FCFAFE", "#1a191d": "#F5F0FA", "#26242b": "#E2D8EE",            # card, photo placeholders
-    "#201e24": "#E8E0F2", "#28262d": "#FCFAFE", "#34303d": "#ECE2F7",            # raised, dialog, focused row
-    "#edebf0": "#1C1426", "#a9a5b0": "#5C5069", "#97939f": "#685C76",            # text, muted, hint
-    "#6f6b77": "#9C90AA", "#8c8894": "#776A86",                                  # disabled, an input with no signal
+    "#0e0d10": "#EBE1F7", "#1c1428": "#D8C6F0", "#191222": "#EBE1F7",            # page, its shade, a tile's gap
+    "#17161a": "#FFFFFF", "#1a191d": "#F5F0FA", "#26242b": "#E7DDF4",            # card, photo placeholders
+    "#201e24": "#EBE3F6", "#28262d": "#FFFFFF", "#34303d": "#EEE5F9",            # raised, dialog, focused row
+    "#edebf0": "#1C1426", "#a9a5b0": "#3F3450", "#97939f": "#4A3F5A",            # text, muted, hint
+    "#6f6b77": "#7F7394", "#8c8894": "#7F7394",                                  # disabled, an input with no signal
     "#e86a2c": "#D9581C", "#f08a4b": "#D9581C", "#3a1e10": "#FADFD0",            # focus ring, stars, on (chosen)
-    "#3e3b44": "#D3C8E0", "#2f2c35": "#D3C6E3", "#3a3740": "rgba(28, 20, 38, 0.09)",  # switch off, line, menu line
+    "#3e3b44": "#D2C4E6", "#2f2c35": "#C9B8E2", "#3a3740": "rgba(28, 20, 38, 0.12)",  # switch off, line, menu line
     "#a07ceb": "#9C7AE6", "#5a2e1a": "#F6D2BE",                                  # plum ring, a pressed row
     "#e8b04a": "#9A6200", "#30d158": "#1F8A3B", "#ff453a": "#C8261D",            # warning, prices up and down
-    "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#5C5069",            # Free My TV's night text
-    "rgba(255,255,255,0.06)": "rgba(28, 20, 38, 0.07)", "rgba(255,255,255,0.07)": "rgba(28, 20, 38, 0.09)",
-    "rgba(255,255,255,0.08)": "rgba(28, 20, 38, 0.07)", "rgba(255,255,255,0.14)": "rgba(28, 20, 38, 0.14)",
-    "rgba(255,255,255,0.05)": "rgba(28, 20, 38, 0.05)", "rgba(173,164,194,0.14)": "rgba(28, 20, 38, 0.09)",
+    "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#3F3450",            # Free My TV's night text
+    "rgba(255,255,255,0.06)": "rgba(60, 30, 90, 0.10)", "rgba(255,255,255,0.07)": "rgba(28, 20, 38, 0.12)",
+    "rgba(255,255,255,0.08)": "rgba(60, 30, 90, 0.10)", "rgba(255,255,255,0.14)": "rgba(28, 20, 38, 0.14)",
+    "rgba(255,255,255,0.05)": "rgba(28, 20, 38, 0.05)", "rgba(173,164,194,0.14)": "rgba(28, 20, 38, 0.12)",
     "rgba(255,255,255,0.95)": "#1C1426", "rgba(255,255,255,0.92)": "#1C1426", "rgba(255,255,255,0.85)": "#1C1426",
-    "rgba(255,255,255,0.8)": "#1C1426", "rgba(255,255,255,0.7)": "#5C5069", "rgba(255,255,255,0.68)": "#5C5069",
-    "rgba(255,255,255,0.65)": "#5C5069", "rgba(255,255,255,0.6)": "#5C5069", "rgba(255,255,255,0.42)": "#776A86",
-    "rgba(245,245,247,0.62)": "#5C5069", "rgba(245,245,247,0.6)": "#5C5069", "rgba(245,245,247,0.4)": "#685C76",
-    "rgba(237,235,240,0.4)": "rgba(28, 20, 38, 0.25)", "rgba(0,0,0,0.72)": "rgba(224, 211, 240, 0.94)",
+    "rgba(255,255,255,0.8)": "#1C1426", "rgba(255,255,255,0.7)": "#3F3450", "rgba(255,255,255,0.68)": "#3F3450",
+    "rgba(255,255,255,0.65)": "#3F3450", "rgba(255,255,255,0.6)": "#3F3450", "rgba(255,255,255,0.42)": "#4A3F5A",
+    "rgba(245,245,247,0.62)": "#3F3450", "rgba(245,245,247,0.6)": "#3F3450", "rgba(245,245,247,0.4)": "#4A3F5A",
+    "rgba(237,235,240,0.4)": "rgba(28, 20, 38, 0.25)", "rgba(0,0,0,0.72)": "rgba(216, 198, 240, 0.94)",
     "rgba(48,209,88,0.2)": "rgba(31, 138, 59, 0.12)", "rgba(255,69,58,0.2)": "rgba(200, 38, 29, 0.1)",
 }
 PROPS = {"color", "background", "background-color", "background-image", "border", "border-color", "border-top",
@@ -52,29 +52,34 @@ FIXES = """
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
 .light #banner .dots span.on { background: #B54A14; }
-.light .toggle::after { background: #6E6280; }
+.light .toggle::after { background: #5E5272; }
 .light .toggle.on::after { background: #FFFFFF; }
 /* The drawer is a page of its own: no black film over the light page when it opens. */
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */
 .light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
 /* A tile on a card (a team with no logo, a meter's track): raised, not the card's own white. */
-.light #favpage .fcard .mono, .light #system .meter .bar { background: #E8E0F2; }
+.light #favpage .fcard .mono, .light #system .meter .bar { background: #EBE3F6; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
-  box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 12px 32px rgba(60, 30, 90, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 12px 32px rgba(60, 30, 90, 0.14);
 }
 .light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box,
 .light #about .box, .light #photopick .box, .light #sportspick .box, .light #toast, .light #gamespage .gmenu,
-.light #gamespage .menu { box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 30px 70px rgba(60, 30, 90, 0.2); }
-.light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: 0 6px 16px rgba(60, 30, 90, 0.14); }
+.light #gamespage .menu { box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 30px 70px rgba(60, 30, 90, 0.26); }
+.light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: 0 6px 16px rgba(60, 30, 90, 0.18); }
 /* A focused header button's name: in a bubble, so it reads on the light page. */
 .light.night .round .tip {
-  left: 50%; width: auto; margin-left: 0; padding: 8px 16px; border-radius: 6px; color: #1C1426; background: #FCFAFE;
+  left: 50%; width: auto; margin-left: 0; padding: 8px 16px; border-radius: 6px; color: #1C1426; background: #FFFFFF;
   -webkit-transform: translateX(-50%); transform: translateX(-50%);
-  box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.07), 0 8px 24px rgba(60, 30, 90, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 8px 24px rgba(60, 30, 90, 0.16);
 }
 .light.night .round.last .tip { left: auto; right: -10px; -webkit-transform: none; transform: none; }
+/* Header buttons and the weather chip sit on the page: white like the cards (the cards' own buttons stay raised). */
+.light.night .round, .light #status .chip { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+/* On the photo: a light date pill and light dots, whatever the mode. */
+.light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
 """.strip()
 
 
