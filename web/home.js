@@ -808,6 +808,7 @@
       whenBox(row, g.t, now);
       teamsBox(row, g);
       el('div', 'league', row, g.league);
+      fitTeams(row);
     }
     updateFocus();
   }
@@ -915,6 +916,7 @@
       el('div', 'league', row, g.league);
       // Where to watch: an esports championship's official stream, or ESPN's channels (in their country)
       if (g.watch) el('div', 'watch', row, g.watchIn ? g.watchIn.toUpperCase() + ' · ' + g.watch : g.watch);
+      fitTeams(row);
       hover(row, Z.GAMES, i);
     }
     focusGames();
@@ -926,7 +928,10 @@
     var picks = page.querySelectorAll('.pick');
     for (var p = 0; p < picks.length; p++) setClass(picks[p], 'focus', on && st.grow === -3 + p && st.gdrop < 0);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
-    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.grow === i && st.gact < 0);
+    for (var i = 0; i < rows.length; i++) {
+      setClass(rows[i], 'focus', on && st.grow === i && st.gact < 0);
+      setClass(rows[i], 'owner', on && st.grow === i && st.gact >= 0);   // the game the menu is for
+    }
     var opts = page.querySelectorAll('.menu .opt');
     for (var o = 0; o < opts.length; o++) setClass(opts[o], 'focus', o === st.gdrop);
     var acts = page.querySelectorAll('.gmenu .act');
@@ -966,8 +971,7 @@
     }
     if (g.b) [g.a, g.b].forEach(function (team) {
       if (team === 'TBD') return;
-      var label = Prefs.isFav(g.kind, team) ? trf('Remove {team} from favorites', {team: team}) : trf('Favorite {team}', {team: team});
-      out.push({label: label, team: team, group: 1});
+      out.push({label: Prefs.isFav(g.kind, team) ? tr('Remove {team} from favorites') : tr('Favorite {team}'), team: team, group: 1});
     });
     return out;
   }
@@ -1013,13 +1017,21 @@
         var k = shelfKey(it.app), ic = el('span', 'ic', act), src = logos[it.app.id] || it.app.icon;
         ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
         if (src) el('img', '', ic).src = src;
-      } else star(act, Prefs.isFav(g.kind, it.team));
-      act.appendChild(document.createTextNode(it.label));
+        act.appendChild(document.createTextNode(it.label));
+      } else {   // "Tirar {team} dos favoritos": the name apart, so a long one shortens and the words around it stay
+        star(act, Prefs.isFav(g.kind, it.team));
+        var part = it.label.split('{team}');
+        act.appendChild(document.createTextNode(part[0]));
+        el('span', 'name', act, it.team);
+        act.appendChild(document.createTextNode(part[1] || ''));
+      }
       hover(act, Z.GAMES, -200 - i);
     }
     el('div', 'hint', m, tr('OK picks · Back closes'));
+    var acts = m.querySelectorAll('.act');   // 640 to 820 px wide: past that, a team's name shortens
+    for (var a = 0; a < acts.length; a++) if (acts[a].querySelector('.name')) squeeze(acts[a], [acts[a].querySelector('.name')]);
     var row = 104 + (st.grow - gamesFirst(gamesShown.length)) * 104, top = row + 92 + 8;
-    if (56 + top + m.offsetHeight > 1040) top = row - 8 - m.offsetHeight;
+    if (56 + top + m.offsetHeight > 1020) top = row - 8 - m.offsetHeight;   // too low: above its game
     m.style.top = top + 'px';
   }
 
@@ -1083,8 +1095,28 @@
       };
       img.src = src;
     }
-    el('span', '', t, name);
+    el('span', 'name', t, name);
     if (fav) star(t, true);
+  }
+
+  /** A line too long for its box: its names shorten, the longest first, a letter at a time, down to 4 and an ellipsis,
+   *  so what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. A CSS ellipsis would cut
+   *  the whole line's end instead. ponytail: a layout per letter; fine for the few lines that overflow. */
+  function squeeze(line, names) {
+    var full = [], i, n;
+    for (i = 0; i < names.length; i++) full.push(names[i].textContent);
+    while (line.scrollWidth > line.clientWidth) {
+      for (n = -1, i = 0; i < full.length; i++) if (full[i].length > 4 && (n < 0 || full[i].length > full[n].length)) n = i;
+      if (n < 0) return;
+      full[n] = full[n].slice(0, -1);
+      names[n].textContent = full[n].replace(/\s+$/, '') + '…';
+    }
+  }
+
+  /** The second team starred: its star is the line's end, so the names give way, not the star. */
+  function fitTeams(row) {
+    var teams = row.querySelector('.teams'), last = teams && teams.lastChild;
+    if (last && last.querySelector && last.querySelector('.star')) squeeze(teams, teams.querySelectorAll('.name'));
   }
 
   // MARK: - Shelf
