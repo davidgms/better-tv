@@ -1329,10 +1329,14 @@
     }
   }
 
-  /** The second team starred: its star is the line's end, so the names give way, not the star. */
+  /** The second team starred: its star is the line's end, so the names give way, not the star. Again as each logo
+   *  arrives: a logo still loading takes no room yet. */
   function fitTeams(row) {
     var teams = row.querySelector('.teams'), last = teams && teams.lastChild;
-    if (last && last.querySelector && last.querySelector('.star')) squeeze(teams, teams.querySelectorAll('.name'));
+    if (!last || !last.querySelector || !last.querySelector('.star')) return;
+    squeeze(teams, teams.querySelectorAll('.name'));
+    var imgs = teams.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete) imgs[i].addEventListener('load', function () { fitTeams(row); });
   }
 
   // MARK: - Shelf
@@ -2864,8 +2868,9 @@
   renderAll();
   renderBanner();
   renderSports();
-  // The names are measured to fit (fitTeams): again once the font is in, or a fallback font's widths stay.
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { sportsShown = ''; renderSports(); });
+  // The names are measured to fit (fitTeams): again once Sora is in, or a fallback font's widths stay. load(), not
+  // ready: ready can come before the page has even asked for the font.
+  if (document.fonts && document.fonts.load) document.fonts.load('600 26px Sora').then(function () { sportsShown = ''; renderSports(); });
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) { network = n; renderStatus(); });
