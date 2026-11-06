@@ -118,8 +118,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-weight: 500;
   line-height: 68px;
   color: #6E6E73;
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 0.17s, box-shadow 0.2s, color 0.17s;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 0.17s, box-shadow 0.2s, color 0.17s;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.17s, box-shadow 0.2s, color 0.17s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.17s, box-shadow 0.2s, color 0.17s;
 }
 .tab.on { font-weight: 600; color: #1D1D1F; }
 .tab.focus {
@@ -165,8 +165,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
   box-shadow: 0 6px 26px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
   color: #1D1D1F;
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s, background-color 0.17s;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s, background-color 0.17s;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s, background-color 0.17s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s, background-color 0.17s;
 }
 .round .sym { position: absolute; left: 20px; top: 20px; width: 28px; height: 28px; }
 .round.focus { background: #FFF; -webkit-transform: scale(1.1); transform: scale(1.1); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24); }
@@ -209,8 +209,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   position: absolute;
   top: 262px;
   height: 442px;
-  -webkit-transition: -webkit-transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
-  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  -webkit-transition: -webkit-transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .card .img {
   position: absolute;
@@ -348,8 +348,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   overflow: hidden;
   color: #FFF;
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.14);
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s, opacity 0.3s;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s, opacity 0.3s;
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s, opacity 0.3s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s, opacity 0.3s;
 }
 .tile img { position: absolute; left: 50%; top: 50%; max-width: 76%; max-height: 62%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
 /* a logo lifted off the TV's icon (home.js): as large as the tile allows */
@@ -414,8 +414,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border-radius: 20px;
   text-align: center;
   color: #1D1D1F;
-  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.19s, background-color 0.14s;
-  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.19s, background-color 0.14s;
+  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s;
+  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s;
 }
 .key .sym { position: absolute; left: 50%; top: 33px; width: 34px; height: 34px; margin-left: -17px; }
 .key .label { position: absolute; left: 8px; right: 8px; top: 82px; font-size: 23px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -488,8 +488,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border-radius: 22px;
   overflow: hidden;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
-  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.19s;
-  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.19s;
+  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s;
+  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s;
 }
 .cell .face img { position: absolute; left: 50%; top: 50%; max-width: 70%; max-height: 60%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
 .cell .face img.logo { width: 64%; height: 46%; max-width: none; max-height: none; object-fit: contain; }
@@ -724,84 +724,92 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #photopick .hint { text-align: center; }
 #photopick .hint.meter { color: rgba(255, 255, 255, 0.85); font-feature-settings: 'tnum'; }
 
-/* MARK: - Dusk: the Better TV look. A deep purple night, cards with a thin ember line on their top edge and deep
-   shadows, orange for what you press, Sora. One big glow only (the recent block): glows cost old TVs the most. */
+/* MARK: - Graphite: the Better TV look (docs/design.md, version E). Plum-gray graphite carries the screen; two dark
+   accents carry meaning, never decoration. Ember (orange): the focus ring on apps and rows, what is on or chosen, and
+   today. Plum (purple): a system button with focus, and the meters. Flat surfaces that get lighter as they rise, a
+   faint edge, small corners (8 px on a tile or a button), and one dark plum shade toward the bottom of the screen.
+   Lite TVs (1 GB) turn every box-shadow off, so each focus is a real border or a fill.
+
+   bg #0E0D10 → #1C1428 at the bottom · card #17161A · raised #201E24 · dialog #28262D · focused row #34303D
+   text #EDEBF0 · muted #A9A5B0 · hint #97939F (4.9:1 on a dialog) · edge rgba(255,255,255,0.06)
+   ember #E86A2C (focus ring, 5.9:1 on bg) · ember on #C8561E (switch, chosen tab) · ember light #F08A4B (today, 7:1)
+   plum #4A2F7A (button focus fill, white text 10:1) · plum ring #A07CEB (6:1 on bg) · plum pressed #33205A
+   meter #8A62D8 */
 
 @font-face {
   font-family: 'Sora';
   src: url('fonts/SoraVariable.ttf') format('truetype');
   font-weight: 100 800;
 }
-body { font-family: 'Sora', 'Inter', 'LG Smart UI', 'Helvetica Neue', Arial, sans-serif; color: #F7F2FF; }
-html, body, #sky, .night #sky .night { background: #0B0814; }
-.night #sky .night {
-  background: -webkit-radial-gradient(88% 115%, 1000px 760px, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%), #0B0814;
-  background: radial-gradient(1000px 760px at 88% 115%, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%), #0B0814;
-}
+body { font-family: 'Sora', 'Inter', 'LG Smart UI', 'Helvetica Neue', Arial, sans-serif; color: #EDEBF0; }
+html, body, #sky { background: #0E0D10; }
+.night #sky .night, #gamespage { background: -webkit-linear-gradient(top, #0E0D10 40%, #1C1428); background: linear-gradient(#0E0D10 40%, #1C1428); }
 .night #sky .veil { background: transparent; }
 
-.night #clock { color: #F7F2FF; font-size: 68px; font-weight: 300; top: 60px; }
-.night #clock .date { color: #ADA4C2; font-size: 26px; font-weight: 400; }
+.night #clock { color: #EDEBF0; font-size: 68px; font-weight: 300; top: 60px; }
+.night #clock .date { color: #A9A5B0; font-size: 26px; font-weight: 400; }
 #quotes { display: none; }   /* the prices stay in the drawer below the shelf */
 
-/* Top right: the weather and the connection, then the buttons (Live TV, Inputs, Settings in orange). */
+/* Top right: the weather and the connection, then the buttons (Screensaver, Settings). */
 #status { position: absolute; right: 248px; top: 69px; height: 68px; white-space: nowrap; }
 #status .chip {
   display: inline-block; vertical-align: top; height: 68px; line-height: 68px; padding: 0 26px; margin-left: 14px;
-  border-radius: 22px; background: #17122A; font-size: 26px; font-weight: 600; color: #F7F2FF;
-  box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5);
+  border-radius: 8px; background: #201E24; font-size: 26px; font-weight: 600; color: #EDEBF0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 #status .chip .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 12px; }
-#status .chip .sym.warm { background-color: #FF7A30; }
-#status .chip .dim { margin-left: 12px; font-weight: 400; color: #ADA4C2; }
+#status .chip .dim { margin-left: 12px; font-weight: 400; color: #A9A5B0; }
 #status .round-chip { padding: 0 19px; }
 #status .round-chip .sym { margin-right: 0; }
-#status .round-chip.off .sym { background-color: #ADA4C2; }
-.night .round { background: #17122A; border-radius: 22px; color: #F7F2FF; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
-.night .round.focus { background: #FF8A3D; color: #FFFFFF; box-shadow: 0 0 0 3px #FFC09A, 0 14px 34px rgba(255, 106, 26, 0.5); }
+#status .round-chip.off .sym { background-color: #97939F; }
+.night .round { background: #201E24; border-radius: 8px; color: #EDEBF0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.night .round.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; -webkit-transform: scale(1.05); transform: scale(1.05); }
+.round::after, .key::after, #sports .more::after {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #A07CEB;
+  -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; pointer-events: none;
+}
+.round.focus::after, .key.focus::after, #sports .more.focus::after { opacity: 1; }
 
-/* The photos: a dark violet frame with the ember line, and dots for which photo shows. */
-#banner { background: #140F22; border-radius: 32px; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
-#banner .empty { color: #ADA4C2; }
+/* The photos and the games: cards a step above the background, with a faint edge. */
+#banner, #sports { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+#banner .empty { color: #A9A5B0; }
+#banner .info { border-radius: 6px; background: rgba(14, 13, 16, 0.72); color: #EDEBF0; }
 #banner .dots { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 1; text-align: center; }
-#banner .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 5px; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); border-radius: 4px; background: #4A3E62; -webkit-transition: width 0.3s; transition: width 0.3s; }
-#banner .dots span.on { width: 32px; background: #FF7A30; }
+#banner .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px; background: rgba(237, 235, 240, 0.4); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots span.on { width: 32px; background: #F08A4B; }
 
-/* The sports card: the same violet frame as the photos. */
-#sports { background: #140F22; box-shadow: inset 0 2px 0 rgba(255, 130, 60, 0.35), 0 30px 70px rgba(0, 0, 0, 0.6); }
+#sports .head { color: #EDEBF0; }
+#sports .empty { color: #A9A5B0; }
+#sports .game { border-top-color: rgba(255, 255, 255, 0.07); }
+#sports .when b { color: #EDEBF0; }
+#sports .when b.today, #gamespage .row .when b.today { color: #F08A4B; }
+#sports .when span, #sports .teams i, #sports .league { color: #A9A5B0; }
+#sports .league { font-size: 22px; }
+/* The button to the games page, top right. */
+#sports .more { position: absolute; right: 34px; top: 26px; width: 52px; height: 52px; border-radius: 6px; background: #201E24; color: #A9A5B0; -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+#sports .more .sym { position: absolute; left: 14px; top: 14px; width: 24px; height: 24px; }
+#sports .more.focus { background: #4A2F7A; color: #FFFFFF; -webkit-transform: scale(1.05); transform: scale(1.05); }
 
-/* The apps: no glass bar behind them, each tile with the ember line and its own shadow; focused, an orange ring. */
+/* The apps: no bar behind them, no shadows (they don't show on graphite, and cost the TV a repaint); focused, a tile
+   grows 10% inside an ember ring with a thin dark gap, so the ring shows on an orange logo too. */
 .night #platter { background: transparent; box-shadow: none; }
-.night #platter .more { color: #ADA4C2; }
-.tile { border-radius: 22px; }
-.night .tile { box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.35), 0 10px 22px rgba(0, 0, 0, 0.45); }
-.tile.focus, .night .tile.focus { -webkit-transform: scale(1.15); transform: scale(1.15); box-shadow: 0 0 0 3px #FF8A3D, 0 18px 40px rgba(255, 106, 26, 0.35); }
-/* The focus ring as a real border, drawn inside the tile: lite TVs (1 GB) turn every box-shadow off, so the ring above
-   never shows there. And only a faint shine on the focused tile's top half (it read as a shadow). */
-.tile::before {
-  content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; border-radius: inherit;
-  border: 3px solid #FF8A3D; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0;
+.night #platter .more { color: #A9A5B0; }
+.tile { border-radius: 8px; }
+.night .tile, .tile.focus, .night .tile.focus { box-shadow: none; }
+.tile.focus, .night .tile.focus { -webkit-transform: scale(1.1); transform: scale(1.1); }
+#recent.focus { -webkit-transform: scale(1.06); transform: scale(1.06); }
+.tile::before, .tile::after {
+  content: ''; position: absolute; z-index: 1; opacity: 0; background: none; pointer-events: none;
+  -webkit-box-sizing: border-box; box-sizing: border-box;
 }
-.tile.focus::before { opacity: 1; }
-.tile::after {
-  background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
-  background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
-}
+.tile::before { left: 0; top: 0; right: 0; bottom: 0; height: auto; border-radius: inherit; border: 3px solid #E86A2C; }
+.tile::after { left: 3px; top: 3px; right: 3px; bottom: 3px; height: auto; border-radius: 5px; border: 2px solid #191222; }
+.tile.focus::before, .tile.focus::after { opacity: 1; }
+#recent .tag { font-size: 22px; color: #A9A5B0; }
+#shelfsep { background: #2F2C35; }
 
-/* The drawer, the sheets and the placeholders, in the same violet. */
-.night .glass { background: #17122A; box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); }
-.night .key.focus, .key.focus { background: #FF6A1A; color: #FFFFFF; box-shadow: 0 14px 34px rgba(255, 106, 26, 0.45); }
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
-  background: -webkit-linear-gradient(top, rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
-  background: linear-gradient(rgba(30, 22, 48, 0.98), rgba(16, 11, 28, 0.98));
-  box-shadow: inset 0 2px 0 rgba(255, 140, 70, 0.4), 0 40px 90px rgba(0, 0, 0, 0.65);
-}
-.box .row.focus { background: rgba(255, 122, 48, 0.16); box-shadow: inset 0 0 0 2px rgba(255, 138, 61, 0.6); }
-.toggle.on { background: #FF6A1A; }
-.skel { background: #1A1430 !important; }
-
-/* MARK: - The drawer as its own page: the header stays, the photos, the games and the apps go, and the drawer fills
-   the screen below the header: inputs and shortcuts, the weather, the TV's CPU and RAM. */
+/* The drawer, as its own page: the header stays, the photos, the games and the apps go, and the drawer fills the
+   screen below the header: inputs and shortcuts, the weather, the TV's CPU and RAM. */
 .drawer-open #home { -webkit-transform: none; transform: none; }
 .drawer-open #top { opacity: 1; }
 #banner, #sports, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
@@ -812,62 +820,124 @@ html, body, #sky, .night #sky .night { background: #0B0814; }
 #drawer .key { top: 282px; }
 #drawer .panel { top: 450px; }
 #drawer #system { top: 786px; left: 80px; width: 1760px; height: 222px; }
+.night .row-title { color: #A9A5B0; }
+.night .glass { background: #17161A; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.key { border-radius: 8px; }
+.night .key.off { color: #8C8894; }
+.key.focus, .night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; -webkit-transform: scale(1.05); transform: scale(1.05); }
+.panel { border-radius: 10px; }
+#prices .coin .c { border-radius: 9px; }
 #system .meter { position: absolute; top: 82px; width: 800px; }
 #system .meter:nth-of-type(2) { left: 34px; }
 #system .meter:nth-of-type(3) { left: 926px; }
-#system .meter .name { font-size: 25px; font-weight: 500; color: #ADA4C2; }
-#system .meter .pct { position: absolute; left: 90px; top: -10px; font-size: 44px; font-weight: 600; color: #F7F2FF; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#system .meter .note { position: absolute; right: 0; top: 2px; font-size: 23px; color: #ADA4C2; }
-#system .meter .bar { margin-top: 38px; height: 14px; border-radius: 7px; background: rgba(173, 164, 194, 0.18); overflow: hidden; }
-#system .meter .fill { height: 100%; border-radius: 7px; background: #FF8A3D; }
-#system .meter .fill.high { background: #FF4D4D; }
+#system .meter .name { font-size: 25px; font-weight: 500; color: #A9A5B0; }
+#system .meter .pct { position: absolute; left: 90px; top: -10px; font-size: 44px; font-weight: 600; color: #EDEBF0; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#system .meter .note { position: absolute; right: 0; top: 2px; font-size: 23px; color: #A9A5B0; }
+#system .meter .bar { margin-top: 38px; height: 14px; border-radius: 4px; background: #28262D; overflow: hidden; }
+#system .meter .fill { height: 100%; border-radius: 4px; background: #8A62D8; }
+#system .meter .fill.high { background: #E5484D; }
 
-/* The games card's filters: icon only, on the card's top right; on is orange, off is dim. */
+/* All Apps: the focused app grows 5% inside the ember ring (a border: lite TVs have no shadows). */
+.sheet { background: rgba(0, 0, 0, 0.72); }
+.sheet h2 { color: #EDEBF0; }
+.cell .face { border-radius: 8px; box-shadow: none; }
+.cell .face::after { content: ''; pointer-events: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #E86A2C; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; }
+.cell.focus .face { -webkit-transform: scale(1.05); transform: scale(1.05); box-shadow: none; }
+.cell.focus .face::after { opacity: 1; }
+.cell .label { color: #A9A5B0; }
+.cell.focus .label { color: #EDEBF0; }
+.flat .cell.focus .face { box-shadow: none !important; }
+
+/* The settings sheets: 1000 px wide, nine rows, a dialog a step above the cards. The focused row lightens inside an
+   ember ring; a switch that is on is ember. */
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
+  left: 460px; top: 90px; width: 1000px; border-radius: 12px;
+  background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.box .title .sym { color: #A9A5B0; }
+.box .row { border-radius: 7px; }
+.box .row::before { content: ''; pointer-events: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #E86A2C; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; }
+.box .row.focus { background: #34303D; box-shadow: none; }
+.box .row.focus::before { opacity: 1; }
+.box .row .value { color: #EDEBF0; }
+.box .row .value .chev { color: #97939F; }
+.box .row.dim { color: #97939F; }
+.box .hint { color: #97939F; }
+.box .hint.warn { color: #E8B04A; }
+#photopick .hint.meter { color: #EDEBF0; }
+.toggle { background: #3E3B44; border-radius: 11px; }
+.toggle::after { background: #A9A5B0; border-radius: 7px; box-shadow: none; }
+.toggle.on { background: #C8561E; }
+.toggle.on::after { background: #FFFFFF; }
+#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
+
+/* Next games: two tabs (the chosen one dark ember, with an ember edge), then rows with a logo. */
+.box .gametabs { padding: 0 14px 18px; }
+.box .gametab { display: inline-block; padding: 8px 24px 8px 20px; margin-right: 10px; border-radius: 6px; border: 2px solid transparent; font-size: 26px; font-weight: 600; color: #A9A5B0; background: #201E24; }
+.box .gametab .sym { width: 26px; height: 26px; margin-right: 10px; vertical-align: -5px; }
+.box .gametab.on { color: #EDEBF0; background: #3A1E10; border-color: #C8561E; }
+.box .row .logo { display: inline-block; width: 44px; height: 44px; margin-right: 20px; vertical-align: -10px; text-align: center; }
+.box .row .logo img { max-width: 44px; max-height: 44px; vertical-align: middle; }
+.box .row .logo .sym { width: 36px; height: 36px; margin-top: 4px; }
 .box .title .gamelogo { width: 40px; height: 40px; object-fit: contain; vertical-align: -7px; margin-right: 14px; }
 
-/* The games card's button to its page, top right. */
-#sports .more { position: absolute; right: 34px; top: 26px; width: 52px; height: 52px; border-radius: 16px; background: rgba(173, 164, 194, 0.12); color: #ADA4C2; }
-#sports .more .sym { position: absolute; left: 14px; top: 14px; width: 24px; height: 24px; }
-#sports .more.focus { background: #FF8A3D; color: #FFFFFF; -webkit-transform: scale(1.1); transform: scale(1.1); }
+/* Placeholders, the toast and the screensaver's clock: flat graphite too. */
+.skel { background: #201E24 !important; }
+.skel .shine {
+  background: -webkit-linear-gradient(left, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0) 100%);
+}
+/* The toast: below the header, so it never covers the time or the buttons. */
+#toast { top: 156px; border-radius: 8px; color: #EDEBF0; background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+#saver .clock { border-radius: 12px; background: rgba(14, 13, 16, 0.62); box-shadow: none; }
 
-/* The games page: full screen, a dropdown and a search on top, then the games (8 at once, 104 px each). */
-#gamespage { background: #0B0814; }
+/* The games page: full screen, two dropdowns and a search on top, then the games (8 at once, 104 px each). */
 #gamespage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
-#gamespage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #F7F2FF; }
-#gamespage .pick, #gamespage .search { position: absolute; top: 0; height: 64px; line-height: 58px; border-radius: 20px; background: #17122A; color: #F7F2FF; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+#gamespage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #EDEBF0; }
+#gamespage .pick, #gamespage .search { position: absolute; top: 0; height: 64px; line-height: 58px; border-radius: 7px; background: #201E24; color: #EDEBF0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; }
 #gamespage .pick { left: 480px; width: 340px; padding: 0 24px; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #gamespage .pick.date { left: 840px; width: 320px; }
 #gamespage .pick .label { display: inline-block; max-width: 210px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 #gamespage .pick.date .label { max-width: 200px; }
 #gamespage .pick img, #gamespage .pick .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 14px; object-fit: contain; }
-#gamespage .pick .sym:last-child { position: absolute; right: 20px; top: 18px; width: 22px; height: 22px; margin: 0; color: #ADA4C2; }
+#gamespage .pick .sym:last-child { position: absolute; right: 20px; top: 18px; width: 22px; height: 22px; margin: 0; color: #A9A5B0; }
 #gamespage .search { left: 1180px; width: 580px; }
-#gamespage .search .sym { position: absolute; left: 20px; top: 16px; width: 26px; height: 26px; color: #ADA4C2; }
-#gamespage .search input { position: absolute; left: 60px; right: 18px; top: 0; height: 58px; border: 0; outline: 0; background: transparent; color: #F7F2FF; font: inherit; }
+#gamespage .search .sym { position: absolute; left: 20px; top: 16px; width: 26px; height: 26px; color: #A9A5B0; }
+#gamespage .search input { position: absolute; left: 60px; right: 18px; top: 0; height: 58px; border: 0; outline: 0; background: transparent; color: #EDEBF0; font: inherit; }
+#gamespage .search input::-webkit-input-placeholder { color: #97939F; }
+#gamespage .search input::placeholder { color: #97939F; }
 /* Focus: a real border, not a shadow (lite TVs, 1 GB, turn every box-shadow off). */
 #gamespage .pick, #gamespage .search, #gamespage .row { border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; }
-#gamespage .pick.focus, #gamespage .search.focus { border-color: #FF8A3D; background: #241A3A; }
+#gamespage .pick.focus, #gamespage .search.focus { border-color: #E86A2C; background: #28262D; }
 #gamespage .list { position: absolute; left: 0; right: 0; top: 104px; height: 832px; overflow: hidden; }
 #gamespage .rows { -webkit-transition: -webkit-transform 0.2s; transition: transform 0.2s; }
-#gamespage .row { position: relative; height: 92px; margin-bottom: 12px; border-radius: 22px; background: #140F22; padding: 0 0 0 230px; line-height: 1.25; font-size: 24px; white-space: normal; }
-#gamespage .row.focus { border-color: #FF8A3D; background: #1D1630; }
+#gamespage .row { position: relative; height: 92px; margin-bottom: 12px; border-radius: 8px; background: #17161A; padding: 0 0 0 230px; line-height: 1.25; font-size: 24px; white-space: normal; }
+#gamespage .row::before { display: none; }
+#gamespage .row.focus { border-color: #E86A2C; background: #201E24; }
 #gamespage .row .when { position: absolute; left: 28px; top: 14px; width: 130px; }
-#gamespage .row .when b { display: block; font-size: 24px; font-weight: 600; color: #FF8A3D; white-space: nowrap; }
-#gamespage .row .when span { display: block; font-size: 24px; color: #ADA4C2; }
-#gamespage .row .kind { position: absolute; left: 164px; top: 28px; width: 36px; height: 36px; text-align: center; color: #ADA4C2; }
+#gamespage .row .when b { display: block; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; }
+#gamespage .row .when span { display: block; font-size: 24px; color: #A9A5B0; }
+#gamespage .row .kind { position: absolute; left: 164px; top: 28px; width: 36px; height: 36px; text-align: center; color: #A9A5B0; }
 #gamespage .row .kind img, #gamespage .row .kind .sym { width: 36px; height: 36px; object-fit: contain; }
-#gamespage .row .teams { padding-top: 12px; width: 900px; height: 40px; font-size: 30px; font-weight: 600; color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #ADA4C2; font-weight: 400; }
+#gamespage .row .teams { padding-top: 12px; width: 900px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #A9A5B0; font-weight: 400; }
 #gamespage .row .team img { width: auto; height: 34px; max-width: 76px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
-#gamespage .row .league { width: 900px; font-size: 21px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gamespage .row .watch { position: absolute; right: 28px; top: 0; width: 560px; height: 92px; line-height: 92px; text-align: right; font-size: 22px; color: #D9CFF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #ADA4C2; }
-#gamespage .menu { position: absolute; left: 480px; top: 76px; width: 340px; padding: 10px; border-radius: 22px; background: #1D1630; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7); z-index: 2; }
-#gamespage .opt { height: 58px; line-height: 58px; padding: 0 18px; border-radius: 14px; font-size: 24px; font-weight: 600; color: #F7F2FF; white-space: nowrap; }
+#gamespage .row .league { width: 900px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .watch { position: absolute; right: 28px; top: 0; width: 560px; height: 86px; line-height: 86px; text-align: right; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
+/* A dropdown: a dialog-gray menu; the focused choice lightens inside the ember ring, the chosen one is ember text. */
+#gamespage .menu { position: absolute; left: 480px; top: 76px; width: 340px; padding: 10px; border-radius: 8px; background: #28262D; border: 1px solid rgba(255, 255, 255, 0.08); z-index: 2; }
+#gamespage .menu.days { left: 840px; width: 320px; }
+#gamespage .opt { height: 58px; line-height: 58px; padding: 0 18px; border-radius: 5px; border: 3px solid transparent; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; }
 #gamespage .opt .mark { display: inline-block; width: 30px; margin-right: 14px; text-align: center; }
 #gamespage .opt .mark img, #gamespage .opt .mark .sym { width: 28px; height: 28px; vertical-align: -6px; object-fit: contain; }
-#gamespage .opt.on { color: #FF8A3D; }
-#gamespage .opt.focus { background: #FF8A3D; color: #FFFFFF; }
-#gamespage .menu.days { left: 840px; width: 320px; }
-#gamespage .opt { border: 3px solid transparent; }
-#gamespage .opt.focus { border-color: #FFC09A; }
+#gamespage .opt.on { color: #F08A4B; }
+#gamespage .opt.focus { background: #34303D; border-color: #E86A2C; }
+
+/* Pressed: OK went down (home.js pressed). For a moment the focus sinks back, or its row warms, so the press is seen
+   before an app takes a second to open. */
+.night .tile.focus.press, #recent.focus.press, .key.focus.press, .round.focus.press, #sports .more.focus.press, .cell.focus.press .face {
+  -webkit-transform: scale(1); transform: scale(1);
+}
+.night .round.focus.press, .key.focus.press, .night .key.focus.press, #sports .more.focus.press { background: #33205A; }
+.box .row.focus.press, #gamespage .row.focus.press, #gamespage .pick.focus.press, #gamespage .opt.focus.press { background: #5A2E1A; }
