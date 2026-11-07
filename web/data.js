@@ -117,8 +117,8 @@ var Prefs = (function () {
       this.set('servicesOff', list);
     },
     /** Favorite teams: [{k: "kind:name", the name plain (esports and league games have no ESPN id), kind, name, logo,
-     *  id (ESPN's)}], kept with their name and logo for the favorites page when they have no game soon. At first the three
-     *  teams the games card follows (TEAMS in Data), as ESPN names them. */
+     *  id (ESPN's), sport and league (ESPN's, from the search)}], kept with their name and logo for the favorites page
+     *  when they have no game soon. A favorite with an ESPN id brings its own games (its schedule). At first three. */
     favTeams: function () {
       return pick('favTeams', [{k: 'football:palmeiras', kind: 'football', name: 'Palmeiras', logo: '', id: '2029'},
         {k: 'football:athletico-pr', kind: 'football', name: 'Athletico-PR', logo: '', id: '3458'},
@@ -128,11 +128,16 @@ var Prefs = (function () {
       var k = kind + ':' + plain(name);
       return !!name && this.favTeams().some(function (t) { return t.k === k; });
     },
-    setFav: function (kind, name, on, logo, id, logoL) {
+    /** more: {sport, league} of a team found by the search (ESPN's, for its own schedule). */
+    setFav: function (kind, name, on, logo, id, logoL, more) {
       var k = kind + ':' + plain(name), list = this.favTeams().filter(function (t) { return t.k !== k; });
-      if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || '', logoL: logoL || ''});
+      if (on) list.push({k: k, kind: kind, name: name, logo: logo || '', id: id || '', logoL: logoL || '',
+        sport: (more && more.sport) || '', league: (more && more.league) || ''});
       this.set('favTeams', list);
     },
+    /** How the games come: 'demand' (the followed leagues and the favorites; the rest when opened), 'all' (every
+     *  league of the catalog, every 3 h), or null before the person picks (the games page asks once). */
+    sportsLoad: function () { var v = pick('sportsLoad', null); return v === 'all' || v === 'demand' ? v : null; },
     /** Game reminders (the games page's game menu): [{id, at: the game's start, text: the toast's}], of games not
      *  started yet. The Home helper shows each one 10 minutes before (webos/home-helper/reminders.js). */
     reminders: function () {
@@ -692,8 +697,13 @@ var Data = (function () {
 
   // MARK: - Sports: the next games of a few football teams (ESPN) and of a few LoL and Valorant leagues (Liquipedia)
 
-  // ponytail: the teams are fixed here (ESPN ids); a setting when someone else wants their own.
-  var TEAMS = ['3458', '2029', '363'];   // Athletico Paranaense, Palmeiras, Chelsea
+  /** The favorite teams whose games come from their own ESPN schedule (an id; football ones from before the search
+   *  have no sport: soccer). Esports favorites come with their wiki's matches. */
+  function teamFavs() {
+    return Prefs.favTeams().filter(function (t) { return t.id && !kindOf(t.kind).wiki; });
+  }
+
+  function kindOf(kind) { for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].kind === kind) return CATALOG[i]; return {}; }
   var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
   // {at, games: [{t, a, b (none for a race), aId | aLogo, bId | bLogo, league, kind, group}]}; again: the championships changed meanwhile
   var sports = stored('sports2'), fetchingSports = false, sportsAgain = false;
@@ -821,17 +831,22 @@ var Data = (function () {
   }
 
   /** A team's next two games (ESPN's schedule, every competition). */
-  function teamGames(body, team) {
+  function teamGames(body, team, kind) {
     var out = [], ev = (body && body.events) || [];
     for (var i = 0; i < ev.length && out.length < 2; i++) {
       var c = ev[i].competitions && ev[i].competitions[0], teams = (c && c.competitors) || [];
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
-        aId: teams[0].team.id, bId: teams[1].team.id, league: leagueName(ev[i].league), kind: 'football', group: team});
+        aId: kind === 'football' ? teams[0].team.id : '', bId: kind === 'football' ? teams[1].team.id : '',   // ids: football's logos
+        aLogo: teamLogo(teams[0].team), bLogo: teamLogo(teams[1].team),
+        league: leagueName(ev[i].league), kind: kind || 'football', group: team});
     }
     return out;
   }
+
+  /** A team's logo in a schedule (other sports than football have no logo by id on our side). */
+  function teamLogo(t) { return espnSmall((t.logos && t.logos[0] && t.logos[0].href) || t.logo || ''); }
 
   /** The championship's full name: "Campeonato Brasileiro" plus its division ("Série A"), "Copa do Brasil". */
   function leagueName(l) {
@@ -928,13 +943,17 @@ var Data = (function () {
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
     sportsAgain = false;
-    var on = Prefs.leaguesOn(), espn = [], tsdb = [];
+    var on = Prefs.leaguesOn(), all = Prefs.sportsLoad() === 'all', espn = [], tsdb = [], favs = teamFavs();
+    var favKinds = Prefs.favTeams().map(function (t) { return t.kind; });
     CATALOG.forEach(function (g) {
       if (g.wiki) return;
-      g.leagues.forEach(function (l) { if (on.indexOf(l.id) >= 0) (l.tsdb ? tsdb : espn).push([g, l]); });
+      g.leagues.forEach(function (l) { if (all || on.indexOf(l.id) >= 0) (l.tsdb ? tsdb : espn).push([g, l]); });
     });
-    var wikis = CATALOG.filter(function (g) { return g.wiki && g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }); });
-    var games = [], left = TEAMS.length + espn.length + tsdb.length + wikis.length, failed = false;
+    var wikis = CATALOG.filter(function (g) {
+      return g.wiki && (all || favKinds.indexOf(g.kind) >= 0 || g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }));
+    });
+    var games = [], left = favs.length + espn.length + tsdb.length + wikis.length, failed = false;
+    if (!left) { fetchingSports = false; sports = {at: Date.now(), games: []}; changed(); return; }
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
       if (--left) return;
@@ -951,9 +970,10 @@ var Data = (function () {
       if (sportsAgain) { sports.at = 0; refreshSports(); }
     }
     var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
-    TEAMS.forEach(function (id) {
-      get('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + id + '/schedule?fixture=true&lang=' + lang, {},
-        function (err, body) { one(err, err ? null : teamGames(body, id)); });
+    favs.forEach(function (t) {
+      var sport = t.sport || kindOf(t.kind).sport || 'soccer', league = t.league || 'all';
+      get('https://site.web.api.espn.com/apis/site/v2/sports/' + sport + '/' + league + '/teams/' + t.id + '/schedule?fixture=true&lang=' + lang, {},
+        function (err, body) { one(err, err ? null : teamGames(body, t.id, t.kind)); });
     });
     var days = ymd(new Date()) + '-' + ymd(new Date(now + 21 * 86400000));
     espn.forEach(function (x) {
@@ -964,13 +984,175 @@ var Data = (function () {
       get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + x[1].tsdb, {},
         function (err, body) { one(err, err ? null : tsdbGames(body, x[0], x[1].id, x[1].name)); });
     });
-    // Liquipedia's API asks for one page parse per 30 s at most: the wikis 35 s apart, once per TV every few hours, and
-    // only a wiki with a championship on.
-    wikis.forEach(function (game, i) {
-      setTimeout(function () {
-        get('https://liquipedia.net/' + game.wiki + '/api.php?action=parse&page=Liquipedia:Matches&prop=text&format=json&origin=*', {},
-          function (err, body) { one(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*'])); });
-      }, i * 35000);
+    // Liquipedia's API asks for one page parse per 30 s at most: the wikis in its queue, once per TV every few hours,
+    // and only a wiki with a championship on or a favorite team.
+    wikis.forEach(function (game) {
+      wikiGet(game.wiki, 'action=parse&page=Liquipedia:Matches&prop=text', 30000,
+        function (err, body) { one(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*'])); });
+    });
+  }
+
+  // MARK: - Every league, by region; the games of one league on demand; teams by name
+
+  // A league's region from its ESPN slug: the country or confederation before the dot ("bra.1", "uefa.champions"), or
+  // the whole slug for a US league ("nba"). Not here: the world (FIFA, friendlies, the Olympics, F1, tennis).
+  var REGIONS = {
+    europe: 'uefa eng sco ned esp ger fra ita por bel rus tur aut gre den swe nor sui ukr pol cze irl wal euroleague tsdb.4544 tsdb.4584 tsdb.5619 tsdb.4543 tsdb.5613 tsdb.5848 tsdb.5849 tsdb.5614 lec epl dacha r6eu vctemea',
+    southamerica: 'conmebol bra arg chi col bol uru par per ecu ven nbb cblol vclbrazil gamersclub r6sa',
+    northamerica: 'concacaf usa mex can hon crc gua slv campeones nba wnba nba-development mens-college-basketball womens-college-basketball nfl college-football cfl ufl xfl mens-college-volleyball womens-college-volleyball irl nascar-premier nascar-secondary nascar-truck lcs vctamericas vclna r6na',
+    asia: 'afc aff ksa chn jpn ind kor lck lpl lcp vctpacific vctchina mplid mplph mplmy mplsg mplkh mplmena r6apac r6cn',
+    africa: 'caf rsa egy nga mar',
+    oceania: 'aus nzl nbl'
+  };
+  var REGION_ORDER = ['world', 'southamerica', 'northamerica', 'europe', 'asia', 'africa', 'oceania'];
+  // The TV's country (Place.country) gives its own region, which comes first; the rest of the world is Asia.
+  var COUNTRIES = {
+    southamerica: 'AR BO BR CL CO EC GY PE PY SR UY VE',
+    northamerica: 'US CA MX GT BZ SV HN NI CR PA CU DO HT JM PR TT BS BB',
+    europe: 'GB IE FR DE ES PT IT NL BE LU CH AT DK SE NO FI IS PL CZ SK HU RO BG GR HR SI RS BA ME MK AL UA BY RU TR CY MT EE LV LT MD',
+    africa: 'ZA EG NG MA DZ TN KE GH ET CI SN CM AO TZ UG',
+    oceania: 'AU NZ FJ PG'
+  };
+
+  function regionOf(slug) {
+    var whole = ' ' + slug + ' ', head = ' ' + slug.split('.')[0] + ' ';
+    if (/^nba-summer/.test(slug)) return 'northamerica';
+    for (var r in REGIONS) if (REGIONS.hasOwnProperty(r) && (' ' + REGIONS[r] + ' ').indexOf(whole) >= 0) return r;
+    for (r in REGIONS) if (REGIONS.hasOwnProperty(r) && (' ' + REGIONS[r] + ' ').indexOf(head) >= 0) return r;
+    return 'world';
+  }
+
+  /** The regions in the order to show: the TV's own first, then the world, then the rest. */
+  function regions() {
+    var mine = 'asia', c = ' ' + Place.country + ' ';
+    for (var r in COUNTRIES) if (COUNTRIES.hasOwnProperty(r) && (' ' + COUNTRIES[r] + ' ').indexOf(c) >= 0) mine = r;
+    return [mine].concat(REGION_ORDER.filter(function (x) { return x !== mine; }));
+  }
+
+  var directory = {};   // kind → [{id, name, logo, region, tsdb?}], ESPN's list with the catalog's own leagues
+
+  /** Every league of a game (kind), in done(err, leagues): ESPN's list of the sport (asked once, kept a week, only
+   *  what's needed of it: 220 football leagues are 580 KB as ESPN sends them) plus the catalog's; esports, the
+   *  catalog's leagues (Liquipedia has no list by region). Each with its region. */
+  function leagues(kind, done) {
+    var game = kindOf(kind), mine = (game.leagues || []).map(function (l) {
+      return {id: l.id, name: l.name, logo: l.logo || '', region: regionOf(l.id), tsdb: l.tsdb || ''};
+    });
+    if (!game.sport) { done(null, mine); return; }
+    if (directory[kind]) { done(null, directory[kind]); return; }
+    var kept = stored('leagues.' + kind);
+    if (kept && Date.now() - kept.at < 7 * 86400000) { done(null, directory[kind] = kept.list); return; }
+    get('https://site.web.api.espn.com/apis/site/v2/leagues/dropdown?sport=' + game.sport + '&limit=500', {}, function (err, body) {
+      if (err) { done(err, mine); return; }
+      var seen = {}, list = mine.slice();
+      mine.forEach(function (l) { seen[l.id] = true; });
+      ((body && body.leagues) || []).forEach(function (l) {
+        if (!l.slug || seen[l.slug]) return;
+        var logo = (l.logos || []).filter(function (x) { return (x.rel || []).indexOf('dark') >= 0; })[0] || (l.logos || [])[0];
+        list.push({id: l.slug, name: l.name || l.shortName || l.slug, logo: logo ? espnSmall(logo.href) : '', region: regionOf(l.slug), tsdb: ''});
+      });
+      store('leagues.' + kind, {at: Date.now(), list: list});
+      done(null, directory[kind] = list);
+    });
+  }
+
+  // The games of a league opened on demand (the games page), kept 3 hours: group → {at, games}. Not stored: they come
+  // back quickly, and the TV's storage stays small.
+  var opened = {}, OPEN_EVERY = 3 * 3600000;
+
+  /** A league's games now (ESPN's scoreboard, TheSportsDB, or the wiki's matches for esports), in done(err, games). */
+  function leagueNow(kind, id, done) {
+    var game = kindOf(kind), key = game.wiki ? 'wiki:' + kind : id, have = opened[key];
+    if (have && Date.now() - have.at < OPEN_EVERY) { done(null, have.games); return; }
+    function keep(err, games) {
+      if (!err) { opened[key] = {at: Date.now(), games: games}; changed(); }
+      done(err, games || []);
+    }
+    if (game.wiki) {
+      wikiGet(game.wiki, 'action=parse&page=Liquipedia:Matches&prop=text', 30000, function (err, body) {
+        keep(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*']));
+      });
+      return;
+    }
+    var league = (directory[kind] || []).concat(game.leagues || []).filter(function (l) { return l.id === id; })[0] || {id: id};
+    if (league.tsdb) {
+      get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + league.tsdb, {}, function (err, body) {
+        keep(err, err ? null : tsdbGames(body, game, id, league.name));
+      });
+      return;
+    }
+    var now = Date.now(), days = ymd(new Date(now)) + '-' + ymd(new Date(now + 21 * 86400000));
+    var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
+    get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=' + game.sport + '&league=' + id + '&dates=' + days + '&lang=' + lang, {},
+      function (err, body) { keep(err, err ? null : leagueGames(body, game, id)); });
+  }
+
+  // Liquipedia asks for a page parse every 30 s at most and anything else every 2 s: one queue for all its wikis.
+  var wikiNext = 0;
+
+  function wikiGet(wiki, query, gap, done) {
+    var wait = Math.max(0, wikiNext - Date.now());
+    wikiNext = Date.now() + wait + gap;
+    setTimeout(function () {
+      get('https://liquipedia.net/' + wiki + '/api.php?' + query + '&format=json&origin=*', {}, done);
+    }, wait);
+  }
+
+  var ESPN_KINDS = {soccer: 'football', basketball: 'basketball', football: 'amfootball', volleyball: 'volleyball'};
+  var searchSeq = 0;
+
+  /** Teams by name, in done(err, teams) with [{kind, name, logo, logoL, id, sport, league}]: ESPN's search for the sports
+   *  (every league of every country), the game's wiki for an esport (its teams only, not its players). kind '' is every
+   *  sport (esports need their game: Liquipedia allows one search every 2 s). An older search's answer is dropped. */
+  function searchTeams(query, kind, done) {
+    var mine = ++searchSeq, game = kindOf(kind), q = encodeURIComponent(query);
+    function answer(err, list) { if (mine === searchSeq) done(err, list || []); }
+    if (game.wiki) {
+      wikiGet(game.wiki, 'action=query&generator=prefixsearch&gpssearch=' + q + '&gpslimit=20&prop=categories&clcategories=Category:Teams', 2000,
+        function (err, body) {
+          var pages = (body && body.query && body.query.pages) || {}, list = [];
+          for (var p in pages) if (pages.hasOwnProperty(p) && pages[p].categories) list.push({kind: kind, name: pages[p].title, logo: '', logoL: '', id: ''});
+          answer(err, list);
+        });
+      return;
+    }
+    get('https://site.web.api.espn.com/apis/search/v2?query=' + q + '&limit=25&type=team&lang=' + I18N.lang.replace(/-.*/, ''), {}, function (err, body) {
+      var list = [];
+      ((body && body.results) || []).forEach(function (r) {
+        if (r.type !== 'team') return;
+        (r.contents || []).forEach(function (c) {
+          var k = ESPN_KINDS[c.sport], id = /~t:(\d+)/.exec(c.uid || '');
+          if (!k || (kind && k !== kind)) return;
+          list.push({kind: k, name: c.displayName, logo: espnSmall((c.image && (c.image.defaultDark || c.image['default'])) || ''),
+            logoL: espnSmall((c.image && c.image['default']) || ''), id: id ? id[1] : '', sport: c.sport, league: c.defaultLeagueSlug || '',
+            leagueName: c.subtitle || ''});
+        });
+      });
+      answer(err, list);
+    });
+  }
+
+  /** A sport's main league in the TV's region (the catalog's first there, else its first): its teams for the
+   *  favorites page, in done(err, {name, teams}), kept a week. */
+  function mainTeams(kind, done) {
+    var game = kindOf(kind), mine = regions()[0], league = null;
+    (game.leagues || []).forEach(function (l) { if (!league && !l.tsdb && regionOf(l.id) === mine) league = l; });
+    league = league || (game.leagues || []).filter(function (l) { return !l.tsdb; })[0];
+    if (!game.sport || !league) { done(new Error('none'), null); return; }
+    var kept = stored('teams.' + league.id);
+    if (kept && Date.now() - kept.at < 7 * 86400000) { done(null, kept.data); return; }
+    // The league's table: ESPN's team list sends no CORS header, the table does (and has every team, with its logo).
+    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + league.id + '/standings', {}, function (err, body) {
+      var entries = [];
+      ((body && body.children) || [body || {}]).forEach(function (c) { entries = entries.concat((c.standings && c.standings.entries) || []); });
+      if (err || !entries.length) { done(err || new Error('empty'), null); return; }
+      var data = {name: league.name, teams: entries.map(function (x) {
+        var t = x.team || {}, logo = (t.logos || [])[0];
+        return {kind: kind, name: t.displayName || t.name, id: t.id, logo: logo ? espnSmall(logo.href) : '', logoL: '',
+          sport: game.sport, league: league.id, leagueName: league.name};
+      })};
+      store('teams.' + league.id, {at: Date.now(), data: data});
+      done(null, data);
     });
   }
 
@@ -989,8 +1171,9 @@ var Data = (function () {
     sports: function (on) {
       var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, count = {};
       var leagues = Prefs.leaguesOn(), each = on.length === 1 ? 5 : on.length === 2 ? 3 : 2;
+      var teams = teamFavs().map(function (t) { return t.id; });
       for (var i = 0; i < games.length; i++) {
-        var g = games[i], team = TEAMS.indexOf(g.group) >= 0;
+        var g = games[i], team = teams.indexOf(g.group) >= 0;
         // a derby comes twice; a championship turned off since the last fetch goes at once
         if (on.indexOf(g.kind) < 0 || g.t < since || seen[g.t + g.a] || (!team && leagues.indexOf(g.group) < 0)) continue;
         if (team ? on.length > 1 && seen[g.group] : (count[g.group] || 0) >= each) continue;   // each team's next game
@@ -1000,16 +1183,34 @@ var Data = (function () {
       }
       return out;
     },
-    /** Every game known, for the games page: all the championships fetched (and other tournaments on the same wikis). */
+    /** Every game known, for the games page: all the championships fetched (and other tournaments on the same wikis),
+     *  and the leagues opened on demand. */
     allGames: function () {
-      var since = Date.now() - 2 * 3600000, seen = {};
-      return ((sports && sports.games) || []).filter(function (g) {
+      var since = Date.now() - 2 * 3600000, seen = {}, games = (sports && sports.games) || [];
+      for (var k in opened) if (opened.hasOwnProperty(k)) games = games.concat(opened[k].games);
+      games.sort(function (x, y) { return x.t - y.t; });
+      return games.filter(function (g) {
         if (g.t < since || seen[g.t + g.a]) return false;
         return (seen[g.t + g.a] = true);
       });
     },
     /** The championships to pick from (Home Settings → Next games). */
     catalog: CATALOG,
+    /** Every league of a game, with its region (region keys: world, europe, southamerica...), and the regions in the
+     *  order to show (the TV's own first). */
+    leagues: leagues,
+    regions: regions,
+    /** One league's games now, for the games page (on demand): done(err, games); allGames has them too. */
+    leagueGames: leagueNow,
+    searchTeams: searchTeams,
+    mainTeams: mainTeams,
+    /** How long until Liquipedia can be asked again (its 30 s between pages): the games page counts it down. */
+    wikiWait: function () { return Math.max(0, wikiNext - Date.now()); },
+    /** An esports game's matches, or a sports league's games, loaded already (opened, or followed). */
+    loaded: function (kind, id) {
+      var game = kindOf(kind), key = game.wiki ? 'wiki:' + kind : id;
+      return !!opened[key] || (!!sports && sports.games.some(function (g) { return g.kind === kind && (game.wiki || g.group === id); }));
+    },
     /** A championship turned on or off: its games come now. */
     leaguesChanged: function () { sportsAgain = fetchingSports; if (sports) sports.at = 0; refreshSports(); changed(); },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },

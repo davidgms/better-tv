@@ -83,6 +83,12 @@ FIXES = """
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 /* An input with no signal: white at 38% over the page, a fainter edge. */
 .light.night .key.off:not(.focus) { background: #EDE4F9; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.05); }
+/* The games page: the tree's rail, the skeleton's blocks. */
+.light #gamespage .node.d1::before, .light #gamespage .node.d2::before, .light #gamespage .node.d2::after { background: #BFA8E0; }
+.light #gamespage .ghost::before, .light #gamespage .ghost::after { background: #ECE4F8; }
+/* The favorites' skeleton cards. */
+.light #favpage .fcard.ghost::before, .light #favpage .fcard.ghost::after { background: #ECE4F8; }
+.light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
 /* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* On the photo: a light date pill and light dots, whatever the mode. */

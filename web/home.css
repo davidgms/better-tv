@@ -672,6 +672,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
 }
 .lite #settings .rows > .going { -webkit-transition: opacity 0.12s !important; transition: opacity 0.12s !important; }
+.lite #gamespage .tree > * {
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
+}
 #banner .slide { will-change: transform; }
 #banner .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
 #banner .photo {
@@ -958,7 +962,7 @@ html, body, #sky { background: #0E0D10; }
 /* Focus: a real border, not a shadow (lite TVs, 1 GB, turn every box-shadow off). */
 #gamespage .pick, #gamespage .search, #gamespage .row { border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #gamespage .pick.focus, #gamespage .search.focus { border-color: #E86A2C; background: #28262D; }
-#gamespage .list { position: absolute; left: 0; right: 0; top: 104px; height: 832px; overflow: hidden; }
+#gamespage .list { position: absolute; left: 420px; right: 0; top: 110px; height: 858px; overflow: hidden; }
 #gamespage .rows { -webkit-transition: -webkit-transform 0.2s; transition: transform 0.2s; }
 #gamespage .row { position: relative; height: 92px; margin-bottom: 12px; border-radius: 8px; background: #17161A; padding: 0 0 0 230px; line-height: 1.25; font-size: 24px; white-space: normal; }
 #gamespage .row::before { display: none; }
@@ -968,12 +972,81 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .row .when span { display: block; font-size: 24px; color: #A9A5B0; }
 #gamespage .row .kind { position: absolute; left: 164px; top: 28px; width: 36px; height: 36px; text-align: center; color: #A9A5B0; }
 #gamespage .row .kind img, #gamespage .row .kind .sym { width: 36px; height: 36px; object-fit: contain; }
-#gamespage .row .teams { padding-top: 12px; width: 900px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .teams { padding-top: 12px; margin-right: 28px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #A9A5B0; font-weight: 400; }
 #gamespage .row .team img { width: auto; height: 34px; max-width: 76px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
-#gamespage .row .league { width: 900px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gamespage .row .watch { position: absolute; right: 28px; top: 0; width: 560px; height: 86px; line-height: 86px; text-align: right; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .league { margin-right: 28px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
+/* The tree on the left: sports and esports, a sport's regions, a region's leagues (home.js treeNodes). */
+#gamespage .treeview { position: absolute; left: 0; top: 110px; width: 380px; height: 858px; overflow: hidden; }
+#gamespage .tree { -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+#gamespage .tree > * {
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
+}
+#gamespage .node { position: relative; height: 62px; line-height: 62px; margin-bottom: 6px; padding: 0 18px; border-radius: 8px; font-size: 25px; font-weight: 600; color: #EDEBF0; white-space: nowrap; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#gamespage .node.d1, #gamespage .node.d2 { height: 54px; line-height: 54px; font-size: 22px; }
+#gamespage .node.d1 { margin-left: 26px; }
+#gamespage .node.d2 { margin-left: 52px; }
+#gamespage .node .label { display: inline-block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+#gamespage .node.d1 .label { max-width: 230px; }
+#gamespage .node.d2 .label { max-width: 210px; }
+/* The rail down a sport's regions and leagues, and a region's leagues. */
+#gamespage .node.d1::before, #gamespage .node.d2::before, #gamespage .node.d2::after { content: ''; position: absolute; top: -6px; bottom: 0; width: 2px; background: #3E3B44; }
+#gamespage .node.d1::before { left: -14px; }
+#gamespage .node.d2::before { left: -40px; }
+#gamespage .node.d2::after { left: -14px; }
+#gamespage .node .mark { display: inline-block; width: 26px; height: 26px; margin-right: 12px; vertical-align: -4px; text-align: center; }
+#gamespage .node .mark img, #gamespage .node .mark .sym { width: 26px; height: 26px; object-fit: contain; }
+#gamespage .node .note { position: absolute; right: 18px; top: 0; font-size: 20px; font-weight: 500; color: #A9A5B0; }
+#gamespage .node .note.warn { color: #E8B04A; }
+#gamespage .node .spin { position: absolute; right: 18px; top: 20px; }
+#gamespage .node.d1 .spin, #gamespage .node.d2 .spin { top: 16px; }
+#gamespage .node.on { background: #3A1E10; box-shadow: inset 0 0 0 2px #E86A2C; }
+#gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
+#gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
+#gamespage .node.focus .note, #gamespage .node.focus.dead .label, #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
+/* Section titles (as Home Settings'): the tree's eSports, the list's path and its leagues. */
+#gamespage .sect { height: 56px; padding: 18px 24px 0 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#gamespage .rows > .sect:first-child { height: 44px; padding-top: 0; }
+#gamespage .sect .line { overflow: hidden; white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; line-height: 30px; color: #A9A5B0; }
+#gamespage .sect .line span { position: relative; display: inline-block; padding-right: 18px; }
+#gamespage .sect .line span::after { content: ''; position: absolute; left: 100%; top: 15px; width: 1700px; height: 1px; background: #3A3740; }
+/* Loading, an error, nothing in 3 weeks. */
+.spin { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(169, 165, 176, 0.25); border-top-color: #A9A5B0; -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-animation: spin 0.8s linear infinite; animation: spin 0.8s linear infinite; }
+@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+#gamespage .loading { height: 60px; line-height: 60px; font-size: 23px; font-weight: 600; color: #A9A5B0; }
+#gamespage .loading .spin { width: 24px; height: 24px; margin-right: 14px; vertical-align: -5px; }
+#gamespage .ghost { position: relative; height: 92px; margin-bottom: 12px; border-radius: 8px; background: #17161A; }
+#gamespage .ghost::before, #gamespage .ghost::after { content: ''; position: absolute; border-radius: 4px; background: #26242B; }
+#gamespage .ghost::before { left: 28px; top: 20px; width: 110px; height: 24px; }
+#gamespage .ghost::after { left: 230px; top: 22px; width: 420px; height: 26px; }
+#gamespage .problem { padding-top: 70px; text-align: center; }
+#gamespage .problem .icon { position: relative; width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 48px; background: #201E24; color: #A9A5B0; }
+#gamespage .problem .icon.warn { color: #E8B04A; }
+#gamespage .problem .icon .sym { position: absolute; left: 26px; top: 26px; width: 44px; height: 44px; }
+#gamespage .problem .big { font-size: 32px; font-weight: 600; color: #EDEBF0; }
+#gamespage .problem .small { margin-top: 10px; font-size: 23px; color: #A9A5B0; }
+#gamespage .retry { display: inline-block; height: 64px; line-height: 58px; margin-top: 30px; padding: 0 40px; border: 3px solid transparent; border-radius: 8px; -webkit-box-sizing: border-box; box-sizing: border-box; background: #4A2F7A; color: #FFFFFF; font-size: 26px; font-weight: 600; }
+#gamespage .retry.focus { border-color: #A07CEB; }
+/* The first time: how the games load (two cards). */
+#gamespage .veil { position: absolute; left: -80px; top: -56px; width: 1920px; height: 1080px; background: rgba(0, 0, 0, 0.72); z-index: 5; }
+#gamespage .firstrun { position: absolute; left: 260px; top: 74px; width: 1240px; padding: 40px 40px 30px; border-radius: 12px; background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); -webkit-box-sizing: border-box; box-sizing: border-box; }
+#gamespage .firstrun .ask { font-size: 38px; font-weight: 700; letter-spacing: -0.01em; color: #EDEBF0; }
+#gamespage .firstrun .later { margin-top: 10px; font-size: 23px; color: #A9A5B0; }
+#gamespage .firstrun .choices { margin-top: 32px; white-space: nowrap; }
+#gamespage .firstrun .choice { display: inline-block; vertical-align: top; width: 564px; min-height: 330px; padding: 28px 30px; border-radius: 10px; background: #201E24; white-space: normal; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#gamespage .firstrun .choice + .choice { margin-left: 32px; }
+#gamespage .firstrun .choice.focus { background: #34303D; box-shadow: inset 0 0 0 3px #E86A2C; }
+#gamespage .firstrun .name { font-size: 32px; font-weight: 600; color: #EDEBF0; }
+#gamespage .firstrun .pill { display: inline-block; margin-left: 14px; padding: 5px 12px; border-radius: 14px; background: #4A2F7A; color: #FFFFFF; font-size: 17px; font-weight: 600; vertical-align: 5px; line-height: 1.2; }
+#gamespage .firstrun .sub { margin: 8px 0 20px; font-size: 21px; color: #A9A5B0; }
+#gamespage .firstrun .point { position: relative; margin-top: 12px; padding-left: 40px; font-size: 23px; font-weight: 500; line-height: 1.35; color: #EDEBF0; }
+#gamespage .firstrun .point .sym { position: absolute; left: 0; top: 2px; width: 26px; height: 26px; }
+#gamespage .firstrun .point.plus .sym { color: #30D158; }
+#gamespage .firstrun .point.minus .sym { color: #E8B04A; }
+#gamespage .firstrun .keys { margin-top: 24px; padding: 0; }
 /* A dropdown: a dialog-gray menu; the focused choice lightens inside the ember ring, the chosen one is ember text. */
 #gamespage .menu { position: absolute; left: 480px; top: 76px; width: 340px; padding: 10px; border-radius: 8px; background: #28262D; border: 1px solid rgba(255, 255, 255, 0.08); z-index: 2; }
 #gamespage .menu.days { left: 840px; width: 320px; }
@@ -1068,9 +1141,9 @@ html, body, #sky { background: #0E0D10; }
 #favpage .search.focus { border-color: #E86A2C; background: #28262D; }
 #favpage .kinds { position: absolute; left: 0; top: 104px; width: 320px; }
 #favpage .kind {
-  position: relative; height: 64px; line-height: 58px; margin-bottom: 10px; padding: 0 22px; border-radius: 7px; background: #201E24;
+  position: relative; height: 58px; line-height: 54px; margin-bottom: 4px; padding: 0 22px; border-radius: 7px; background: #201E24;
   border: 2px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box;
-  font-size: 26px; font-weight: 600; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 24px; font-weight: 600; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #favpage .kind .n { float: right; margin-left: 12px; font-size: 22px; font-weight: 500; color: #A9A5B0; }
 #favpage .kind.on { background: #3A1E10; border-color: #C8561E; color: #EDEBF0; }
@@ -1087,14 +1160,35 @@ html, body, #sky { background: #0E0D10; }
   border: 3px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; text-align: center;
   -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-#favpage .fcard .logo { width: 72px; height: 72px; margin: 27px auto 0; line-height: 72px; }
-#favpage .fcard .logo img { max-width: 72px; max-height: 72px; vertical-align: middle; object-fit: contain; }
-#favpage .fcard .mono { display: inline-block; width: 72px; height: 72px; border-radius: 6px; background: #28262D; font-size: 18px; font-weight: 700; color: #A9A5B0; }
-#favpage .fcard .nm { margin: 16px auto 0; max-width: 240px; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#favpage .fcard .logo { width: 64px; height: 64px; margin: 22px auto 0; line-height: 64px; }
+#favpage .fcard .logo img { max-width: 64px; max-height: 64px; vertical-align: middle; object-fit: contain; }
+#favpage .fcard .mono { display: inline-block; width: 64px; height: 64px; border-radius: 6px; background: #28262D; font-size: 18px; font-weight: 700; color: #A9A5B0; }
+#favpage .fcard .nm { margin: 12px auto 0; max-width: 240px; font-size: 24px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #favpage .fcard .star { position: absolute; right: 11px; top: 11px; width: 28px; height: 28px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
 #favpage .fcard .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #favpage .fcard.focus { background: #34303D; border-color: #E86A2C; -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 1; }
 #favpage .fcard.focus.press { -webkit-transform: scale(1); transform: scale(1); }
+#favpage .fcard .sub { margin: 2px auto 0; max-width: 236px; font-size: 18px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#favpage .fcard.ghost::before, #favpage .fcard.ghost::after { content: ''; position: absolute; left: 50%; border-radius: 6px; background: #26242B; }
+#favpage .fcard.ghost::before { top: 22px; width: 64px; height: 64px; margin-left: -32px; border-radius: 32px; }
+#favpage .fcard.ghost::after { top: 102px; width: 150px; height: 22px; margin-left: -75px; box-shadow: -25px 32px 0 -3px #26242B; }
+#favpage .search.typing { box-shadow: inset 0 0 0 3px #E86A2C; }
+#favpage .search.typing input { color: #EDEBF0; }
+#favpage .kinds .sect { height: 48px; padding: 12px 0 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#favpage .sect .line { overflow: hidden; white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; line-height: 30px; color: #A9A5B0; }
+#favpage .kinds .sect .line { font-size: 20px; }
+#favpage .sect .line span { position: relative; display: inline-block; padding-right: 18px; }
+#favpage .sect .line span::after { content: ''; position: absolute; left: 100%; top: 15px; width: 1700px; height: 1px; background: #3A3740; }
+#favpage .content > .sect { height: 44px; }
+#favpage .content > .sect ~ .sect { height: 56px; padding-top: 12px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#favpage .loading { height: 56px; line-height: 44px; font-size: 23px; font-weight: 600; color: #A9A5B0; }
+#favpage .loading .spin { width: 24px; height: 24px; margin-right: 14px; vertical-align: -5px; }
+#favpage .problem { padding-top: 60px; text-align: center; }
+#favpage .problem .icon { position: relative; width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 48px; background: #201E24; color: #A9A5B0; }
+#favpage .problem .icon .sym { position: absolute; left: 26px; top: 26px; width: 44px; height: 44px; }
+#favpage .problem .big { font-size: 32px; font-weight: 600; color: #EDEBF0; }
+#favpage .problem .small { margin-top: 10px; font-size: 23px; color: #A9A5B0; }
+#favpage .hint { clear: both; padding-top: 8px; font-size: 21px; font-weight: 500; color: #97939F; }
 #favpage .keys { position: absolute; left: 0; bottom: -16px; width: 320px; height: auto; padding: 0; }   /* 40px off the page's bottom */
 #favpage .keys .prompt { display: block; margin: 14px 0 0; }
 #favpage .keys .prompt:first-child { margin-top: 0; }
@@ -1322,8 +1416,39 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .row .teams { color: #1C1426; }
 .light #gamespage .row .teams i { color: #3A2F4A; }
 .light #gamespage .row .league { color: #3A2F4A; }
-.light #gamespage .row .watch { color: #3A2F4A; }
 .light #gamespage .none { color: #3A2F4A; }
+.light #gamespage .node { color: #1C1426; }
+.light #gamespage .node.d1::before, .light #gamespage .node.d2::before, .light #gamespage .node.d2::after { background: #CDBDE3; }
+.light #gamespage .node .note { color: #3A2F4A; }
+.light #gamespage .node .note.warn { color: #9A6200; }
+.light #gamespage .node.on { background: #FADFD0; box-shadow: inset 0 0 0 2px #D9581C; }
+.light #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #9C7AE6; color: #FFFFFF; }
+.light #gamespage .node.dead .label, .light #gamespage .node.dead .note { color: #76698C; }
+.light #gamespage .node.focus .note, .light #gamespage .node.focus.dead .label, .light #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
+.light #gamespage .sect .line { color: #3A2F4A; }
+.light #gamespage .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
+.light .spin { border: 3px solid rgba(169, 165, 176, 0.25); border-top-color: #3A2F4A; }
+.light #gamespage .loading { color: #3A2F4A; }
+.light #gamespage .ghost { background: #FFFFFF; }
+.light #gamespage .ghost::before, .light #gamespage .ghost::after { background: #E6DBF4; }
+.light #gamespage .problem .icon { background: #ECE4F8; color: #3A2F4A; }
+.light #gamespage .problem .icon.warn { color: #9A6200; }
+.light #gamespage .problem .big { color: #1C1426; }
+.light #gamespage .problem .small { color: #3A2F4A; }
+.light #gamespage .retry { border: 3px solid transparent; background: #4A2F7A; color: #FFFFFF; }
+.light #gamespage .retry.focus { border-color: #9C7AE6; }
+.light #gamespage .veil { background: rgba(203, 178, 236, 0.94); }
+.light #gamespage .firstrun { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #gamespage .firstrun .ask { color: #1C1426; }
+.light #gamespage .firstrun .later { color: #3A2F4A; }
+.light #gamespage .firstrun .choice { background: #ECE4F8; }
+.light #gamespage .firstrun .choice.focus { background: #ECE2F8; box-shadow: inset 0 0 0 3px #D9581C; }
+.light #gamespage .firstrun .name { color: #1C1426; }
+.light #gamespage .firstrun .pill { background: #4A2F7A; color: #FFFFFF; }
+.light #gamespage .firstrun .sub { color: #3A2F4A; }
+.light #gamespage .firstrun .point { color: #1C1426; }
+.light #gamespage .firstrun .point.plus .sym { color: #1F8A3B; }
+.light #gamespage .firstrun .point.minus .sym { color: #9A6200; }
 .light #gamespage .menu { background: #FFFFFF; border: 1px solid rgba(60, 30, 90, 0.12); }
 .light #gamespage .opt { border: 3px solid transparent; color: #1C1426; }
 .light #gamespage .opt.on { color: #D9581C; }
@@ -1376,6 +1501,18 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .fcard .star { fill: none; stroke: #3A2F4A; }
 .light #favpage .fcard .star.on { fill: #D9581C; stroke: #D9581C; }
 .light #favpage .fcard.focus { background: #ECE2F8; border-color: #D9581C; }
+.light #favpage .fcard .sub { color: #3A2F4A; }
+.light #favpage .fcard.ghost::before, .light #favpage .fcard.ghost::after { background: #E6DBF4; }
+.light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #E6DBF4; }
+.light #favpage .search.typing { box-shadow: inset 0 0 0 3px #D9581C; }
+.light #favpage .search.typing input { color: #1C1426; }
+.light #favpage .sect .line { color: #3A2F4A; }
+.light #favpage .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
+.light #favpage .loading { color: #3A2F4A; }
+.light #favpage .problem .icon { background: #ECE4F8; color: #3A2F4A; }
+.light #favpage .problem .big { color: #1C1426; }
+.light #favpage .problem .small { color: #3A2F4A; }
+.light #favpage .hint { color: #443954; }
 .light .when .bell { fill: #D9581C; stroke: #D9581C; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
@@ -1413,6 +1550,12 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 /* An input with no signal: white at 38% over the page, a fainter edge. */
 .light.night .key.off:not(.focus) { background: #EDE4F9; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.05); }
+/* The games page: the tree's rail, the skeleton's blocks. */
+.light #gamespage .node.d1::before, .light #gamespage .node.d2::before, .light #gamespage .node.d2::after { background: #BFA8E0; }
+.light #gamespage .ghost::before, .light #gamespage .ghost::after { background: #ECE4F8; }
+/* The favorites' skeleton cards. */
+.light #favpage .fcard.ghost::before, .light #favpage .fcard.ghost::after { background: #ECE4F8; }
+.light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
 /* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
