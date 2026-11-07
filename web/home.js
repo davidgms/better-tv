@@ -1267,12 +1267,17 @@
           lastLeague = g.group;
           sectTitle(holder, g.league.replace(/ · Bo\d+$/, ''));
         }
-        var row = el('div', 'row', holder);
+        var row = el('div', 'row', holder), watch = watchParts(g.watch);
         whenBox(row, g, now);
         teamsBox(row, g);
-        // The league, then where to watch: an esports championship's official stream, or ESPN's channels (in their
-        // country); the team names keep the whole width.
-        el('div', 'league', row, [g.league, g.watchIn ? g.watchIn.toUpperCase() : '', g.watch || ''].filter(function (x) { return x; }).join(' · '));
+        // The league, then where to watch: a streaming app's small mark at the row's right (Twitch, YouTube), ESPN's
+        // channels in words (in their country); the team names keep the whole width.
+        el('div', 'league', row, [g.league, g.watchIn && watch.text.length ? g.watchIn.toUpperCase() : ''].concat(watch.text).filter(function (x) { return x; }).join(' · '));
+        if (watch.marks.length) {
+          row.className += ' w' + watch.marks.length;
+          var marks = el('span', 'watch', row);
+          for (var k = 0; k < watch.marks.length; k++) { var b = el('span', 'wm', marks); b.style.background = watch.marks[k][1]; sym(watch.marks[k][0], b); }
+        }
         fit.push(row);
         hover(row, Z.GAMES, i);
       }
@@ -1367,6 +1372,18 @@
   var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
   // The streaming apps' small marks in the menu, by the app's title: the TV's icon is the full logo, words and all.
   var APP_MARKS = {twitch: ['twitch', '#9146FF'], youtube: ['youtube', '#FF0000']};
+
+  /** A game's "where to watch" ("Twitch riotgames · YouTube LoL Esports", "NBA TV · DAZN IND"): the streaming apps
+   *  with a mark, once each, and the rest in words. */
+  function watchParts(watch) {
+    var out = {marks: [], text: []};
+    (watch || '').split(' · ').forEach(function (part) {
+      if (!part) return;
+      var mark = APP_MARKS[plain(part.split(' ')[0]).replace(/[^a-z]/g, '')];
+      if (!mark) out.text.push(part); else if (out.marks.indexOf(mark) < 0) out.marks.push(mark);
+    });
+    return out;
+  }
 
   /** An app on this TV by its name in a broadcast ("Twitch", "YouTube", "Disney+"): the same letters as its title. */
   function appNamed(name) {
@@ -1708,6 +1725,7 @@
     gameMenu = null;
     renderGamesPage();
     setClass($('gamespage'), 'open', true);
+    setClass($('sports'), 'under', true);   // the rolling names wait under the page
     updateFocus();
   }
 
@@ -1715,6 +1733,7 @@
     closeField('gamespage');
     clearInterval(waitTimer);
     setClass($('gamespage'), 'open', false);
+    setClass($('sports'), 'under', false);
     st.zone = Z.SPORTS;
     updateFocus();
   }
@@ -1839,12 +1858,59 @@
   /** Both teams' names give way alike, so neither is cut to a stub and a favorite's star after them stays. Again as
    *  each logo arrives: a logo still loading takes no room yet. */
   function fitTeams(row) {
+    if (row.className === 'game') { rollTeams(row); return; }   // the home card: long names roll instead
     var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
     if (names.length < 2) return;   // a race: its name, the CSS ellipsis
     squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
     // A logo still loading takes no room yet: fitted again when it comes, unless its room is kept (sq)
     for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete && imgs[i].className !== 'sq') imgs[i].addEventListener('load', function () { refitLater(row); });
+  }
+
+  /** The home card's games: a name too long for its room rolls inside it (to its end, a pause, back to its start), its
+   *  logo always shown, instead of a "…". Only the names that don't fit move: a layer each, moved by the GPU. */
+  function rollTeams(row) {
+    var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [], i, w = [], total = 0;
+    for (i = 0; i < names.length; i++) {   // as they were, to measure
+      var was = names[i].querySelector('span');
+      if (was) { names[i].textContent = was.textContent; names[i].className = 'name'; names[i].style.width = ''; }
+    }
+    if (!names.length) return;
+    var cs = getComputedStyle(teams), range = document.createRange();
+    range.selectNodeContents(teams);
+    var over = range.getBoundingClientRect().right - (teams.getBoundingClientRect().right - parseFloat(cs.paddingRight)) + 1;
+    if (over <= 1) return;
+    for (i = 0; i < names.length; i++) { w.push(names[i].getBoundingClientRect().width); total += w[i]; }
+    var room = Math.max(40, total - over), share = [room];
+    if (names.length === 2) {   // half each, or the short one's own and the rest to the other
+      var half = room / 2;
+      share = w[0] <= half ? [w[0], room - w[0]] : w[1] <= half ? [room - w[1], w[1]] : [half, half];
+    }
+    for (i = 0; i < names.length; i++) {
+      if (w[i] <= share[i] + 0.5) continue;
+      var text = names[i].textContent, inner;
+      names[i].textContent = '';
+      names[i].className = 'name roll';
+      names[i].style.width = Math.floor(share[i]) + 'px';
+      inner = el('span', '', names[i], text);
+      inner.style.webkitAnimation = inner.style.animation = rollAnimation(w[i] - Math.floor(share[i]));
+    }
+  }
+
+  /** The keyframes for a roll of d px (one rule per distance, made once): 40 px a second, 1.5 s still at each end. */
+  var rolls = {}, rollSheet = null;
+  function rollAnimation(d) {
+    d = Math.ceil(d);
+    var name = 'roll' + d, t = d / 40 + 3;
+    if (!rolls[name]) {
+      var a = (150 / t).toFixed(1), b = (100 - 150 / t).toFixed(1), x = 'translateX(-' + d + 'px)';
+      rollSheet = rollSheet || el('style', '', document.head);
+      rollSheet.appendChild(document.createTextNode('@-webkit-keyframes ' + name + ' { 0%, ' + a + '% { -webkit-transform: none; } ' +
+        b + '%, 100% { -webkit-transform: ' + x + '; } } @keyframes ' + name + ' { 0%, ' + a + '% { transform: none; } ' + b +
+        '%, 100% { transform: ' + x + '; } }'));
+      rolls[name] = true;
+    }
+    return name + ' ' + t.toFixed(1) + 's linear infinite';
   }
 
   /** The rows whose logos came in, fitted again together a moment later: a layout each would stall a slide. */
@@ -2171,6 +2237,7 @@
     setClass($('photopick'), 'open', false);
     setClass($('sportspick'), 'open', false);
     setClass($('gamespage'), 'open', false);
+    setClass($('sports'), 'under', false);
     closeField('favpage');
     setClass($('favpage'), 'open', false);
     photosGen++;   // stops the Photos sheet's polling
@@ -3252,6 +3319,7 @@
   function showSaver() {
     var photos = saverPhotos();
     saverOn = true;
+    setClass($('sports'), 'still', true);   // the rolling names wait under the screensaver
     saverPick = null;
     var s = $('saver');
     s.innerHTML = '';
@@ -3318,6 +3386,7 @@
 
   function hideSaver() {
     saverOn = false;
+    setClass($('sports'), 'still', false);
     clearTimeout(saverTimer);
     setClass($('saver'), 'on', false);
   }
