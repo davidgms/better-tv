@@ -605,7 +605,8 @@
       type === 'wired' ? tr('Connected by cable') : d == null ? tr('Connected') :
       tr('Connected') + ' · ' + [tr('Very weak signal'), tr('Weak signal'), tr('Good signal'), tr('Excellent signal')][level];
     b.innerHTML = '';
-    sym(!type ? 'wifi_off' : type === 'wired' ? 'ethernet' : 'wifi_' + level, b);
+    if (type === 'wired') sym('ethernet', b);
+    else sym(!type ? 'wifi_off' : 'wifi_' + level, b).className += ' wide';   // its ink as wide as the other icons'
     el('span', 'dot ' + (!type ? 'down' : network.online ? 'up' : 'warn'), b);
     el('div', 'tip', b, tip);
   }

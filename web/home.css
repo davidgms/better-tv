@@ -769,6 +769,7 @@ html, body, #sky { background: #0E0D10; }
 .round .dot.warn { background: #E8B04A; }
 .round .dot.down { background: #FF6B6F; }
 .round.net .tip { width: 480px; margin-left: -240px; }
+.round .sym.wide { left: 17px; top: 15px; width: 34px; height: 34px; }   /* its ink sits low in its box: 2px up */
 .round::after, .key::after, #sports .more::after {
   content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #A07CEB;
   -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; pointer-events: none;
