@@ -751,10 +751,21 @@ var Data = (function () {
       {id: 'college-football', name: 'NCAA', logo: 'https://a.espncdn.com/combiner/i?img=/redesign/assets/img/icons/NCAASports_Football.png&w=64&h=64'},
       {id: 'cfl', name: 'CFL', logo: 'https://r2.thesportsdb.com/images/media/league/badge/ffypv51488739128.png/tiny'},
       {id: 'ufl', name: 'UFL', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/ufl.png&w=64&h=64'}]},
-    {kind: 'motorsport', sym: 'motorsport', tab: 0, sport: 'racing', leagues: [
+    // flat: a section of its own on the games page, its series one by one (no regions)
+    {kind: 'motorsport', sym: 'motorsport', tab: 0, sport: 'racing', flat: true, leagues: [
       {id: 'f1', name: 'Fórmula 1', logo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/f1.png&w=64&h=64'},
       {id: 'irl', name: 'IndyCar', logo: 'https://a.espncdn.com/combiner/i?img=/i/espn/teamlogos/500/indycar_series.png&w=64&h=64'},
-      {id: 'nascar-premier', name: 'NASCAR Cup Series', logo: 'https://r2.thesportsdb.com/images/media/league/badge/spqryk1581101437.png/tiny'}]},
+      {id: 'nascar-premier', name: 'NASCAR Cup Series', logo: 'https://r2.thesportsdb.com/images/media/league/badge/spqryk1581101437.png/tiny'},
+      {id: 'tsdb.4407', tsdb: '4407', name: 'MotoGP', logo: ''},
+      {id: 'tsdb.4371', tsdb: '4371', name: 'Fórmula E', logo: ''},
+      {id: 'tsdb.4413', tsdb: '4413', name: 'WEC', logo: ''},
+      {id: 'tsdb.4409', tsdb: '4409', name: 'WRC', logo: ''},
+      {id: 'stockcar', name: 'Stock Car', wikipedia: 'Stock_Car_Pro_Series', logo: ''}]},
+    {kind: 'gymnastics', sym: 'gymnastics', tab: 0, flat: true, leagues: [
+      // names in the language of the moment (a getter: the catalog is made before the language is set)
+      {id: 'gym.wag', gym: 'WAG', get name() { return tr('Artistic, women'); }, logo: ''},
+      {id: 'gym.mag', gym: 'MAG', get name() { return tr('Artistic, men'); }, logo: ''},
+      {id: 'gym.rg', gym: 'Rhythmic', get name() { return tr('Rhythmic'); }, logo: ''}]},
     {kind: 'lol', sym: 'lol', tab: 1, title: 'League of Legends', wiki: 'leagueoflegends', leagues: [
       {id: 'worlds', name: 'Worlds', match: /^World Championship\/\d{4}\//, logo: 'https://liquipedia.net/commons/images/thumb/7/7b/League_of_Legends_Worlds_darkmode.png/64px-League_of_Legends_Worlds_darkmode.png', watch: 'Twitch riotgames · YouTube LoL Esports'},
       {id: 'msi', name: 'MSI', match: /^Mid-Season Invitational\/\d{4}\b/, logo: 'https://liquipedia.net/commons/images/thumb/5/5b/Mid-Season_Invitational_2026_darkmode.png/120px-Mid-Season_Invitational_2026_darkmode.png', watch: 'Twitch riotgames · YouTube LoL Esports'},
@@ -892,12 +903,80 @@ var Data = (function () {
     var out = [], ev = (body && body.events) || [];
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], t = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(e.strTimestamp || '');
-      if (!t || !e.strHomeTeam) continue;
-      out.push({t: Date.UTC(+t[1], t[2] - 1, +t[3], +t[4], +t[5]), a: e.strHomeTeam, b: e.strAwayTeam,
+      if (!t || !(e.strHomeTeam || e.strEvent)) continue;
+      // a race (MotoGP, WEC): its name, no teams; at 00:00 its hour isn't known yet: the day only
+      var race = !e.strHomeTeam, allDay = race && +t[4] === 0 && +t[5] === 0;
+      out.push({t: allDay ? new Date(+t[1], t[2] - 1, +t[3]).getTime() : Date.UTC(+t[1], t[2] - 1, +t[3], +t[4], +t[5]),
+        a: race ? e.strEvent : e.strHomeTeam, b: race ? '' : e.strAwayTeam,
         aLogo: e.strHomeTeamBadge ? e.strHomeTeamBadge + '/tiny' : '', bLogo: e.strAwayTeamBadge ? e.strAwayTeamBadge + '/tiny' : '',
-        league: name, kind: game.kind, group: id});
+        league: name, kind: game.kind, group: id, allDay: allDay});
     }
     return out;
+  }
+
+  // Calendars with the day only, no hour (allDay): a Wikipedia season page's table (Stock Car's, edited as the season
+  // goes) and gym-scores' meets (gym-scores.github.io, MIT, updated every few weeks: artistic and rhythmic gymnastics).
+  // Each kept 12 hours.
+  var CAL_EVERY = 12 * 3600000, MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec';
+
+  /** A league's days from its calendar: done(err, games). */
+  function calGames(game, league, done) {
+    var key = 'cal.' + league.id, kept = stored(key);
+    if (kept && Date.now() - kept.at < CAL_EVERY) { done(null, kept.games); return; }
+    (league.wikipedia ? wikipediaCal : gymCal)(game, league, function (err, games) {
+      if (!err) store(key, {at: Date.now(), games: games});
+      done(err, games || []);
+    });
+  }
+
+  /** Local midnight of a day ("17", "Oct" or "October", 2026); NaN for a month it doesn't know. */
+  function dayAt(d, month, year) {
+    var m = MONTHS.indexOf(String(month).slice(0, 3));
+    return m < 0 ? NaN : new Date(year, m / 4, +d).getTime();
+  }
+
+  /** In the next 3 weeks, or still on (a meet of several days). */
+  function soon(t, until) { var now = Date.now(); return (until || t) >= now - 86400000 && t <= now + 21 * 86400000; }
+
+  /** The season's page ("2026 Stock Car Pro Series"), its calendar's rows: each round's circuit and its last day. */
+  function wikipediaCal(game, league, done) {
+    var year = new Date().getFullYear(), page = year + '_' + league.wikipedia;
+    get('https://en.wikipedia.org/w/api.php?action=parse&page=' + page + '&prop=wikitext&format=json&formatversion=2&origin=*', {},
+      function (err, body) {
+        if (err) { done(err); return; }
+        var text = (body && body.parse && body.parse.wikitext) || '', at = text.search(/==\s*(Calendar|Schedule)\s*==/), out = [];
+        if (at < 0) { done(new Error('no calendar')); return; }
+        text.slice(at).split(/\n\|\}/)[0].split(/\n\|-/).forEach(function (row) {
+          var round = /^\s*!\s*(\d+)/m.exec(row), place = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/.exec(row);
+          var day = /(\d{1,2})\s+([A-Z][a-z]+)\s*$|(\d{1,2})\s*\u2013\s*(\d{1,2})\s+([A-Z][a-z]+)|(\d{1,2})\s+([A-Z][a-z]+)\s*\u2013\s*(\d{1,2})\s+([A-Z][a-z]+)|(\d{1,2})\s+([A-Z][a-z]+)/m.exec(row);
+          if (!round || !place || !day) return;
+          // the last day of the weekend: the race's
+          var t = day[1] ? dayAt(day[1], day[2], year) : day[3] ? dayAt(day[4], day[5], year) : day[6] ? dayAt(day[8], day[9], year) : dayAt(day[10], day[11], year);
+          if (!soon(t)) return;
+          out.push({t: t, a: (place[2] || place[1]).replace(/\s*\(.*\)$/, ''), b: '', league: league.name, kind: game.kind, group: league.id, allDay: true});
+        });
+        done(null, out);
+      });
+  }
+
+  /** gym-scores' meets of the year with this discipline (WAG, MAG, Rhythmic): from their first day to their last. */
+  function gymCal(game, league, done) {
+    var year = new Date().getFullYear();
+    get('https://raw.githubusercontent.com/gym-scores/gym-scores.github.io/HEAD/content/docs/' + year + '/meets.json', {}, function (err, list) {
+      if (err) { done(err); return; }
+      var out = [], when = /([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4})/;
+      (list || []).forEach(function (m) {
+        var d = when.exec(m.Date || ''), e = when.exec(m['End Date'] || '');
+        if (!d || !m[league.gym]) return;
+        var t = dayAt(d[2], d[1], +d[3]), until = e ? dayAt(e[2], e[1], +e[3]) : t;
+        if (!soon(t, until)) return;
+        // "1st Bundesliga\nMatch 4 [WAG]": one line, without the tags its site sorts by
+        var clean = function (x) { return String(x || '').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, ''); };
+        out.push({t: t, until: until, a: clean(m.Event), b: '', league: [league.name, clean(m.Location)].filter(function (x) { return x; }).join(' · '),
+          kind: game.kind, group: league.id, allDay: true});
+      });
+      done(null, out);
+    });
   }
 
   /** "20261105": a day for ESPN's scoreboard. */
@@ -946,16 +1025,16 @@ var Data = (function () {
     if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
     fetchingSports = true;
     sportsAgain = false;
-    var on = Prefs.leaguesOn(), all = Prefs.sportsLoad() === 'all', espn = [], tsdb = [], favs = teamFavs();
+    var on = Prefs.leaguesOn(), all = Prefs.sportsLoad() === 'all', espn = [], tsdb = [], cals = [], favs = teamFavs();
     var favKinds = Prefs.favTeams().map(function (t) { return t.kind; });
     CATALOG.forEach(function (g) {
       if (g.wiki) return;
-      g.leagues.forEach(function (l) { if (all || on.indexOf(l.id) >= 0) (l.tsdb ? tsdb : espn).push([g, l]); });
+      g.leagues.forEach(function (l) { if (all || on.indexOf(l.id) >= 0) (l.tsdb ? tsdb : l.wikipedia || l.gym ? cals : espn).push([g, l]); });
     });
     var wikis = CATALOG.filter(function (g) {
       return g.wiki && (all || favKinds.indexOf(g.kind) >= 0 || g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }));
     });
-    var games = [], left = favs.length + espn.length + tsdb.length + wikis.length, failed = false;
+    var games = [], left = favs.length + espn.length + tsdb.length + cals.length + wikis.length, failed = false;
     if (!left) { fetchingSports = false; sports = {at: Date.now(), games: []}; changed(); return; }
     function one(err, list) {
       if (err) failed = true; else games = games.concat(list);
@@ -987,6 +1066,7 @@ var Data = (function () {
       get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + x[1].tsdb, {},
         function (err, body) { one(err, err ? null : tsdbGames(body, x[0], x[1].id, x[1].name)); });
     });
+    cals.forEach(function (x) { calGames(x[0], x[1], one); });
     // Liquipedia's API asks for one page parse per 30 s at most: the wikis in its queue, once per TV every few hours,
     // and only a wiki with a championship on or a favorite team.
     wikis.forEach(function (game) {
@@ -1168,6 +1248,7 @@ var Data = (function () {
     }
     var league = (directory[kind] || []).concat(game.leagues || []).filter(function (l) { return l.id === id; })[0] || {id: id};
     if (league.hl) { hlNow(league, game, keep); return; }
+    if (league.wikipedia || league.gym) { calGames(game, league, keep); return; }
     if (league.tsdb) {
       get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + league.tsdb, {}, function (err, body) {
         keep(err, err ? null : tsdbGames(body, game, id, league.name));

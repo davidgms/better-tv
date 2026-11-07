@@ -893,7 +893,7 @@
   function whenBox(row, g, now) {
     var when = el('div', 'when', row), day = dayWord(g.t, now);
     el('b', day === tr('Today') ? 'today' : '', when, day);
-    var time = el('span', '', when, formatDate('format|h:mm', g.t));
+    var time = el('span', '', when, g.allDay ? '' : formatDate('format|h:mm', g.t));   // a calendar with the day only
     if (Prefs.reminded(gameId(g))) bell(time, true);
   }
 
@@ -1007,8 +1007,16 @@
         });
       });
     }
-    Data.catalog.filter(function (g) { return !g.tab; }).forEach(add);
-    out.push({t: 'title', label: tr('Esports'), key: 'title'});
+    /** A section of its own (Automobilismo, Ginástica): its title, then each series or discipline, no regions. */
+    function flat(g) {
+      out.push({t: 'title', label: gameName(g), key: 'title:' + g.kind});
+      g.leagues.forEach(function (l) {
+        out.push({t: 'league', kind: g.kind, region: '', id: l.id, label: l.name, key: g.kind + '//' + l.id, depth: 0});
+      });
+    }
+    Data.catalog.filter(function (g) { return !g.tab && !g.flat; }).forEach(add);
+    Data.catalog.filter(function (g) { return !g.tab && g.flat; }).forEach(flat);
+    out.push({t: 'title', label: tr('Esports'), key: 'title:esports'});
     Data.catalog.filter(function (g) { return g.tab; }).forEach(add);
     return out;
   }
@@ -1204,7 +1212,7 @@
     var f = 0;
     var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1;
     treeNodes().forEach(function (n) {
-      if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', 'title'); return; }
+      if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', n.key); return; }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
       // A line under Tudo or the chosen league, and under an open sport or region while it's open.
       var open = n.key === chosen.key && (n.t === 'all' || n.t === 'league') ||
@@ -1442,7 +1450,7 @@
       if (team === 'TBD') return;
       out.push({label: Prefs.isFav(g.kind, team) ? tr('Remove {team} from favorites') : tr('Favorite {team}'), team: team, group: 1});
     });
-    if (g.t > Date.now()) {   // not started yet: a reminder (a race has only this)
+    if (g.t > Date.now() && !g.allDay) {   // not started yet: a reminder (a race has only this); not without an hour
       var on = Prefs.reminded(gameId(g));
       out.push({label: on ? tr('Cancel the reminder') : tr('Remind me of this game'), note: tr('10 min before'), remind: true, group: 2});
     }
@@ -2473,7 +2481,7 @@
 
   function gameName(g) {
     return g.title || {football: tr('Football'), basketball: tr('Basketball'), volleyball: tr('Volleyball'), tennis: tr('Tennis'),
-      amfootball: tr('American football'), motorsport: tr('Motorsport')}[g.kind] || g.kind;
+      amfootball: tr('American football'), motorsport: tr('Motorsport'), gymnastics: tr('Gymnastics')}[g.kind] || g.kind;
   }
 
   /** The games of the tab open (st.sgame -1), or the championships of one game (st.sgame, its index in Data.catalog). */
