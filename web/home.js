@@ -1019,21 +1019,22 @@
       setClass(node, 'on', k === 0);
       setClass(node, 'far', Math.abs(k) > 4);
     }
+    var fresh = [];
     for (k = from; k <= to; k++) {
       v = (few ? gal.at : gal.pos) + k;
       var node = gal.strip[v];
       if (!node) {   // comes in where it belongs, without sliding there
-        node = gal.strip[v] = el('div', 'th', box);
+        node = gal.strip[v] = el('div', 'th new', box);
         node.style.backgroundImage = 'url("' + thumbOf(gal.list[wrap(v, n)]) + '")';
-        setClass(node, 'new', true);
-        place(node, k);
-        void node.offsetWidth;
-        setClass(node, 'new', false);
+        fresh.push(node);
       }
       keep[v] = true;
       place(node, k);
     }
     for (v in gal.strip) if (!keep[v]) { box.removeChild(gal.strip[v]); delete gal.strip[v]; }
+    if (!fresh.length) return;
+    void box.offsetWidth;   // one layout for all the new ones (one each made opening cost 0.3 s on the TV)
+    for (k = 0; k < fresh.length; k++) setClass(fresh[k], 'new', false);
   }
 
   function galCount() {
