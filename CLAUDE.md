@@ -45,7 +45,7 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
   installs it over SSH, `service/` a JS service for the remote control API, `apps.py` the app list for webOS 3.
 - `webos/home-helper/`: a native Developer Mode app (`io.bettertv.homehelper`) that makes Better TV the home screen:
   it reads the remote's Home key from `/dev/input` (listen only, never grabs), watches the app in front through the
-  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up. A persist
+  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes. A persist
   activity (made by `install.py --helper`) starts it about a minute after the TV starts. Its log, pid and pairing key
   are in `/media/developer/temp/btv-home-helper.*` (the app's own folder is read-only). An update restarts it by
   itself (it watches its file): the Developer Mode user can't kill its process.
@@ -88,3 +88,8 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
 - Debugging the page: `ssh -f -N -L 9998:127.0.0.1:9998 -i ~/.ssh/bettertv_webos_<IP> -p 9922 -o
   HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa prisoner@<IP>`, then the Chrome DevTools protocol on
   127.0.0.1:9998 (screenshots, timings, evaluating code).
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Commit, push, and merge completed changes yourself so the CI/CD workflow runs; don't leave work uncommitted or unpushed.
+<!-- end claude-reflect -->

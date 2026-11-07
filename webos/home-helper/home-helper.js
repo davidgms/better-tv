@@ -3,7 +3,8 @@
 // - The Home key opens Better TV. The helper only listens: it never grabs the remote, so every key still reaches
 //   the TV. It opens Better TV at once, and again a moment later in case LG Home (started by the same press) lands
 //   on top.
-// - Whenever LG Home comes to the front some other way (the TV turns on, Back out of an app), it opens Better TV.
+// - Whenever LG Home comes to the front some other way (Back out of an app), it opens Better TV. When the TV turns
+//   on it opens Better TV too, whatever comes up first: the TV wakes on its last input (Live TV, an HDMI port).
 //   It sees the app in front through the TV's remote control API (127.0.0.1:3000, the one LG's phone app uses): the
 //   TV asks once to allow "Better TV Home helper", and the key it gives back is kept in KEY.
 // - Home twice quickly stays on LG Home, until a single Home or another app.
@@ -49,8 +50,10 @@ function helper(launch, now) {
     },
     foreground: function (id) {
       if (!id) { if (noneSince === null) noneSince = now(); return; }
-      if (noneSince !== null && now() - noneSince >= ASLEEP) stayOnLG = false;   // a double Home lasts until the TV sleeps
+      var woke = noneSince !== null && now() - noneSince >= ASLEEP;
+      if (woke) stayOnLG = false;   // a double Home lasts until the TV sleeps
       noneSince = null;
+      if (woke && id !== APP && id !== LG_HOME) { log('woke on ' + id); if (!pending) launch(); return; }
       if (id === LG_HOME) {
         if (!stayOnLG && !pending) launch();   // pending: the key press already opens it
       } else if (id !== APP) {
@@ -242,6 +245,10 @@ function test() {
       assert.strictEqual(launched, 6, 'a moment without an app keeps LG Home');
       h.foreground(''); clock += 8000; h.foreground(LG_HOME);
       assert.strictEqual(launched, 7, 'waking up on LG Home opens Better TV');
+      h.foreground('com.webos.app.hdmi2'); h.foreground(''); clock += 8000; h.foreground('com.webos.app.hdmi2');
+      assert.strictEqual(launched, 8, 'waking up on an input opens Better TV');
+      h.foreground(''); clock += 500; h.foreground('com.webos.app.hdmi1');
+      assert.strictEqual(launched, 8, 'a moment without an app keeps the input');
       testPhotos(function () { testReminders(function () { console.log('home-helper self-check passed'); }); });
     }, DELAY + 50);
   }, DELAY + 50);
