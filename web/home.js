@@ -406,16 +406,22 @@
   }
 
   /** Home Settings scrolls in px (its section titles): as little as keeps the focused row in view, and its title too
-   *  when it's the first row of its section. */
+   *  when it's the first row of its section; then on to where an item starts (a title or a row), so the top edge never
+   *  cuts one: down to the next start, up to the one before. At the end that may leave room below the last row. */
   function scrollSettings(holder, row) {
-    var h = holder.parentNode.offsetHeight, max = Math.max(0, holder.offsetHeight - h);
+    var h = holder.parentNode.offsetHeight, max = Math.max(0, holder.offsetHeight - h), to = settingsOff, i;
     if (row) {
       var prev = row.previousSibling, top = prev && hasClass(prev, 'sect') ? prev.offsetTop : row.offsetTop;
-      if (top < settingsOff) settingsOff = top;
-      if (row.offsetTop + 70 > settingsOff + h) settingsOff = row.offsetTop + 70 - h;
+      if (top < to) to = top;
+      if (row.offsetTop + 70 > to + h) to = row.offsetTop + 70 - h;
     }
-    settingsOff = Math.max(0, Math.min(max, settingsOff));
-    holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-settingsOff) + 'px)';
+    var items = holder.children;
+    for (i = 0; i < items.length; i++) if (items[i].offsetTop >= max) { max = items[i].offsetTop; break; }   // the end snaps too
+    to = Math.max(0, Math.min(max, to));
+    if (to > settingsShown) { for (i = 0; i < items.length; i++) if (items[i].offsetTop >= to) { to = items[i].offsetTop; break; } }
+    else if (to < settingsShown) { for (i = items.length - 1; i >= 0; i--) if (items[i].offsetTop <= to) { to = items[i].offsetTop; break; } }
+    settingsOff = settingsShown = to;
+    holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-to) + 'px)';
   }
 
   function nearest(nodes, x) {
@@ -1849,7 +1855,7 @@
 
   // A switch that opens rows (Weather, Quotes): set by its step, so the next render opens or closes them in an
   // accordion, transform and opacity only; lite TVs (no transitions) get the end state at once.
-  var settingsAnim = null, settingsOff = 0;
+  var settingsAnim = null, settingsOff = 0, settingsShown = 0;   // the scroll wanted, and the one on screen
 
   function renderSettings() {
     var box = $('settings').firstChild, anim = settingsAnim;
@@ -1924,7 +1930,7 @@
   function openSettings() {
     st.zone = Z.SETTINGS;
     st.row = 0;
-    settingsOff = 0;
+    settingsOff = settingsShown = 0;
     renderSettings();
     setClass($('settings'), 'open', true);
     updateFocus();
