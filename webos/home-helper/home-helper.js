@@ -297,6 +297,9 @@ function testPhotos(done) {
           assert.deepStrictEqual(s.info[name], { date: '2018-03-25', place: 'São José, PR' }, 'with its day and place');
           assert.strictEqual(require('./photos').about('/p?date=2018-3-25&place=%E0'), null, 'a bad date or place is dropped');
           assert.strictEqual(s.used, jpeg.length);
+          call('GET', '/api/sys', null, null, function (code, body) {
+            assert.deepStrictEqual(JSON.parse(body).disk, { total: 4e9, used: 4e9 - free }, 'the system card gets the disk');
+          });
           call('GET', '/api/status', null, null, function (code) {
             assert.strictEqual(code, 403, 'a web page in the TV browser gets no token');
           }, 'http://example.com');

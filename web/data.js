@@ -1053,6 +1053,7 @@ var Data = (function () {
       if (isNaN(v)) return s + '—';
       return s + (v >= 1000 ? fmt(v, 0) : fmt(v, 2));
     },
+    gb: function (bytes) { return fmt(bytes / 1073741824, 1) + ' GB'; },   // 1,2 GB in pt, as the prices
     change: function (v) { return isNaN(v) ? '' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 1) + '%'; },
     degrees: function (v) {
       if (v === undefined || v === null || isNaN(v)) return '—';

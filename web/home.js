@@ -1562,28 +1562,61 @@
       if (x.readyState !== 4) return;
       sysAsking = false;
       try { sysNow = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) { sysNow = null; }
-      var card = $('system');
-      if (card) { card.innerHTML = ''; renderSystem(card); }
+      showSystem();
     };
     x.timeout = 3000;
     try { x.open('GET', HELPER + '/api/sys'); x.send(); } catch (e) { sysAsking = false; }
   }
 
+  // Three gauges, 3/4 of a circle open at the bottom: built once, then only the fill and the texts change.
+  var ARC = 296.9, RING = 395.8, gauges = [];   // 3/4 and all of a circle of r 63
+
   function renderSystem(card) {
     card.id = 'system';
     el('div', 'head', card, tr('System'));
-    var s = sysNow, gb = function (b) { return (b / 1073741824).toFixed(1) + ' GB'; };
-    meter(card, 'CPU', s && s.cpu, s ? trf('{n} cores', {n: s.cores}) : '');
-    meter(card, 'RAM', s && Math.round(100 * s.ram.used / s.ram.total), s ? gb(s.ram.used) + ' / ' + gb(s.ram.total) : '');
+    gauges = ['CPU', 'RAM', tr('Storage')].map(function (name) { return gauge(card, name); });
+    showSystem();
   }
 
-  function meter(card, name, pct, note) {
-    var m = el('div', 'meter', card);
-    el('div', 'name', m, name);
-    el('div', 'pct', m, pct == null ? '-' : pct + '%');
-    el('div', 'note', m, note);
-    var bar = el('div', 'bar', m);
-    el('div', 'fill' + (pct >= 85 ? ' high' : ''), bar).style.width = (pct || 0) + '%';
+  function gauge(card, name) {
+    var m = el('div', 'meter', card), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', '140');
+    svg.setAttribute('height', '140');
+    function circle(cls) {
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('class', cls);
+      c.setAttribute('cx', '70');
+      c.setAttribute('cy', '70');
+      c.setAttribute('r', '63');
+      c.setAttribute('transform', 'rotate(135 70 70)');
+      return svg.appendChild(c);
+    }
+    circle('track').setAttribute('stroke-dasharray', ARC + ' ' + RING);
+    var g = {fill: circle('fill')};
+    m.appendChild(svg);
+    g.pct = el('div', 'pct', m);
+    var text = el('div', 'text', m);
+    el('div', 'name', text, name);
+    g.note = el('div', 'note', text);
+    return g;
+  }
+
+  function showSystem() {
+    var s = sysNow, used = function (u) { return u && u.total ? Math.round(100 * u.used / u.total) : null; };
+    var both = function (u) { return u ? Data.gb(u.used) + ' / ' + Data.gb(u.total) : ''; };
+    if (!gauges.length) return;
+    setGauge(gauges[0], s && s.cpu, s ? trf('{n} cores', {n: s.cores}) : '');
+    setGauge(gauges[1], used(s && s.ram), both(s && s.ram));
+    setGauge(gauges[2], used(s && s.disk), both(s && s.disk));
+  }
+
+  function setGauge(g, pct, note) {
+    var none = pct == null, high = pct >= 85;
+    g.fill.setAttribute('stroke-dasharray', (none ? 0 : (ARC * pct / 100).toFixed(1)) + ' ' + RING);
+    g.fill.setAttribute('class', 'fill' + (none ? ' none' : high ? ' high' : ''));   // a round cap at 0 draws a dot
+    g.pct.className = 'pct' + (high ? ' high' : '');
+    g.pct.textContent = none ? '-' : pct + '%';
+    g.note.textContent = note;
   }
 
   function renderWeather(card) {

@@ -58,8 +58,10 @@ FIXES = """
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */
 .light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
-/* A tile on a card (a team with no logo, a meter's track): raised, not the card's own white. */
-.light #favpage .fcard .mono, .light #system .meter .bar { background: #EBE3F6; }
+/* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
+.light #favpage .fcard .mono { background: #EBE3F6; }
+.light #system .meter .track { stroke: #DCCFEE; }
+.light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
   box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 12px 32px rgba(60, 30, 90, 0.14);
