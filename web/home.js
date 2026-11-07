@@ -1126,8 +1126,10 @@
 
   /** before: the tree's rows' places before a change, for its slide. */
   function renderGamesPage(before) {
-    var box = $('gamespage').firstChild, old = fieldOf('gamespage'), inField = typingIn('gamespage');
-    box.innerHTML = '';
+    var box = $('gamespage').firstChild, old = fieldOf('gamespage'), inField = typingIn('gamespage'), oldView = box.querySelector('.treeview');
+    // All but the tree goes: a row taken off the page, even for a moment, stops its slide (keepTree).
+    var kids = [].slice.call(box.childNodes);
+    for (var c = 0; c < kids.length; c++) if (kids[c] !== oldView) box.removeChild(kids[c]);
     el('div', 'title', box, tr('Next games'));
     var date = el('div', 'pick date', box);
     sym('calendar', date);
@@ -1147,7 +1149,9 @@
     field.setAttribute('spellcheck', 'false');
     field.oninput = function () { gamesPageQuery = field.value; renderGamesRows(); };
     hover(search, Z.GAMES, -1);
-    renderTree(el('div', 'tree', el('div', 'treeview', box)));
+    var view = el('div', 'treeview', box), treeBox = el('div', 'tree', view);
+    renderTree(treeBox);
+    if (oldView) box.removeChild(!before && keepTree(oldView.firstChild, treeBox) ? view : oldView);
     el('div', 'rows', el('div', 'list', box));
     renderGamesRows();
     if (st.gdrop >= 0) {   // the days' dropdown, open
@@ -1165,13 +1169,32 @@
     focusGames();
   }
 
+  /** A redraw with the same tree rows (a league's games came in) keeps the rows on screen, with the new contents (true):
+   *  new ones would cut a slide that is still running. */
+  function keepTree(old, fresh) {
+    var a = old.children, b = fresh.children, i;
+    if (a.length !== b.length) return false;
+    for (i = 0; i < a.length; i++) if (a[i].getAttribute('data-key') !== b[i].getAttribute('data-key')) return false;
+    for (i = 0; i < a.length; i++) {
+      a[i].className = b[i].className;
+      a[i].innerHTML = '';
+      while (b[i].firstChild) a[i].appendChild(b[i].firstChild);
+      a[i].onmouseover = b[i].onmouseover;
+      a[i].onclick = b[i].onclick;
+    }
+    return true;
+  }
+
   function renderTree(holder) {
     var f = 0;
     var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1;
     treeNodes().forEach(function (n) {
       if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', 'title'); return; }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
-      var row = el('div', 'node d' + n.depth + (n.key === chosen.key ? ' on' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
+      // An open sport or region: a line under it, while it's open; the chosen league (or Tudo): its fill.
+      var open = n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region));
+      var on = n.key === chosen.key && (n.t === 'all' || n.t === 'league');
+      var row = el('div', 'node d' + n.depth + (open ? ' open' : '') + (on ? ' on' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
       var state = nodeState(n);
       row.setAttribute('data-key', n.key);
       if (n.t === 'sport') gameMark(n.game, el('span', 'mark', row));
@@ -1224,14 +1247,13 @@
     }
     var lastLeague = null;
     for (var i = 0; i < list.length; i++) {
-      var g = list[i], game = kindGame(g.kind);
+      var g = list[i];
       if (chosen.t === 'region' && g.group !== lastLeague) {   // a region: its games under each league's title
         lastLeague = g.group;
         sectTitle(holder, g.league.replace(/ · Bo\d+$/, ''));
       }
       var row = el('div', 'row', holder);
       whenBox(row, g, now);
-      if (game) gameMark(game, el('span', 'kind', row));
       teamsBox(row, g);
       // The league, then where to watch: an esports championship's official stream, or ESPN's channels (in their
       // country); the team names keep the whole width.
