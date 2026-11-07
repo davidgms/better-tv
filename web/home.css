@@ -1077,15 +1077,15 @@ body.light { color: #1D1D1F; }
 .light .tab.on { color: #1D1D1F; }
 .light .tab.focus { background: #FFF; color: #1D1D1F; box-shadow: 0 8px 26px rgba(60, 30, 90, 0.073); }
 .light.night #title, .light.night .tab.on { color: #1C1426; }
-.light.night .tab { color: #3F3450; }
+.light.night .tab { color: #3A2F4A; }
 .light.night .tab.focus { color: #1D1D1F; box-shadow: 0 8px 26px rgba(60, 30, 90, 0.133); }
 .light #quotes { color: #8E8E93; }
 .light #quotes svg { fill: rgba(142, 142, 147, 0.7); }
-.light.night #quotes { color: #3F3450; }
+.light.night #quotes { color: #3A2F4A; }
 .light.night #quotes svg { fill: rgba(245, 245, 247, 0.55); }
 .light .round { background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5)); background: linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5)); box-shadow: 0 6px 26px rgba(60, 30, 90, 0.033), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.5); color: #1D1D1F; }
 .light .round.focus { background: #FFF; box-shadow: 0 14px 30px rgba(60, 30, 90, 0.08); }
-.light.night .round { background: -webkit-linear-gradient(top, rgba(40, 40, 44, 0.8), rgba(17, 17, 19, 0.62)); background: linear-gradient(rgba(40, 40, 44, 0.8), rgba(17, 17, 19, 0.62)); box-shadow: 0 6px 26px rgba(60, 30, 90, 0.1), inset 0 1px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.10); color: #1C1426; }
+.light.night .round { background: -webkit-linear-gradient(top, rgba(40, 40, 44, 0.8), rgba(17, 17, 19, 0.62)); background: linear-gradient(rgba(40, 40, 44, 0.8), rgba(17, 17, 19, 0.62)); box-shadow: 0 6px 26px rgba(60, 30, 90, 0.1), inset 0 1px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.12); color: #1C1426; }
 .light.night .round.focus { background: #FFF; color: #1D1D1F; }
 .light.night .round.focus .tip { color: #1C1426; }
 .light .card .img { background-color: #DADADF; box-shadow: 0 10px 30px rgba(60, 30, 90, 0.047); }
@@ -1095,13 +1095,13 @@ body.light { color: #1D1D1F; }
 .light .card .meta { color: #6E6E73; }
 .light.night .card .img { background-color: #2C2C2E; box-shadow: 0 10px 30px rgba(60, 30, 90, 0.107); }
 .light.night .card .name { color: #1C1426; }
-.light.night .card .meta { color: #3F3450; }
+.light.night .card .meta { color: #3A2F4A; }
 .light #clock { color: #1D1D1F; }
 .light #clock .date { color: #6E6E73; }
 .light.night #clock { color: #1C1426; }
-.light.night #clock .date { color: #3F3450; }
+.light.night #clock .date { color: #3A2F4A; }
 .light #platter { background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.4)); background: linear-gradient(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.4)); box-shadow: 0 18px 40px rgba(60, 30, 90, 0.04), inset 0 1.5px 0 #1C1426, inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
-.light.night #platter { background: -webkit-linear-gradient(top, rgba(34, 34, 38, 0.72), rgba(17, 17, 19, 0.6)); background: linear-gradient(rgba(34, 34, 38, 0.72), rgba(17, 17, 19, 0.6)); box-shadow: 0 18px 40px rgba(60, 30, 90, 0.107), inset 0 1.5px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+.light.night #platter { background: -webkit-linear-gradient(top, rgba(34, 34, 38, 0.72), rgba(17, 17, 19, 0.6)); background: linear-gradient(rgba(34, 34, 38, 0.72), rgba(17, 17, 19, 0.6)); box-shadow: 0 18px 40px rgba(60, 30, 90, 0.107), inset 0 1.5px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light .tile { color: #FFF; box-shadow: 0 4px 22px rgba(60, 30, 90, 0.047); }
 .light .tile::after { background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)); background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)); }
 .light .tile.focus { box-shadow: 0 18px 40px rgba(60, 30, 90, 0.113); }
@@ -1110,27 +1110,27 @@ body.light { color: #1D1D1F; }
 .light .more { color: rgba(60, 30, 90, 0.2); }
 .light.night .more { color: #1C1426; }
 .light .row-title { color: #6E6E73; }
-.light.night .row-title { color: #3F3450; }
+.light.night .row-title { color: #3A2F4A; }
 .light .glass { background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66)); background: linear-gradient(rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66)); box-shadow: 0 10px 30px rgba(60, 30, 90, 0.033), inset 0 1.5px 0 #1C1426, inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
-.light.night .glass { background: -webkit-linear-gradient(top, rgba(38, 38, 42, 0.78), rgba(17, 17, 19, 0.64)); background: linear-gradient(rgba(38, 38, 42, 0.78), rgba(17, 17, 19, 0.64)); box-shadow: 0 10px 30px rgba(60, 30, 90, 0.1), inset 0 1.5px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(28, 20, 38, 0.12); }
+.light.night .glass { background: -webkit-linear-gradient(top, rgba(38, 38, 42, 0.78), rgba(17, 17, 19, 0.64)); background: linear-gradient(rgba(38, 38, 42, 0.78), rgba(17, 17, 19, 0.64)); box-shadow: 0 10px 30px rgba(60, 30, 90, 0.1), inset 0 1.5px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
 .light .key { color: #1D1D1F; }
 .light .key.off { color: #8E8E93; }
 .light .key.focus { background: #1C1426; color: #1C1C1E; box-shadow: 0 16px 34px rgba(60, 30, 90, 0.14); }
 .light.night .key { color: #1C1426; }
-.light.night .key.off { color: #4A3F5A; }
+.light.night .key.off { color: #443954; }
 .light.night .key.focus { color: #1C1C1E; }
 .light .panel { color: #1D1D1F; }
 .light.night .panel { color: #1C1426; }
 .light .panel .head { color: #6E6E73; }
 .light .panel .side { color: #8E8E93; }
-.light.night .panel .head { color: #3F3450; }
-.light.night .panel .side { color: #3F3450; }
+.light.night .panel .head { color: #3A2F4A; }
+.light.night .panel .side { color: #3A2F4A; }
 .light #weather .range { color: #6E6E73; }
 .light #weather .split { background: rgba(60, 30, 90, 0.033); }
 .light #weather .hour .t { color: #6E6E73; }
 .light #weather .hour .low { color: #6E6E73; }
 .light #weather .sun { color: #6E6E73; }
-.light.night #weather .range, .light.night #weather .hour .t, .light.night #weather .hour .low, .light.night #weather .sun { color: #3F3450; }
+.light.night #weather .range, .light.night #weather .hour .t, .light.night #weather .hour .low, .light.night #weather .sun { color: #3A2F4A; }
 .light.night #weather .split { background: rgba(28, 20, 38, 0.14); }
 .light #prices .coin svg { fill: #6E6E73; }
 .light #prices .up { color: #248A3D; background: rgba(36, 138, 61, 0.2); }
@@ -1139,12 +1139,12 @@ body.light { color: #1D1D1F; }
 .light.night #prices .up { color: #1F8A3B; background: rgba(31, 138, 59, 0.12); }
 .light.night #prices .down { color: #C8261D; background: rgba(200, 38, 29, 0.1); }
 .light .sheet { background: rgba(60, 30, 90, 0.2); color: #FFF; }
-.light .cell .face { box-shadow: inset 0 0 0 2px rgba(60, 30, 90, 0.10); }
+.light .cell .face { box-shadow: inset 0 0 0 2px rgba(60, 30, 90, 0.12); }
 .light .cell .face .word { color: #FFF; }
-.light .cell .label { color: #3F3450; }
+.light .cell .label { color: #3A2F4A; }
 .light .cell.focus .face { box-shadow: 0 16px 34px rgba(60, 30, 90, 0.183), inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .light .cell.focus .label { color: #FFF; }
-.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: -webkit-linear-gradient(top, rgba(34, 36, 44, 0.96), rgba(18, 20, 26, 0.97)); background: linear-gradient(rgba(34, 36, 44, 0.96), rgba(18, 20, 26, 0.97)); box-shadow: 0 40px 90px rgba(60, 30, 90, 0.2), inset 0 1px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: -webkit-linear-gradient(top, rgba(34, 36, 44, 0.96), rgba(18, 20, 26, 0.97)); background: linear-gradient(rgba(34, 36, 44, 0.96), rgba(18, 20, 26, 0.97)); box-shadow: 0 40px 90px rgba(60, 30, 90, 0.2), inset 0 1px 0 rgba(28, 20, 38, 0.14), inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light .box .title .sym { color: #1C1426; }
 .light .box .row.focus { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 1px 0 rgba(28, 20, 38, 0.14); }
 .light .box .row .value { color: #1C1426; }
@@ -1162,56 +1162,56 @@ body.light { color: #1D1D1F; }
 .light #toast { color: #1C1426; background: rgba(17, 17, 19, 0.86); box-shadow: 0 16px 40px rgba(60, 30, 90, 0.117), inset 0 1px 0 rgba(28, 20, 38, 0.14); }
 .light #banner, .light #sports { background: #1C1C1E; box-shadow: 0 18px 50px rgba(60, 30, 90, 0.15); }
 .light #banner .info { background: rgba(11, 8, 20, 0.6); color: #1C1426; }
-.light #banner .empty { color: #4A3F5A; }
-.light #recent .tag { color: #3F3450; }
+.light #banner .empty { color: #443954; }
+.light #recent .tag { color: #3A2F4A; }
 .light #shelfsep { background: rgba(173, 164, 194, 0.3); }
 .light #sports .head { color: #1C1426; }
-.light #sports .empty { color: #3F3450; }
-.light #sports .game { border-top: 1px solid rgba(28, 20, 38, 0.12); }
+.light #sports .empty { color: #3A2F4A; }
+.light #sports .game { border-top: 1px solid rgba(28, 20, 38, 0.13); }
 .light #sports .when b { color: #FF8A3D; }
-.light #sports .when span { color: #3F3450; }
+.light #sports .when span { color: #3A2F4A; }
 .light #sports .teams { color: #1C1426; }
-.light #sports .teams i { color: #3F3450; }
-.light #sports .league { color: #3F3450; }
+.light #sports .teams i { color: #3A2F4A; }
+.light #sports .league { color: #3A2F4A; }
 .light .skel { background: #1C1C1E !important; color: transparent !important; }
-.light .skel .shine { background: -webkit-linear-gradient(left, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.12) 50%, rgba(255, 255, 255, 0) 100%); background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.12) 50%, rgba(255, 255, 255, 0) 100%); }
+.light .skel .shine { background: -webkit-linear-gradient(left, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.13) 50%, rgba(255, 255, 255, 0) 100%); background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.13) 50%, rgba(255, 255, 255, 0) 100%); }
 .light #photopick .hint.meter { color: #1C1426; }
 body.light { color: #1C1426; }
-body.light, .light #sky { background: #EBE1F7; }
-.light.night #sky .night, .light #gamespage { background: -webkit-linear-gradient(top, #EBE1F7 40%, #D8C6F0); background: linear-gradient(#EBE1F7 40%, #D8C6F0); }
+body.light, .light #sky { background: #E2D3F5; }
+.light.night #sky .night, .light #gamespage { background: -webkit-linear-gradient(top, #E2D3F5 40%, #CBB2EC); background: linear-gradient(#E2D3F5 40%, #CBB2EC); }
 .light.night #sky .veil { background: transparent; }
 .light.night #clock { color: #1C1426; }
-.light.night #clock .date { color: #3F3450; }
-.light #status .chip { background: #EBE3F6; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
-.light #status .chip .dim { color: #3F3450; }
-.light #status .round-chip.off .sym { background-color: #4A3F5A; }
-.light.night .round { background: #EBE3F6; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+.light.night #clock .date { color: #3A2F4A; }
+.light #status .chip { background: #ECE4F8; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #status .chip .dim { color: #3A2F4A; }
+.light #status .round-chip.off .sym { background-color: #443954; }
+.light.night .round { background: #ECE4F8; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light.night .round.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; }
 .light .round::after, .light .key::after, .light #sports .more::after { border: 3px solid #9C7AE6; }
-.light #banner, .light #sports { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
-.light #banner .empty { color: #3F3450; }
+.light #banner, .light #sports { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #banner .empty { color: #3A2F4A; }
 .light #banner .info { background: rgba(14, 13, 16, 0.72); color: #1C1426; }
 .light #banner .dots span { background: rgba(28, 20, 38, 0.25); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
 .light #banner .dots span.on { background: #D9581C; }
 .light #sports .head { color: #1C1426; }
-.light #sports .empty { color: #3F3450; }
-.light #sports .game { border-top-color: rgba(28, 20, 38, 0.12); }
+.light #sports .empty { color: #3A2F4A; }
+.light #sports .game { border-top-color: rgba(28, 20, 38, 0.13); }
 .light #sports .when b { color: #1C1426; }
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #D9581C; }
-.light #sports .when span, .light #sports .teams i, .light #sports .league { color: #3F3450; }
-.light #sports .more { background: #EBE3F6; color: #3F3450; }
+.light #sports .when span, .light #sports .teams i, .light #sports .league { color: #3A2F4A; }
+.light #sports .more { background: #ECE4F8; color: #3A2F4A; }
 .light #sports .more.focus { background: #4A2F7A; color: #FFFFFF; }
 .light.night #platter { background: transparent; box-shadow: none; }
-.light.night #platter .more { color: #3F3450; }
+.light.night #platter .more { color: #3A2F4A; }
 .light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: none; }
 .light .tile::before, .light .tile::after { background: none; }
 .light .tile::before { border: 3px solid #D9581C; }
-.light .tile::after { border: 2px solid #EBE1F7; }
-.light #recent .tag { color: #3F3450; }
-.light #shelfsep { background: #C9B8E2; }
-.light.night .row-title { color: #3F3450; }
-.light.night .glass { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
-.light.night .key.off { color: #7F7394; }
+.light .tile::after { border: 2px solid #E2D3F5; }
+.light #recent .tag { color: #3A2F4A; }
+.light #shelfsep { background: #BFA8E0; }
+.light.night .row-title { color: #3A2F4A; }
+.light.night .glass { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light.night .key.off { color: #76698C; }
 .light .key.focus, .light.night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; }
 .light #system .meter circle { fill: none; }
 .light #system .meter .track { stroke: #FFFFFF; }
@@ -1220,74 +1220,74 @@ body.light, .light #sky { background: #EBE1F7; }
 .light #system .meter .pct { color: #1C1426; }
 .light #system .meter .pct.high { color: #FF6B6F; }
 .light #system .meter .name { color: #1C1426; }
-.light #system .meter .note { color: #3F3450; }
-.light .sheet { background: rgba(216, 198, 240, 0.94); }
+.light #system .meter .note { color: #3A2F4A; }
+.light .sheet { background: rgba(203, 178, 236, 0.94); }
 .light .sheet h2 { color: #1C1426; }
 .light .cell .face { box-shadow: none; }
 .light .cell .face::after { border: 3px solid #D9581C; }
 .light .cell.focus .face { box-shadow: none; }
-.light .cell .label { color: #3F3450; }
+.light .cell .label { color: #3A2F4A; }
 .light .cell.focus .label { color: #1C1426; }
-.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.12); }
-.light .box .title .sym { color: #3F3450; }
+.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
+.light .box .title .sym { color: #3A2F4A; }
 .light .box .row::before { border: 3px solid #D9581C; }
-.light .box .row.focus { background: #EEE5F9; box-shadow: none; }
+.light .box .row.focus { background: #ECE2F8; box-shadow: none; }
 .light .box .row .value { color: #1C1426; }
-.light .box .row .value .chev { color: #4A3F5A; }
-.light .box .row.dim { color: #4A3F5A; }
-.light .box .hint { color: #4A3F5A; }
+.light .box .row .value .chev { color: #443954; }
+.light .box .row.dim { color: #443954; }
+.light .box .hint { color: #443954; }
 .light .box .hint.warn { color: #9A6200; }
 .light #photopick .hint.meter { color: #1C1426; }
-.light .toggle { background: #D2C4E6; }
-.light .toggle::after { background: #3F3450; box-shadow: none; }
+.light .toggle { background: #CDBDE3; }
+.light .toggle::after { background: #3A2F4A; box-shadow: none; }
 .light .toggle.on { background: #C8561E; }
 .light .toggle.on::after { background: #FFFFFF; }
 .light #citypick .row.field, .light #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(28, 20, 38, 0.14); }
-.light .box .gametab { border: 2px solid transparent; color: #3F3450; background: #EBE3F6; }
+.light .box .gametab { border: 2px solid transparent; color: #3A2F4A; background: #ECE4F8; }
 .light .box .gametab.on { color: #1C1426; background: #FADFD0; border-color: #C8561E; }
-.light .skel { background: #EBE3F6 !important; }
+.light .skel { background: #ECE4F8 !important; }
 .light .skel .shine { background: -webkit-linear-gradient(left, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.05) 50%, rgba(255, 255, 255, 0) 100%); background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(28, 20, 38, 0.05) 50%, rgba(255, 255, 255, 0) 100%); }
-.light #toast { color: #1C1426; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+.light #toast { color: #1C1426; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #gamespage .title { color: #1C1426; }
-.light #gamespage .pick, .light #gamespage .search { background: #EBE3F6; color: #1C1426; }
-.light #gamespage .pick .sym:last-child { color: #3F3450; }
-.light #gamespage .search .sym { color: #3F3450; }
+.light #gamespage .pick, .light #gamespage .search { background: #ECE4F8; color: #1C1426; }
+.light #gamespage .pick .sym:last-child { color: #3A2F4A; }
+.light #gamespage .search .sym { color: #3A2F4A; }
 .light #gamespage .search input { border: 0; background: transparent; color: #1C1426; }
-.light #gamespage .search input::-webkit-input-placeholder { color: #4A3F5A; }
-.light #gamespage .search input::placeholder { color: #4A3F5A; }
+.light #gamespage .search input::-webkit-input-placeholder { color: #443954; }
+.light #gamespage .search input::placeholder { color: #443954; }
 .light #gamespage .pick, .light #gamespage .search, .light #gamespage .row { border: 3px solid transparent; }
 .light #gamespage .pick.focus, .light #gamespage .search.focus { border-color: #D9581C; background: #FFFFFF; }
 .light #gamespage .row { background: #FFFFFF; }
-.light #gamespage .row.focus { border-color: #D9581C; background: #EBE3F6; }
+.light #gamespage .row.focus { border-color: #D9581C; background: #ECE4F8; }
 .light #gamespage .row .when b { color: #1C1426; }
-.light #gamespage .row .when span { color: #3F3450; }
-.light #gamespage .row .kind { color: #3F3450; }
+.light #gamespage .row .when span { color: #3A2F4A; }
+.light #gamespage .row .kind { color: #3A2F4A; }
 .light #gamespage .row .teams { color: #1C1426; }
-.light #gamespage .row .teams i { color: #3F3450; }
-.light #gamespage .row .league { color: #3F3450; }
-.light #gamespage .row .watch { color: #3F3450; }
-.light #gamespage .none { color: #3F3450; }
-.light #gamespage .menu { background: #FFFFFF; border: 1px solid rgba(60, 30, 90, 0.10); }
+.light #gamespage .row .teams i { color: #3A2F4A; }
+.light #gamespage .row .league { color: #3A2F4A; }
+.light #gamespage .row .watch { color: #3A2F4A; }
+.light #gamespage .none { color: #3A2F4A; }
+.light #gamespage .menu { background: #FFFFFF; border: 1px solid rgba(60, 30, 90, 0.12); }
 .light #gamespage .opt { border: 3px solid transparent; color: #1C1426; }
 .light #gamespage .opt.on { color: #D9581C; }
-.light #gamespage .opt.focus { background: #EEE5F9; border-color: #D9581C; }
+.light #gamespage .opt.focus { background: #ECE2F8; border-color: #D9581C; }
 .light.night .round.focus.press, .light .key.focus.press, .light.night .key.focus.press, .light #sports .more.focus.press { background: #33205A; }
 .light .box .row.focus.press, .light #gamespage .row.focus.press, .light #gamespage .pick.focus.press, .light #gamespage .opt.focus.press { background: #F6D2BE; }
 .light .team .star { fill: #D9581C; stroke: #D9581C; }
-.light #gamespage .gmenu { background: #FFFFFF; border: 1px solid rgba(28, 20, 38, 0.12); box-shadow: 0 30px 70px rgba(60, 30, 90, 0.2); }
+.light #gamespage .gmenu { background: #FFFFFF; border: 1px solid rgba(28, 20, 38, 0.13); box-shadow: 0 30px 70px rgba(60, 30, 90, 0.2); }
 .light #gamespage .gmenu .ttl { color: #1C1426; }
-.light #gamespage .gmenu .sub { color: #3F3450; }
-.light #gamespage .gmenu .line { background: rgba(28, 20, 38, 0.12); }
+.light #gamespage .gmenu .sub { color: #3A2F4A; }
+.light #gamespage .gmenu .line { background: rgba(28, 20, 38, 0.13); }
 .light #gamespage .gmenu .act { border: 3px solid transparent; color: #1C1426; }
-.light #gamespage .gmenu .act.focus { background: #EEE5F9; border-color: #D9581C; }
+.light #gamespage .gmenu .act.focus { background: #ECE2F8; border-color: #D9581C; }
 .light #gamespage .gmenu .act.focus.press { background: #F6D2BE; }
-.light #gamespage .gmenu .note { color: #3F3450; }
-.light #gamespage .gmenu .star { fill: none; stroke: #3F3450; }
+.light #gamespage .gmenu .note { color: #3A2F4A; }
+.light #gamespage .gmenu .star { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .star.on { fill: #D9581C; stroke: #D9581C; }
-.light #gamespage .row.owner { background: #EEE5F9; }
-.light #gamespage .gmenu .hint { color: #4A3F5A; }
-.light .favbtn { background: #EBE3F6; border: 2px solid transparent; }
-.light .favbtn .star { fill: none; stroke: #3F3450; }
+.light #gamespage .row.owner { background: #ECE2F8; }
+.light #gamespage .gmenu .hint { color: #443954; }
+.light .favbtn { background: #ECE4F8; border: 2px solid transparent; }
+.light .favbtn .star { fill: none; stroke: #3A2F4A; }
 .light .favbtn.on { background: #FADFD0; }
 .light .favbtn.on .star { fill: #D9581C; stroke: #D9581C; }
 .light .favbtn.focus { background: #4A2F7A; }
@@ -1296,67 +1296,67 @@ body.light, .light #sky { background: #EBE1F7; }
 .light .favbtn.on.focus .star { stroke: #D9581C; }
 .light .favbtn::after { border: 3px solid #9C7AE6; }
 .light .favbtn.focus.press { background: #33205A; }
-.light #gamespage .favnote { color: #3F3450; }
-.light .nofav { color: #3F3450; }
+.light #gamespage .favnote { color: #3A2F4A; }
+.light .nofav { color: #3A2F4A; }
 .light .nofav .big { color: #1C1426; }
-.light .nofav .tip { color: #4A3F5A; }
-.light #favpage { background: -webkit-linear-gradient(top, #EBE1F7 40%, #D8C6F0); background: linear-gradient(#EBE1F7 40%, #D8C6F0); }
+.light .nofav .tip { color: #443954; }
+.light #favpage { background: -webkit-linear-gradient(top, #E2D3F5 40%, #CBB2EC); background: linear-gradient(#E2D3F5 40%, #CBB2EC); }
 .light #favpage .title { color: #1C1426; }
-.light #favpage .search { background: #EBE3F6; border: 3px solid transparent; color: #1C1426; }
-.light #favpage .search .sym { color: #3F3450; }
+.light #favpage .search { background: #ECE4F8; border: 3px solid transparent; color: #1C1426; }
+.light #favpage .search .sym { color: #3A2F4A; }
 .light #favpage .search input { border: 0; background: transparent; color: #1C1426; }
-.light #favpage .search input::-webkit-input-placeholder { color: #4A3F5A; }
-.light #favpage .search input::placeholder { color: #4A3F5A; }
+.light #favpage .search input::-webkit-input-placeholder { color: #443954; }
+.light #favpage .search input::placeholder { color: #443954; }
 .light #favpage .search.focus { border-color: #D9581C; background: #FFFFFF; }
-.light #favpage .kind { background: #EBE3F6; border: 2px solid transparent; color: #3F3450; }
-.light #favpage .kind .n { color: #3F3450; }
+.light #favpage .kind { background: #ECE4F8; border: 2px solid transparent; color: #3A2F4A; }
+.light #favpage .kind .n { color: #3A2F4A; }
 .light #favpage .kind.on { background: #FADFD0; border-color: #C8561E; color: #1C1426; }
-.light #favpage .kind.focus { background: #EEE5F9; border-color: #D9581C; color: #1C1426; }
+.light #favpage .kind.focus { background: #ECE2F8; border-color: #D9581C; color: #1C1426; }
 .light #favpage .kind.focus.press { background: #F6D2BE; }
-.light #favpage .head { color: #3F3450; }
+.light #favpage .head { color: #3A2F4A; }
 .light #favpage .fcard { background: #FFFFFF; border: 3px solid transparent; }
-.light #favpage .fcard .mono { background: #FFFFFF; color: #3F3450; }
+.light #favpage .fcard .mono { background: #FFFFFF; color: #3A2F4A; }
 .light #favpage .fcard .nm { color: #1C1426; }
-.light #favpage .fcard .star { fill: none; stroke: #3F3450; }
+.light #favpage .fcard .star { fill: none; stroke: #3A2F4A; }
 .light #favpage .fcard .star.on { fill: #D9581C; stroke: #D9581C; }
-.light #favpage .fcard.focus { background: #EEE5F9; border-color: #D9581C; }
-.light #favpage .hint { color: #4A3F5A; }
+.light #favpage .fcard.focus { background: #ECE2F8; border-color: #D9581C; }
+.light #favpage .hint { color: #443954; }
 .light .when .bell { fill: #D9581C; stroke: #D9581C; }
-.light #gamespage .gmenu .bell { fill: none; stroke: #3F3450; }
+.light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
 /* "Hoje", the chosen option and the photo shown now: a darker ember, text-strong on lavender. */
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
 .light #banner .dots span.on { background: #B54A14; }
-.light .toggle::after { background: #5E5272; }
+.light .toggle::after { background: #584C6C; }
 .light .toggle.on::after { background: #FFFFFF; }
 /* The drawer is a page of its own: no black film over the light page when it opens. */
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */
 .light .sheet, .light #citypick .row.field input, .light #keypick .row.field input { color: #1C1426; }
 /* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
-.light #favpage .fcard .mono { background: #EBE3F6; }
+.light #favpage .fcard .mono { background: #ECE4F8; }
 .light #system .meter .track { stroke: #DCCFEE; }
 .light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
-  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 12px 32px rgba(60, 30, 90, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12), 0 14px 36px rgba(60, 30, 90, 0.18);
 }
 .light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box,
 .light #about .box, .light #photopick .box, .light #sportspick .box, .light #toast, .light #gamespage .gmenu,
-.light #gamespage .menu { box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 30px 70px rgba(60, 30, 90, 0.26); }
-.light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: 0 6px 16px rgba(60, 30, 90, 0.18); }
+.light #gamespage .menu { box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12), 0 30px 70px rgba(60, 30, 90, 0.30); }
+.light.night .tile, .light .tile.focus, .light.night .tile.focus { box-shadow: 0 6px 18px rgba(60, 30, 90, 0.22); }
 /* A focused header button's name: in a bubble, so it reads on the light page. */
 .light.night .round .tip {
   left: 50%; width: auto; margin-left: 0; padding: 8px 16px; border-radius: 6px; color: #1C1426; background: #FFFFFF;
   -webkit-transform: translateX(-50%); transform: translateX(-50%);
-  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10), 0 8px 24px rgba(60, 30, 90, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12), 0 8px 24px rgba(60, 30, 90, 0.16);
 }
 .light.night .round.last .tip { left: auto; right: -10px; -webkit-transform: none; transform: none; }
 /* Controls right on the page are white like the cards; raised ones inside a white card stay lavender. */
 .light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
 .light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
-.light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.10); }
+.light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }

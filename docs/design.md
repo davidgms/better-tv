@@ -123,14 +123,14 @@ followed by `python3 tools/lavanda.py`. The TVs have no CSS variables (Chrome 38
 
 | Token | Dark | Lavanda |
 |---|---|---|
-| page | `#0E0D10` → `#1C1428` | `#EBE1F7` → `#D8C6F0` |
-| card / raised / dialog | `#17161A` / `#201E24` / `#28262D` | `#FFFFFF` / `#EBE3F6` / `#FFFFFF` |
-| focused row | `#34303D` | `#EEE5F9` |
-| text / muted / hint | `#EDEBF0` / `#A9A5B0` / `#97939F` | `#1C1426` / `#3F3450` / `#4A3F5A` |
+| page | `#0E0D10` → `#1C1428` | `#E2D3F5` → `#CBB2EC` |
+| card / raised / dialog | `#17161A` / `#201E24` / `#28262D` | `#FFFFFF` / `#ECE4F8` / `#FFFFFF` |
+| focused row | `#34303D` | `#ECE2F8` |
+| text / muted / hint | `#EDEBF0` / `#A9A5B0` / `#97939F` | `#1C1426` / `#3A2F4A` / `#443954` |
 | focus ring, stars, bells | `#E86A2C`, `#F08A4B` | `#D9581C` |
 | "Hoje", the chosen option | `#F08A4B` | `#B54A14` |
 | chosen tab, star filter on | `#3A1E10` | `#FADFD0` |
-| switch off | `#3E3B44`, knob `#A9A5B0` | `#D2C4E6`, knob `#5E5272` |
+| switch off | `#3E3B44`, knob `#A9A5B0` | `#CDBDE3`, knob `#584C6C` |
 | button focus | `#4A2F7A`, ring `#A07CEB` | `#4A2F7A`, ring `#9C7AE6` |
 
 In the light mode, cards and dialogs get a soft plum shadow and the app tiles a small one. Lite TVs (1 GB) drop all
