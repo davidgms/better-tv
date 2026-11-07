@@ -1042,9 +1042,17 @@
       leagueState[key] = 'loading';
       Data.leagueGames(n.kind, id, function (err) {
         leagueState[key] = err ? 'error' : 'done';
-        if (st.zone === Z.GAMES) renderGamesPage();
+        redrawSoon();
       });
     });
+  }
+
+  /** The page again once the leagues' answers stop for a moment and the tree's slide is over: a region's 8 answers,
+   *  a redraw each, stalled the slide on 1 GB TVs. */
+  var redrawTimer = 0, slideEnd = 0;
+  function redrawSoon() {
+    clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(function () { if (st.zone === Z.GAMES) renderGamesPage(); }, Math.max(120, slideEnd - Date.now()));
   }
 
   /** A sport's leagues by region, once (ESPN's list, kept a week by Data). */
@@ -1081,6 +1089,7 @@
 
   /** The tree's accordion (as Home Settings'): rows that moved slide from where they were, new ones fade in. */
   function slideTree(before) {
+    slideEnd = Date.now() + 420;   // the slide and the fade (home.css: 0.1 s wait, 0.26 s; the fade ends at 0.4 s)
     var rows = $('gamespage').querySelectorAll('.tree > *'), i;
     for (i = 0; i < rows.length; i++) {
       var was = before[rows[i].getAttribute('data-key')], e = rows[i];
@@ -1206,7 +1215,7 @@
     });
   }
 
-  var gamesShown = [];
+  var gamesShown = [], moreRows = null, MORE_ROWS = 10;
 
   function renderGamesRows() {
     var holder = $('gamespage').querySelector('.rows'), list = gamesShown = gamesPageList(), now = new Date();
@@ -1222,6 +1231,7 @@
     }
     sectTitle(holder, path.join(' · '));
     clearInterval(waitTimer);
+    moreRows = null;
     if (!list.length && state === 'loading') {
       var wait = el('div', 'loading', holder);
       el('span', 'spin', wait);
@@ -1246,21 +1256,33 @@
       return;
     }
     var lastLeague = null;
-    for (var i = 0; i < list.length; i++) {
-      var g = list[i];
-      if (chosen.t === 'region' && g.group !== lastLeague) {   // a region: its games under each league's title
-        lastLeague = g.group;
-        sectTitle(holder, g.league.replace(/ · Bo\d+$/, ''));
+    var addRows = function (from, to) {
+      var fit = [];
+      for (var i = from; i < to; i++) {
+        var g = list[i];
+        if (chosen.t === 'region' && g.group !== lastLeague) {   // a region: its games under each league's title
+          lastLeague = g.group;
+          sectTitle(holder, g.league.replace(/ · Bo\d+$/, ''));
+        }
+        var row = el('div', 'row', holder);
+        whenBox(row, g, now);
+        teamsBox(row, g);
+        // The league, then where to watch: an esports championship's official stream, or ESPN's channels (in their
+        // country); the team names keep the whole width.
+        el('div', 'league', row, [g.league, g.watchIn ? g.watchIn.toUpperCase() : '', g.watch || ''].filter(function (x) { return x; }).join(' · '));
+        fit.push(row);
+        hover(row, Z.GAMES, i);
       }
-      var row = el('div', 'row', holder);
-      whenBox(row, g, now);
-      teamsBox(row, g);
-      // The league, then where to watch: an esports championship's official stream, or ESPN's channels (in their
-      // country); the team names keep the whole width.
-      el('div', 'league', row, [g.league, g.watchIn ? g.watchIn.toUpperCase() : '', g.watch || ''].filter(function (x) { return x; }).join(' · '));
-      fitTeams(row);
-      hover(row, Z.GAMES, i);
-    }
+      fit.forEach(fitTeams);   // after all the rows: one layout for them all, not one per row (a second on 1 GB TVs)
+    };
+    // The rows on screen now, 10 more as the focus nears the end (focusGames): 80 rows take 0.6 s on a 1 GB TV.
+    var shown = 0;
+    moreRows = function () {
+      var to = Math.min(shown + MORE_ROWS, list.length);
+      if (to > shown) addRows(shown, to);
+      shown = to;
+    };
+    moreRows();
     focusGames();
   }
 
@@ -1283,6 +1305,7 @@
   /** The focus on the page; the tree and the list scroll so the focused row shows (snapped to a row or a title). */
   function focusGames() {
     var page = $('gamespage'), rows = page.querySelectorAll('.rows .row'), on = st.zone === Z.GAMES && Prefs.sportsLoad() !== null;
+    while (moreRows && st.grow >= rows.length - 4 && rows.length < gamesShown.length) { moreRows(); rows = page.querySelectorAll('.rows .row'); }
     setClass(page.querySelector('.pick'), 'focus', on && st.grow === -3 && st.gdrop < 0);
     setClass(page.querySelector('.favbtn'), 'focus', on && st.grow === -2);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
@@ -1742,7 +1765,7 @@
     var tries = id ? ['https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96']
         : (Prefs.light() && light ? [big(light), light] : []).concat([big(logo), logo]).filter(function (u) { return u; });
     if (!tries.length) return null;
-    var img = el('img', '', box), at = 0;
+    var img = el('img', id ? 'sq' : '', box), at = 0;   // sq: ESPN's are square, so home.css keeps their room
     img.onerror = function () {   // the next size or version; none left: no logo
       if (++at < tries.length) img.src = tries[at];
       else if (img.parentNode) {   // none: no logo, or the box's 3-letter tile (data-mono) when it has one
@@ -1812,7 +1835,20 @@
     if (names.length < 2) return;   // a race: its name, the CSS ellipsis
     squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
-    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete) imgs[i].addEventListener('load', function () { fitTeams(row); });
+    // A logo still loading takes no room yet: fitted again when it comes, unless its room is kept (sq)
+    for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete && imgs[i].className !== 'sq') imgs[i].addEventListener('load', function () { refitLater(row); });
+  }
+
+  /** The rows whose logos came in, fitted again together a moment later: a layout each would stall a slide. */
+  var refitRows = [], refitTimer = 0;
+  function refitLater(row) {
+    if (refitRows.indexOf(row) < 0) refitRows.push(row);
+    if (!refitTimer) refitTimer = setTimeout(function () {
+      var rows = refitRows;
+      refitRows = [];
+      refitTimer = 0;
+      rows.forEach(function (r) { if (r.parentNode) fitTeams(r); });
+    }, 150);
   }
 
   // MARK: - Shelf
