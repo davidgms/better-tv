@@ -1854,13 +1854,13 @@
   var rowsNow = [];
 
   // A switch that opens rows (Weather, Quotes): set by its step, so the next render opens or closes them in an
-  // accordion, transform and opacity only; lite TVs (no transitions) get the end state at once.
+  // accordion, transform and opacity only (lite TVs too: home.css keeps these two transitions for them).
   var settingsAnim = null, settingsOff = 0, settingsShown = 0;   // the scroll wanted, and the one on screen
 
   function renderSettings() {
     var box = $('settings').firstChild, anim = settingsAnim;
     settingsAnim = null;
-    if (anim && !anim.on && !anim.faded && !/\blite\b/.test(document.documentElement.className)) {
+    if (anim && !anim.on && !anim.faded) {
       var going = box.querySelectorAll('.row.kid-' + anim.kids);   // off: its rows fade out first, then go
       if (going.length) {
         for (var g = 0; g < going.length; g++) setClass(going[g], 'going', true);
@@ -1906,8 +1906,9 @@
     if (!sw || !n) return;
     var after = anim.on ? kids[kids.length - 1] : sw, moved = [], node;
     for (node = after.nextSibling; node; node = node.nextSibling) moved.push(node);
-    var start = function (e, dy, fade) {
-      e.style.webkitTransition = e.style.transition = 'none';
+    var start = function (e, dy, fade) {   // with !important, as lite TVs' home.css keeps these transitions so
+      e.style.setProperty('-webkit-transition', 'none', 'important');
+      e.style.setProperty('transition', 'none', 'important');
       if (dy) e.style.webkitTransform = e.style.transform = 'translateY(' + dy + 'px)';
       if (fade) e.style.opacity = '0';
     };
@@ -1916,7 +1917,8 @@
     holder.offsetHeight;   // a layout now, as above
     var all = moved.concat(anim.on ? [].slice.call(kids) : []);
     for (i = 0; i < all.length; i++) {
-      all[i].style.webkitTransition = all[i].style.transition = '';
+      all[i].style.removeProperty('-webkit-transition');
+      all[i].style.removeProperty('transition');
       all[i].style.webkitTransform = all[i].style.transform = '';
       all[i].style.opacity = '';
     }
