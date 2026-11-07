@@ -3067,8 +3067,7 @@
     for (var i = 0; i < e.rows.length; i++) {
       var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row' + (st.held && i === st.edit ? ' held' : ''), holder, a.title);
       editRows.push(at >= 0);
-      var place = el('span', 'value', row, at >= 0 ? '#' + (at + 1) : tr('shelf|Off'));
-      if (at >= 0) sym('check', place).style.marginLeft = '16px';   // on the shelf: a check, as in the pickers
+      setClass(el('div', 'toggle', row), 'on', at >= 0);   // on the home or not, as in Settings; left/right flips it
       hover(row, Z.EDIT, i);
     }
     el('div', 'keys', box);

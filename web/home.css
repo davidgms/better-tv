@@ -894,7 +894,6 @@ html, body, #sky { background: #0E0D10; }
 /* An app picked up in Apps exibidos (OK, then up/down moves it): a system button, plum inside the plum ring. */
 .box .row.held { background: #4A2F7A; color: #FFFFFF; }
 .box .row.held::before { border-color: #A07CEB; }
-.box .row.held .value { color: #FFFFFF; }
 .box .row .value { color: #EDEBF0; }
 .box .row .value .chev { color: #97939F; }
 .box .row.dim { color: #97939F; }
@@ -1412,7 +1411,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .box .row.focus { background: #ECE2F8; box-shadow: none; }
 .light .box .row.held { background: #4A2F7A; color: #FFFFFF; }
 .light .box .row.held::before { border-color: #9C7AE6; }
-.light .box .row.held .value { color: #FFFFFF; }
 .light .box .row .value { color: #1C1426; }
 .light .box .row .value .chev { color: #443954; }
 .light .box .row.dim { color: #443954; }
