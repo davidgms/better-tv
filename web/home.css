@@ -1088,6 +1088,7 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .gmenu .ic, #gamespage .gmenu .star { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; }
 #gamespage .gmenu .ic { border-radius: 6px; overflow: hidden; }
 #gamespage .gmenu .ic img { width: 100%; height: 100%; object-fit: contain; }
+#gamespage .gmenu .ic .sym { display: block; width: 20px; height: 20px; margin: 5px; color: #FFFFFF; }
 #gamespage .gmenu .star { fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
 #gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #gamespage .row.owner { background: #34303D; }
@@ -1462,6 +1463,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .gmenu .act.focus { background: #ECE2F8; border-color: #D9581C; }
 .light #gamespage .gmenu .act.focus.press { background: #F6D2BE; }
 .light #gamespage .gmenu .note { color: #3A2F4A; }
+.light #gamespage .gmenu .ic .sym { color: #FFFFFF; }
 .light #gamespage .gmenu .star { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .star.on { fill: #D9581C; stroke: #D9581C; }
 .light #gamespage .row.owner { background: #ECE2F8; }
