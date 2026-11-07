@@ -423,7 +423,7 @@
       var picks = r.toggle === undefined && r.value !== '›' && !r.opens;   // ‹ value ›
       showKeys(bar('settings'), picks ? '' : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
         picks ? tr('key|Change') : '', tr('key|Close'));
-    } else if (z === Z.EDIT && editRows[st.edit]) {
+    } else if (z === Z.EDIT && editRows[st.edit] !== undefined) {
       var on = editRows[st.edit];
       showKeys(bar('shelfedit'), on ? tr('Take off the shelf') : tr('Add to the shelf'), on ? tr('key|Move') : '', tr('key|Close'));
     } else if (z === Z.LANG) {
