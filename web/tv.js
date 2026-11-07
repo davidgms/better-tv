@@ -602,11 +602,6 @@ var TV = (function () {
       });
     },
 
-    /** The TV's network settings (LG's Settings app, its network page); done(ok). */
-    networkSettings: function (done) {
-      this.launch('com.palm.app.settings', {target: 'network'}, done);
-    },
-
     /** The TV's own settings; done(ok). */
     settings: function (done) {
       if (samsung) samsungSettings(done);

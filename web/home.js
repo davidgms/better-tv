@@ -434,7 +434,7 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // The connection (OK opens the TV's network settings), the light or dark mode (the icon shows where it goes), the
+    // The connection (OK opens the TV's settings), the light or dark mode (the icon shows where it goes), the
     // screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
     if (network) {
       var n = el('button', 'round net', buttons);
@@ -2459,7 +2459,7 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
-        else if (st.top === WIFI_BUTTON) { if (TV.canOpenSettings) TV.networkSettings(); }
+        else if (st.top === WIFI_BUTTON) { if (TV.canOpenSettings) TV.settings(); }   // {target: 'network'} opens nothing on webOS 25
         else if (st.top === SAVER_BUTTON) startSaver(true);
         else if (st.top === MODE_BUTTON) { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }
         return;
