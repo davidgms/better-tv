@@ -45,7 +45,8 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
   installs it over SSH, `service/` a JS service for the remote control API, `apps.py` the app list for webOS 3.
 - `webos/home-helper/`: a native Developer Mode app (`io.bettertv.homehelper`) that makes Better TV the home screen:
   it reads the remote's Home key from `/dev/input` (listen only, never grabs), watches the app in front through the
-  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes. A persist
+  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes. It also asks Liquipedia for the home screen
+  (`wiki.js`: the app's own User-Agent, Liquipedia's pace, team logos kept on the TV). A persist
   activity (made by `install.py --helper`) starts it about a minute after the TV starts. Its log, pid and pairing key
   are in `/media/developer/temp/btv-home-helper.*` (the app's own folder is read-only). An update restarts it by
   itself (it watches its file): the Developer Mode user can't kill its process.

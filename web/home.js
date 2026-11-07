@@ -732,6 +732,7 @@
   function loadPhotos(done) {
     photoStatus(function (s) {
       // No answer (busy, a timeout): the last list stays, so the banner doesn't drop the photos and start over.
+      Data.helper(s ? (s.wiki ? HELPER : '') : undefined);   // Liquipedia through it (wiki.js), if it can
       if (s && s.photos) {
         // In the order set on the phone, without the ones kept off the TV there.
         var off = s.hidden || [];
@@ -1769,14 +1770,14 @@
     if (!tries.length) return null;
     var img = el('img', id ? 'sq' : '', box), at = 0;   // sq: ESPN's are square, so home.css keeps their room
     img.onerror = function () {   // the next size or version; none left: no logo
-      if (++at < tries.length) img.src = tries[at];
+      if (++at < tries.length) img.src = Data.wikiImage(tries[at]);
       else if (img.parentNode) {   // none: no logo, or the box's 3-letter tile (data-mono) when it has one
         var box = img.parentNode, mono = box.getAttribute('data-mono');
         box.removeChild(img);
         if (mono) el('span', 'mono', box, mono);
       }
     };
-    img.src = tries[0];
+    img.src = Data.wikiImage(tries[0]);
     return img;
   }
 
@@ -1785,9 +1786,9 @@
   function themedLogo(img, url, fail) {
     var light = Prefs.light() ? url.replace('/500-dark/', '/500/').replace('_darkmode.', '_lightmode.') : url, again = light !== url;
     img.onerror = function () {   // the dark one, then fail() (none: the broken image stays)
-      if (again) { again = false; img.src = url; } else { img.onerror = null; if (fail) fail(); }
+      if (again) { again = false; img.src = Data.wikiImage(url); } else { img.onerror = null; if (fail) fail(); }
     };
-    img.src = light;
+    img.src = Data.wikiImage(light);
     return img;
   }
 

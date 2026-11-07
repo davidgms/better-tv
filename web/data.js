@@ -169,11 +169,11 @@ var Data = (function () {
   function stored(key) { try { return JSON.parse(localStorage.getItem('btv.' + key)); } catch (e) { return null; } }
 
   /** GET a JSON document; done(error, json). */
-  function get(url, headers, done) {
+  function get(url, headers, done, timeout) {
     var x = new XMLHttpRequest();
     var over = false;
     x.open('GET', url, true);
-    x.timeout = 10000;
+    x.timeout = timeout || 10000;
     for (var h in headers) if (headers.hasOwnProperty(h)) x.setRequestHeader(h, headers[h]);
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || over) return;
@@ -796,7 +796,7 @@ var Data = (function () {
       {id: 'dacha', name: 'BetBoom Dacha', match: /^BetBoom Dacha\//, logo: 'https://liquipedia.net/commons/images/thumb/9/9a/BetBoom_Dacha_icon_allmode.png/120px-BetBoom_Dacha_icon_allmode.png'},
       {id: 'epl', name: 'EPL', match: /^EPL\//, logo: 'https://liquipedia.net/commons/images/thumb/6/61/EPL_2026_darkmode.png/100px-EPL_2026_darkmode.png'},
       {id: 'cct', name: 'CCT', match: /^CCT\//, logo: 'https://liquipedia.net/commons/images/thumb/8/8f/CCT_Contenders_icon_allmode.png/64px-CCT_Contenders_icon_allmode.png'}]},
-    {kind: 'r6', sym: 'r6', tab: 1, logo: 'https://liquipedia.net/commons/images/thumb/c/c4/Rainbow_Six_Siege_X_default_allmode.png/64px-Rainbow_Six_Siege_X_default_allmode.png', title: 'Rainbow Six Siege', wiki: 'rainbowsix', leagues: [
+    {kind: 'r6', sym: 'r6', tab: 1, title: 'Rainbow Six Siege', wiki: 'rainbowsix', leagues: [
       {id: 'six', name: 'Six Invitational', match: /^Six Invitational\//, logo: 'https://liquipedia.net/commons/images/thumb/6/6c/Six_Invitational_darkmode.png/120px-Six_Invitational_darkmode.png', watch: 'Twitch rainbow6'},
       {id: 'r6major', name: 'Major', match: /\bMajor\b/, logo: 'https://liquipedia.net/commons/images/thumb/a/a8/BLAST_R6_Major_darkmode.png/100px-BLAST_R6_Major_darkmode.png', watch: 'Twitch rainbow6'},
       {id: 'r6ewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'},
@@ -806,7 +806,7 @@ var Data = (function () {
       {id: 'r6apac', name: 'Asia Pacific League', match: /^Asia Pacific League\//, logo: ''},
       {id: 'r6cn', name: 'CN League', match: /^CN League\//, logo: ''},
       {id: 'r6challenger', name: 'Challenger League', match: /^Challenger League\//, logo: 'https://liquipedia.net/commons/images/thumb/7/78/Challenger_League_2026_icon_allmode.png/100px-Challenger_League_2026_icon_allmode.png'}]},
-    {kind: 'mlbb', sym: 'mlbb', tab: 1, logo: 'https://liquipedia.net/commons/images/thumb/4/45/Mobile_Legends_allmode.png/64px-Mobile_Legends_allmode.png', title: 'Mobile Legends', wiki: 'mobilelegends', leagues: [
+    {kind: 'mlbb', sym: 'mlbb', tab: 1, title: 'Mobile Legends', wiki: 'mobilelegends', leagues: [
       {id: 'mworld', name: 'M World Championship', match: /^M\d+ World Championship/, logo: 'https://liquipedia.net/commons/images/b/b1/M8_World_Championship_icon_allmode.png'},
       {id: 'msc', name: 'MSC', match: /^MSC\//, logo: 'https://liquipedia.net/commons/images/thumb/d/d4/MLBB_MSC_Yearless_darkmode.png/120px-MLBB_MSC_Yearless_darkmode.png'},
       {id: 'mplid', name: 'MPL Indonesia', match: /^MPL\/Indonesia\//, logo: 'https://liquipedia.net/commons/images/thumb/b/b6/MPL_Indonesia_2025_allmode.png/64px-MPL_Indonesia_2025_allmode.png'},
@@ -1088,14 +1088,19 @@ var Data = (function () {
   }
 
   // Liquipedia asks for a page parse every 30 s at most and anything else every 2 s: one queue for all its wikis.
-  var wikiNext = 0;
+  // Through the Home helper when it runs (webos/home-helper/wiki.js): it names the app to Liquipedia, which the TV's
+  // browser can't, and keeps the same pace itself. helperBase: null until the helper's status says whether it can.
+  var wikiNext = 0, helperBase = null, wikiHeld = [];
 
   function wikiGet(wiki, query, gap, done) {
     var wait = Math.max(0, wikiNext - Date.now());
     wikiNext = Date.now() + wait + gap;
-    setTimeout(function () {
-      get('https://liquipedia.net/' + wiki + '/api.php?' + query + '&format=json&origin=*', {}, done);
-    }, wait);
+    var go = function () {
+      if (helperBase === null) { wikiHeld.push(go); return; }
+      if (helperBase) get(helperBase + '/api/wiki/' + wiki + '?' + query, {}, done, 45000);   // its queue may wait too
+      else get('https://liquipedia.net/' + wiki + '/api.php?' + query + '&format=json&origin=*', {}, done);
+    };
+    setTimeout(go, wait);
   }
 
   var ESPN_KINDS = {soccer: 'football', basketball: 'basketball', football: 'amfootball', volleyball: 'volleyball'};
@@ -1204,6 +1209,17 @@ var Data = (function () {
     leagueGames: leagueNow,
     searchTeams: searchTeams,
     mainTeams: mainTeams,
+    /** The Home helper's address when it fetches Liquipedia ('' when it doesn't; undefined: no answer from it, so
+     *  what's known stays, or nothing is known: then straight to Liquipedia). Calls held until then go now. */
+    helper: function (url) {
+      if (url === undefined && helperBase !== null) return;
+      helperBase = url || '';
+      wikiHeld.splice(0).forEach(function (go) { go(); });
+    },
+    /** A Liquipedia image through the helper (asked once, kept on the TV), or as it is. */
+    wikiImage: function (url) {
+      return helperBase && /^https:\/\/liquipedia\.net\/commons\//.test(url || '') ? helperBase + '/api/img?u=' + encodeURIComponent(url) : url;
+    },
     /** How long until Liquipedia can be asked again (its 30 s between pages): the games page counts it down. */
     wikiWait: function () { return Math.max(0, wikiNext - Date.now()); },
     /** An esports game's matches, or a sports league's games, loaded already (opened, or followed). */

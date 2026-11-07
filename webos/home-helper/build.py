@@ -29,6 +29,7 @@ def main():
              ('home-helper.js', read(os.path.join(HERE, 'home-helper.js')), 0o644),
              ('photos.js', read(os.path.join(HERE, 'photos.js')), 0o644),
              ('reminders.js', read(os.path.join(HERE, 'reminders.js')), 0o644),
+             ('wiki.js', read(os.path.join(HERE, 'wiki.js')), 0o644),
              ('upload.html', read(os.path.join(HERE, 'upload.html')), 0o644),
              ('sora.ttf', read(os.path.join(ROOT, 'assets', 'fonts', 'SoraVariable.ttf')), 0o644),
              ('icon.png', read(os.path.join(ROOT, 'webos', 'icon.png')), 0o644),

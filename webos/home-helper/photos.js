@@ -5,7 +5,8 @@
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
 // Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use, the Wi-Fi signal), GET /photos/<name>,
-// POST /api/remind (the game reminders, reminders.js).
+// POST /api/remind (the game reminders, reminders.js), GET /api/wiki/<wiki>?<query> and GET /api/img?u=<address>
+// (Liquipedia, wiki.js).
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
 // GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
 // as the body; date and place are optional), GET and POST /u/<token>/photos/<name>/thumb (a small copy for the phone's
@@ -24,8 +25,9 @@ var MAX_THUMB = 1024 * 1024;       // its small copy for the phone's list: about
 var NAME = /^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$/;
 var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). remind: reminders.js's. */
-function photos(dir, log, disk, remind) {
+/** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). remind: reminders.js's,
+ *  lp: wiki.js's. */
+function photos(dir, log, disk, remind, lp) {
   var token = crypto.randomBytes(16).toString('hex');
   var inFlight = 0;   // bytes of uploads under way: the reserve counts them before they land
   disk = disk || cached(df(dir), 5000);
@@ -81,7 +83,7 @@ function photos(dir, log, disk, remind) {
     disk(function (error, d) {
       done({ photos: names, hidden: hidden.filter(function (n) { return names.indexOf(n) >= 0; }), info: info(items), used: used,
         free: error ? null : d.free, total: error ? null : d.total, reserve: RESERVE,
-        full: !error && d.free <= RESERVE });
+        full: !error && d.free <= RESERVE, wiki: !!lp });   // wiki: Liquipedia goes through here (wiki.js)
     });
   }
 
@@ -261,6 +263,22 @@ function photos(dir, log, disk, remind) {
       return reminderList(req, res, origin);
     }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
+    if (local && lp && req.method === 'GET' && (m = /^\/api\/wiki\/([a-z0-9]+)$/.exec(url))) {
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return lp.api(m[1], req.url.indexOf('?') < 0 ? '' : req.url.slice(req.url.indexOf('?') + 1), function (code, body) {
+        if (code !== 200) return json(res, code, { error: 'liquipedia ' + code }, origin);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': origin || '*' });
+        res.end(body);
+      });
+    }
+    if (local && lp && req.method === 'GET' && url === '/api/img') {   // an <img>: no origin to check, nothing read back
+      var u = /[?&]u=([^&]*)/.exec(req.url);
+      return lp.image(u ? decodeURIComponent(u[1]) : '', function (code, body, type) {
+        if (code !== 200) return json(res, code, { error: 'logo ' + code });
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'max-age=31536000' });
+        res.end(body);
+      });
+    }
     if (!(m = /^\/u\/([0-9a-f]{32})(\/.*)?$/.exec(url)) || m[1] !== token) return json(res, 404, { error: 'not found' });
     var rest = m[2] || '';
     // The page at .../<token>/, so its own files (sora.ttf) are found next to it.

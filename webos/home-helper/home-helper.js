@@ -209,7 +209,7 @@ function main() {
   // Photos sent from a phone, next to the log (the app's own folder is read-only): webos/home-helper/photos.js.
   // The game reminders, in a file next to the log too: they come from the home screen through the photo server.
   var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
-  require('./photos').photos(dir + '/btv-photos', log, null, remind).listen();
+  require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log)).listen();
 }
 
 function test() {
@@ -249,9 +249,51 @@ function test() {
       assert.strictEqual(launched, 8, 'waking up on an input opens Better TV');
       h.foreground(''); clock += 500; h.foreground('com.webos.app.hdmi1');
       assert.strictEqual(launched, 8, 'a moment without an app keeps the input');
-      testPhotos(function () { testReminders(function () { console.log('home-helper self-check passed'); }); });
+      testPhotos(function () { testReminders(function () { testWiki(function () { console.log('home-helper self-check passed'); }); }); });
     }, DELAY + 50);
   }, DELAY + 50);
+}
+
+/** Liquipedia (wiki.js), with a stand-in for the web: its name and gzip go out, the same answer isn't asked twice, a 429
+ *  stops the next call, a logo is fetched once and then read from the disk, a bad address is refused. */
+function testWiki(done) {
+  var assert = require('assert'), os = require('os'), path = require('path'), W = require('./wiki');
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-wiki-')), calls = [], answer = 200;
+  var lp = W.wiki(dir, function () {}, function (url, cb) { calls.push(url); setImmediate(function () { cb(null, answer, Buffer.from('{"ok":1}')); }); });
+  assert.ok(/^BetterTV\/\d/.test(W.UA), 'the app names itself');
+  lp.api('Bad Name', 'action=parse', function (code) {
+    assert.strictEqual(code, 400, 'only a wiki name');
+    lp.api('rainbowsix', 'action=query&list=x&format=json&origin=*', function (code, body) {
+      assert.strictEqual(code, 200);
+      assert.strictEqual(calls[0], 'https://liquipedia.net/rainbowsix/api.php?action=query&list=x&format=json', 'its own format, no origin');
+      lp.api('rainbowsix', 'action=query&list=x', function (code2, body2) {
+        assert.strictEqual(calls.length, 1, 'the same question, answered from what was kept');
+        assert.strictEqual(String(body2), String(body));
+        answer = 429;
+        lp.api('dota2', 'action=query&list=y', function (code3) {
+          assert.strictEqual(code3, 429);
+          lp.api('dota2', 'action=query&list=z', function (code4) {
+            assert.strictEqual(code4, 429, 'blocked: nothing asked');
+            assert.strictEqual(calls.length, 2, 'the call after a 429 never went out');
+            var lp2 = W.wiki(dir, function () {}, function (url, cb) { calls.push(url); cb(null, 200, Buffer.from('PNG')); });
+            var logo = 'https://liquipedia.net/commons/images/thumb/a/ab/Team_X_darkmode.png/100px-Team_X_darkmode.png';
+            lp2.image(logo, function (c1, b1, type) {
+              assert.strictEqual(c1, 200); assert.strictEqual(type, 'image/png');
+              lp2.image(logo, function (c2, b2) {
+                assert.strictEqual(calls.length, 3, 'a logo once, then from the disk');
+                assert.strictEqual(String(b2), 'PNG');
+                lp2.image('https://example.com/x.png', function (c3) {
+                  assert.strictEqual(c3, 400, 'only Liquipedia\'s images');
+                  fs.rmSync(dir, { recursive: true, force: true });
+                  done();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
 }
 
 /** Reminders: one soon fires once, one past goes, one far waits; a restart (a new list, a new process) adds none. */
