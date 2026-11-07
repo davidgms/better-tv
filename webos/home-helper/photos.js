@@ -4,7 +4,7 @@
 // at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use), GET /photos/<name>,
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use, the Wi-Fi signal), GET /photos/<name>,
 // POST /api/remind (the game reminders, reminders.js).
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
 // GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
@@ -366,10 +366,18 @@ function sys(done) {
         if (m) mem[m[1]] = +m[2] * 1024;
       });
     } catch (e) {}
-    var total = mem.MemTotal || os.totalmem(), free = mem.MemAvailable != null ? mem.MemAvailable : os.freemem();
+    var total = mem.MemTotal || os.totalmem(), free = mem.MemAvailable != null ? mem.MemAvailable : os.freemem(), net = '';
+    try { net = fs.readFileSync('/proc/net/wireless', 'utf8'); } catch (e) {}
     done({ cpu: b.all > a.all ? Math.round(100 * (b.busy - a.busy) / (b.all - a.all)) : null, cores: os.cpus().length,
-      ram: { total: total, used: total - free } });
+      ram: { total: total, used: total - free }, wifi: wifiLevel(net) });
   }, 500);
 }
 
-module.exports = { photos: photos, sys: sys, about: about, df: df, PORT: PORT, RESERVE: RESERVE };
+/** The Wi-Fi signal in dBm from /proc/net/wireless (the page can't read it): wlan0's "level", which the driver
+ *  gives as a byte (202 = -54 dBm); null without the line or with level 0. */
+function wifiLevel(text) {
+  var m = /^\s*wlan0:\s+\S+\s+\S+\s+(-?[\d.]+)/m.exec(text || ''), v = m ? Math.round(parseFloat(m[1])) : 0;
+  return v ? (v > 63 ? v - 256 : v) : null;
+}
+
+module.exports = { photos: photos, sys: sys, wifiLevel: wifiLevel, about: about, df: df, PORT: PORT, RESERVE: RESERVE };

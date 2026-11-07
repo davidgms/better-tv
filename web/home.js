@@ -351,7 +351,8 @@
   // MARK: - Focus
 
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
-  var MODE_BUTTON = 3, SAVER_BUTTON = 4, SETTINGS_BUTTON = 5;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
+  var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
+  function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
@@ -365,7 +366,7 @@
       setClass(list[i], 'focus', st.zone === Z.TOP && st.top === i);
     }
     list = $('buttons').children;
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === MODE_BUTTON + i);
+    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === list[i].topIndex);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
@@ -433,20 +434,31 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // The light or dark mode (the icon shows where it goes), the screensaver at once, and Settings: Live TV and the
-    // inputs are in the drawer below the shelf.
+    // The connection (OK opens the TV's settings), the light or dark mode (the icon shows where it goes), the
+    // screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
+    if (network) {
+      var n = el('button', 'round net', buttons);
+      n.id = 'netbtn';
+      n.style.left = '1520px';
+      n.topIndex = WIFI_BUTTON;
+      hover(n, Z.TOP, WIFI_BUTTON);
+      showNet();
+    }
     var light = Prefs.light(), m = el('button', 'round', buttons);
+    m.topIndex = MODE_BUTTON;
     m.style.left = '1604px';
     sym(light ? 'clear_night' : 'sunny', m);
     el('div', 'tip', m, light ? tr('Dark mode') : tr('Light mode'));
     hover(m, Z.TOP, MODE_BUTTON);
     var z = el('button', 'round', buttons);
     z.style.left = '1688px';
+    z.topIndex = SAVER_BUTTON;
     sym('slideshow', z);
     el('div', 'tip', z, tr('Screensaver'));
     hover(z, Z.TOP, SAVER_BUTTON);
     var r = el('button', 'round last', buttons);
     r.style.left = '1772px';
+    r.topIndex = SETTINGS_BUTTON;
     sym('settings', r);
     el('div', 'tip', r, tr('light|Settings'));
     hover(r, Z.TOP, SETTINGS_BUTTON);
@@ -577,10 +589,41 @@
     } else {
       box.removeChild(weather);
     }
-    if (!network) return;   // the TV didn't say: better no chip than a wrong one
-    var net = el('div', 'chip round-chip' + (network.online ? '' : ' off'), box);
-    sym(network.type === 'wired' ? 'ethernet' : 'wifi', net);
-    if (!network.online) el('span', 'dim', net, tr('No internet'));
+    setClass(box, 'net', !!network);   // room for the Wi-Fi button on its right
+  }
+
+  // MARK: - The connection: a header button with the signal and a status dot (TV.network; the signal from the helper)
+
+  var wifiDbm = null;
+
+  /** The Wi-Fi button's icon, dot and tip, from network and wifiDbm. */
+  function showNet() {
+    var b = $('netbtn');
+    if (!b || !network) return;
+    var type = network.type, d = wifiDbm, level = d == null || d >= -60 ? 3 : d >= -70 ? 2 : d >= -80 ? 1 : 0;
+    var tip = !type ? tr('Disconnected') : !network.online ? tr('Connected, no internet') :
+      type === 'wired' ? tr('Connected by cable') : d == null ? tr('Connected') :
+      tr('Connected') + ' · ' + [tr('Very weak signal'), tr('Weak signal'), tr('Good signal'), tr('Excellent signal')][level];
+    b.innerHTML = '';
+    if (type === 'wired') sym('ethernet', b);
+    else sym(!type ? 'wifi_off' : 'wifi_' + level, b).className += ' wide';   // its ink as wide as the other icons'
+    el('span', 'dot ' + (!type ? 'down' : network.online ? 'up' : 'warn'), b);
+    el('div', 'tip', b, tip);
+  }
+
+  /** The signal, with the 30-second refresh (no timer of its own), only while the connection is Wi-Fi. */
+  function askWifi() {
+    if (!network || network.type !== 'wifi' || document.hidden) return;
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var v = null;
+      try { v = x.status === 200 ? JSON.parse(x.responseText).wifi : null; } catch (e) {}
+      if (v === undefined) v = null;
+      if (v !== wifiDbm) { wifiDbm = v; showNet(); }
+    };
+    x.timeout = 3000;
+    try { x.open('GET', HELPER + '/api/sys'); x.send(); } catch (e) {}
   }
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
@@ -2417,6 +2460,7 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
+        else if (st.top === WIFI_BUTTON) { if (TV.canOpenSettings) TV.settings(); }   // {target: 'network'} opens nothing on webOS 25
         else if (st.top === SAVER_BUTTON) startSaver(true);
         else if (st.top === MODE_BUTTON) { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }
         return;
@@ -2521,7 +2565,8 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : MODE_BUTTON, Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : firstButton(), Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          if (st.top === WIFI_BUTTON && !network) st.top += dx;
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
@@ -2986,7 +3031,14 @@
   if (document.fonts && document.fonts.load) document.fonts.load('600 26px Sora').then(function () { sportsShown = ''; renderSports(); });
   renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
-  TV.network(function (n) { network = n; renderStatus(); });
+  TV.network(function (n) {
+    var had = !!network;
+    network = n;
+    if (st.zone === Z.TOP && st.top === WIFI_BUTTON && !n) st.top = MODE_BUTTON;
+    renderStatus();
+    if (had !== !!n) { renderTop(); updateFocus(); } else showNet();
+    askWifi();
+  });
   loadPhotos();
   sendReminders();   // the helper keeps them too (a file): this puts it in step with ours, one local request
   loadApps(function () {
@@ -2997,6 +3049,7 @@
   setInterval(function () {
     checkNight();
     Data.refresh();
+    askWifi();
     applyDim();   // automatic: medium from 22:00, off again at 07:00
     if (!saverOn && !ambientOn && Date.now() - idleAt > SAVER_AFTER) {
       startSaver();

@@ -759,11 +759,17 @@ html, body, #sky { background: #0E0D10; }
 }
 #status .chip .sym { width: 30px; height: 30px; vertical-align: -6px; margin-right: 12px; }
 #status .chip .dim { margin-left: 12px; font-weight: 400; color: #A9A5B0; }
-#status .round-chip { padding: 0 19px; }
-#status .round-chip .sym { margin-right: 0; }
-#status .round-chip.off .sym { background-color: #97939F; }
+#status.net { right: 416px; }   /* the Wi-Fi button sits on its right */
 .night .round { background: #201E24; border-radius: 8px; color: #EDEBF0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .night .round.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; -webkit-transform: scale(1.05); transform: scale(1.05); }
+/* The Wi-Fi button: a status dot in its corner, ringed with the button's own color; a tip wide enough for the signal. */
+.round .dot { position: absolute; right: 8px; top: 8px; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 2.5px #201E24; }
+.round.focus .dot { box-shadow: 0 0 0 2.5px #4A2F7A; }
+.round .dot.up { background: #30D158; }
+.round .dot.warn { background: #E8B04A; }
+.round .dot.down { background: #FF6B6F; }
+.round.net .tip { width: 480px; margin-left: -240px; }
+.round .sym.wide { left: 17px; top: 15px; width: 34px; height: 34px; }   /* its ink sits low in its box: 2px up */
 .round::after, .key::after, #sports .more::after {
   content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #A07CEB;
   -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; pointer-events: none;
@@ -1185,9 +1191,13 @@ body.light, .light #sky { background: #E2D3F5; }
 .light.night #clock .date { color: #3A2F4A; }
 .light #status .chip { background: #ECE4F8; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #status .chip .dim { color: #3A2F4A; }
-.light #status .round-chip.off .sym { background-color: #443954; }
 .light.night .round { background: #ECE4F8; color: #1C1426; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light.night .round.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; }
+.light .round .dot { box-shadow: 0 0 0 2.5px #ECE4F8; }
+.light .round.focus .dot { box-shadow: 0 0 0 2.5px #4A2F7A; }
+.light .round .dot.up { background: #1F8A3B; }
+.light .round .dot.warn { background: #9A6200; }
+.light .round .dot.down { background: #C8261D; }
 .light .round::after, .light .key::after, .light #sports .more::after { border: 3px solid #9C7AE6; }
 .light #banner, .light #sports { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #banner .empty { color: #3A2F4A; }
@@ -1219,7 +1229,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #system .meter .fill { stroke: #8A62D8; }
 .light #system .meter .fill.high { stroke: #E5484D; }
 .light #system .meter .pct { color: #1C1426; }
-.light #system .meter .pct.high { color: #FF6B6F; }
+.light #system .meter .pct.high { color: #C8261D; }
 .light #system .meter .name { color: #1C1426; }
 .light #system .meter .note { color: #3A2F4A; }
 .light .sheet { background: rgba(203, 178, 236, 0.94); }
@@ -1338,7 +1348,6 @@ body.light, .light #sky { background: #E2D3F5; }
 /* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
 .light #favpage .fcard .mono { background: #ECE4F8; }
 .light #system .meter .track { stroke: #DCCFEE; }
-.light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
   box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12), 0 14px 36px rgba(60, 30, 90, 0.18);
@@ -1358,6 +1367,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
 .light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+/* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
+.light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
