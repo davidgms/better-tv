@@ -29,6 +29,7 @@ COLORS = {
     "#3e3b44": "#CDBDE3", "#2f2c35": "#BFA8E0", "#3a3740": "rgba(28, 20, 38, 0.13)",  # switch off, line, menu line
     "#a07ceb": "#9C7AE6", "#5a2e1a": "#F6D2BE",                                  # plum ring, a pressed row
     "#e8b04a": "#9A6200", "#30d158": "#1F8A3B", "#ff453a": "#C8261D",            # warning, prices up and down
+    "#ff6b6f": "#C8261D",                                                        # a gauge at 85%, no connection
     "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#3A2F4A",            # Free My TV's night text
     "rgba(255,255,255,0.06)": "rgba(60, 30, 90, 0.12)", "rgba(255,255,255,0.07)": "rgba(28, 20, 38, 0.13)",
     "rgba(255,255,255,0.08)": "rgba(60, 30, 90, 0.12)", "rgba(255,255,255,0.14)": "rgba(28, 20, 38, 0.14)",
@@ -61,7 +62,6 @@ FIXES = """
 /* A tile on a card (a team with no logo, a gauge's track): raised, not the card's own white. */
 .light #favpage .fcard .mono { background: #ECE4F8; }
 .light #system .meter .track { stroke: #DCCFEE; }
-.light #system .meter .pct.high { color: #C8261D; }
 /* Cards lift off the page a little (lite TVs keep only their edge). */
 .light #banner, .light #sports, .light.night .glass {
   box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12), 0 14px 36px rgba(60, 30, 90, 0.18);
@@ -81,6 +81,8 @@ FIXES = """
 .light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
 .light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+/* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
+.light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }

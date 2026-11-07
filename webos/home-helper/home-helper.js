@@ -214,6 +214,11 @@ function test() {
   require('./photos').sys(function (s) {   // the real machine: numbers in range
     assert.ok(s.cpu >= 0 && s.cpu <= 100 && s.cores > 0 && s.ram.used > 0 && s.ram.used < s.ram.total, 'CPU and RAM in use');
   });
+  var wifi = require('./photos').wifiLevel, head = 'Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid\n';
+  assert.strictEqual(wifi(head + ' wlan0: 0000   50.  202.  -256        0      0      0      0      0        0\n'), -54, 'a byte level');
+  assert.strictEqual(wifi(head + ' wlan0: 0000   60.  -48.  -95        0\n'), -48, 'a signed level');
+  assert.strictEqual(wifi(head + ' wlan0: 0000    0.    0.  -256        0\n'), null, 'level 0: no signal data');
+  assert.strictEqual(wifi(head), null, 'no wlan0 line');
   var h = helper(function () { launched++; }, function () { return clock; });
   h.foreground(LG_HOME);
   assert.strictEqual(launched, 1, 'LG Home in front opens Better TV');
