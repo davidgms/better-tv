@@ -715,6 +715,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #sports .teams i { font-style: normal; margin: 0 12px; color: #ADA4C2; font-weight: 400; }
 #sports .team img { width: auto; height: 30px; max-width: 66px; margin-right: 10px; vertical-align: -5px; object-fit: contain; }
 #sports .team img.sq { width: 30px; }   /* ESPN's logos are square: their room is kept before they load (home.js fitTeams) */
+/* A name too long for its room rolls inside it (home.js rollTeams); paused under the screensaver and the games page. */
+#sports .team .name.roll { display: inline-block; overflow: hidden; vertical-align: top; }
+#sports .team .name.roll span { display: inline-block; }
+#sports.still .team .name.roll span, #sports.under .team .name.roll span { -webkit-animation-play-state: paused; animation-play-state: paused; }
 #sports .league { font-size: 19px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Loading placeholders: a dark shape with a soft light sweeping across. */
@@ -975,6 +979,12 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #A9A5B0; font-weight: 400; }
 #gamespage .row .team img { width: auto; height: 34px; max-width: 76px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
 #gamespage .row .team img.sq { width: 34px; }
+/* Where to watch: the streaming apps' small marks at the row's right (home.js watchParts); the text stops before them. */
+#gamespage .row .watch { position: absolute; right: 24px; top: 25px; }
+#gamespage .row .wm { display: inline-block; width: 36px; height: 36px; margin-left: 10px; border-radius: 8px; vertical-align: top; }
+#gamespage .row .wm .sym { display: block; width: 24px; height: 24px; margin: 6px; color: #FFFFFF; }
+#gamespage .row.w1 .teams, #gamespage .row.w1 .league { margin-right: 84px; }
+#gamespage .row.w2 .teams, #gamespage .row.w2 .league { margin-right: 130px; }
 #gamespage .row .league { margin-right: 28px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
 /* The tree on the left: sports and esports, a sport's regions, a region's leagues (home.js treeNodes). */
@@ -1413,6 +1423,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .row .when span { color: #3A2F4A; }
 .light #gamespage .row .teams { color: #1C1426; }
 .light #gamespage .row .teams i { color: #3A2F4A; }
+.light #gamespage .row .wm .sym { color: #FFFFFF; }
 .light #gamespage .row .league { color: #3A2F4A; }
 .light #gamespage .none { color: #3A2F4A; }
 .light #gamespage .node { color: #1C1426; }
