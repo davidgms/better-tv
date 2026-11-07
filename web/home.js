@@ -2645,7 +2645,7 @@
     setClass(body, 'light', light);
     if (light === lastNight) return;
     lastNight = light;
-    document.documentElement.style.background = light ? '#EBE1F7' : '#0E0D10';
+    document.documentElement.style.background = light ? '#E2D3F5' : '#0E0D10';
     try { localStorage.setItem('btv.light', light ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
   }
 
