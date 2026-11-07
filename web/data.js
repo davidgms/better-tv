@@ -835,7 +835,29 @@ var Data = (function () {
       {id: 'rlcsworlds', name: 'RLCS World Championship', match: /^Rocket League Championship Series\/\d{4}\/World Championship/, logo: 'https://liquipedia.net/commons/images/thumb/5/57/RLCS_2024_World_Championship_darkmode.png/120px-RLCS_2024_World_Championship_darkmode.png', watch: 'Twitch rocketleague'},
       {id: 'rlcsmajor', name: 'RLCS Majors', match: /^Rocket League Championship Series\/\d{4}\/[^/]+ Major/, logo: 'https://liquipedia.net/commons/images/thumb/6/62/RLCS_2026_BOSTON_MAJOR_darkmode.png/120px-RLCS_2026_BOSTON_MAJOR_darkmode.png', watch: 'Twitch rocketleague'},
       {id: 'rlcs', name: 'RLCS', match: /^Rocket League Championship Series\//, logo: 'https://liquipedia.net/commons/images/thumb/5/55/RLCS_2025_darkmode.png/120px-RLCS_2025_darkmode.png', watch: 'Twitch rocketleague'},
-      {id: 'rlewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'}]}
+      {id: 'rlewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: 'https://liquipedia.net/commons/images/thumb/5/5f/Esports_World_Cup_icon_darkmode.png/64px-Esports_World_Cup_icon_darkmode.png'}]},
+    {kind: 'overwatch', sym: 'overwatch', tab: 1, title: 'Overwatch', wiki: 'overwatch', leagues: [
+      {id: 'owcs', name: 'OWCS', match: /^Overwatch Champions Series\//, logo: '', watch: 'YouTube Overwatch Esports'},
+      {id: 'owfaceit', name: 'FACEIT League', match: /^FACEIT League\//, logo: ''},
+      {id: 'owewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''}]},
+    {kind: 'callofduty', sym: 'callofduty', tab: 1, title: 'Call of Duty', wiki: 'callofduty', leagues: [
+      {id: 'cdl', name: 'Call of Duty League', match: /^Call of Duty League\//, logo: '', watch: 'YouTube Call of Duty League'},
+      {id: 'codm', name: 'CoD Mobile', match: /^CODM\//, logo: ''},
+      {id: 'codewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''}]},
+    // PUBG's and Free Fire's matches are lobbies of many teams: a row a day for each stage (esportsGames)
+    {kind: 'pubg', sym: 'pubg', tab: 1, title: 'PUBG', wiki: 'pubg', leagues: [
+      {id: 'pgs', name: 'PUBG Global Series', match: /^PUBG Global Series\//, logo: '', watch: 'YouTube PUBG Esports'},
+      {id: 'pgc', name: 'PUBG Global Championship', match: /^PUBG Global Championship\//, logo: ''},
+      {id: 'pnc', name: 'PUBG Nations Cup', match: /^PUBG Nations Cup\//, logo: ''}]},
+    {kind: 'freefire', sym: 'freefire', tab: 1, title: 'Free Fire', wiki: 'freefire', leagues: [
+      {id: 'ffws', name: 'Free Fire World Series', match: /^Free Fire World Series\//, logo: '', watch: 'YouTube Free Fire Esports'},
+      {id: 'lbff', name: 'LBFF', match: /^(Liga Brasileira de Free Fire|LBFF)\b/, logo: ''},
+      {id: 'ffcm', name: 'Free Fire Clash Masters', match: /^Free Fire Clash Masters\//, logo: ''},
+      {id: 'ffasia', name: 'Free Fire MAX Asia Invitational', match: /^Free Fire MAX Asia Invitational\//, logo: ''}]},
+    // Fortnite's wiki has no list of matches: its tournaments' table (Portal:Tournaments), each with its days (portalGames)
+    {kind: 'fortnite', sym: 'fortnite', tab: 1, title: 'Fortnite', wiki: 'fortnite', portal: true, leagues: [
+      {id: 'fncs', name: 'FNCS', match: /^Fortnite Champion Series\//, logo: '', watch: 'Twitch fortnite'},
+      {id: 'fnewc', name: 'Esports World Cup', match: /^Esports World Cup\//, logo: ''}]}
   ];
 
   /** "2026-11-05T22:30Z" (ESPN, no seconds: old WebKit may not parse it) → epoch ms. */
@@ -935,6 +957,9 @@ var Data = (function () {
     return m < 0 ? NaN : new Date(year, m / 4, +d).getTime();
   }
 
+  /** Over before since: a game 2 hours after its start; a day-only one (allDay) the day after its last day. */
+  function gone(g, since) { return g.allDay ? (g.until || g.t) + 86400000 + 2 * 3600000 < since : g.t < since; }
+
   /** In the next 3 weeks, or still on (a meet of several days). */
   function soon(t, until) { var now = Date.now(); return (until || t) >= now - 86400000 && t <= now + 21 * 86400000; }
 
@@ -994,8 +1019,36 @@ var Data = (function () {
     });
   }
 
+  /** A wiki's tournaments' table (Portal:Tournaments: Fortnite's, which lists no matches): each tournament in the next 3
+   *  weeks, on its first day still to come, the day only. */
+  function portalGames(game, html) {
+    var out = [], rows = String(html || '').split(/table2(?:__|&#95;&#95;)row--body/).slice(1);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], link = /column(?:__|&#95;&#95;)tournament"[^>]*><a [^>]*title="([^"]*)"[^>]*>([^<]*)/.exec(r);
+      var when = link && /<td[^>]*>([A-Z][a-z]{2})[a-z]* (\d{1,2})(?:, (\d{4}))?\s*(?:[\u2013-]\s*(?:([A-Z][a-z]{2})[a-z]* )?(\d{1,2}))?, (\d{4})<\/td>/.exec(r);
+      if (!when || SMALL.test(link[1])) continue;
+      var t = dayAt(when[2], when[1], +(when[3] || when[6])), until = when[5] ? dayAt(when[5], when[4] || when[1], +when[6]) : t;
+      if (!soon(t, until)) continue;
+      var league = null;
+      for (var k = 0; !league && k < game.leagues.length; k++) if (game.leagues[k].match.test(unhtml(link[1]))) league = game.leagues[k];
+      league = league || {id: 'other', name: unhtml(link[1]).split('/')[0]};
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+      out.push({t: Math.max(t, Math.min(today, until)), until: until, a: unhtml(link[2]), b: '', league: league.name, kind: game.kind,
+        group: league.id, watch: league.watch || '', watchIn: '', allDay: true});
+    }
+    return out;
+  }
+
+  /** A wiki's page of games: Liquipedia:Matches (its matches), or Portal:Tournaments for a wiki with no matches. */
+  function wikiGames(game, done) {
+    wikiGet(game.wiki, 'action=parse&page=' + (game.portal ? 'Portal:Tournaments' : 'Liquipedia:Matches') + '&prop=text', 30000, function (err, body) {
+      var html = body && body.parse && body.parse.text && body.parse.text['*'];
+      done(err, err ? null : (game.portal ? portalGames : esportsGames)(game, html));
+    });
+  }
+
   function esportsGames(game, html) {
-    var out = [], items = String(html || '').split('<div class="match-info"').slice(1);
+    var out = [], items = String(html || '').split('<div class="match-info"').slice(1), lobbies = {};
     for (var i = 0; i < items.length; i++) {
       var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
       var league = null;
@@ -1006,6 +1059,15 @@ var Data = (function () {
       if (!league) league = {id: 'other', name: unhtml(shown ? shown[1] : tour[1].split('/')[0])};
       var bo = /scoreholder-lower">\((Bo\d+)\)/.exec(it), team = [];
       var side = it.split('match-info-tournament')[0].split('class="block-team');   // the opponents, not the league's icon
+      if (side.length < 2) {   // a lobby (PUBG, Free Fire: 16 teams a game): its stage, once a day at its first game
+        var stage = /match-info-tournament-name">[\s\S]*?<\/a><\/span><span>([^<]*)/.exec(it), t0 = +t[1] * 1000;
+        var lobby = tour[1] + new Date(t0).toDateString();
+        stage = stage ? unhtml(stage[1]).replace(/\s*-\s*Game\s*#.*$/, '').replace(/\s+on\s*$/, '').trim() : '';
+        if (lobbies[lobby]) { lobbies[lobby].t = Math.min(lobbies[lobby].t, t0); continue; }
+        out.push(lobbies[lobby] = {t: t0, a: unhtml(shown ? shown[1] : tour[1].split('/')[0]), b: '',
+          league: [league.name, stage].filter(function (x) { return x; }).join(' · '), kind: game.kind, group: league.id, watch: league.watch || '', watchIn: ''});
+        continue;
+      }
       for (var n = 1; n < side.length && team.length < 2; n++) {
         var dark = /team-template-darkmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]) || /<img [^>]*src="([^"]+)"/.exec(side[n]);
         var light = /team-template-lightmode"><a [^>]*><img [^>]*src="([^"]+)"/.exec(side[n]);   // for the light mode
@@ -1069,10 +1131,7 @@ var Data = (function () {
     cals.forEach(function (x) { calGames(x[0], x[1], one); });
     // Liquipedia's API asks for one page parse per 30 s at most: the wikis in its queue, once per TV every few hours,
     // and only a wiki with a championship on or a favorite team.
-    wikis.forEach(function (game) {
-      wikiGet(game.wiki, 'action=parse&page=Liquipedia:Matches&prop=text', 30000,
-        function (err, body) { one(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*'])); });
-    });
+    wikis.forEach(function (game) { wikiGames(game, one); });
   }
 
   // MARK: - Every league, by region; the games of one league on demand; teams by name
@@ -1081,7 +1140,7 @@ var Data = (function () {
   // the whole slug for a US league ("nba"). Not here: the world (FIFA, friendlies, the Olympics, F1, tennis).
   var REGIONS = {
     europe: 'uefa eng sco ned esp ger fra ita por bel rus tur aut gre den swe nor sui ukr pol cze irl wal euroleague tsdb.4544 tsdb.4584 tsdb.5619 tsdb.4543 tsdb.5613 tsdb.5848 tsdb.5849 tsdb.5614 lec epl dacha r6eu vctemea',
-    southamerica: 'conmebol bra arg chi col bol uru par per ecu ven nbb cblol vclbrazil gamersclub r6sa',
+    southamerica: 'conmebol bra arg chi col bol uru par per ecu ven nbb cblol vclbrazil gamersclub r6sa lbff',
     northamerica: 'concacaf usa mex can hon crc gua slv campeones nba wnba nba-development mens-college-basketball womens-college-basketball nfl college-football cfl ufl xfl mens-college-volleyball womens-college-volleyball irl nascar-premier nascar-secondary nascar-truck lcs vctamericas vclna r6na',
     asia: 'afc aff ksa chn jpn ind kor lck lpl lcp vctpacific vctchina mplid mplph mplmy mplsg mplkh mplmena r6apac r6cn',
     africa: 'caf rsa egy nga mar',
@@ -1240,12 +1299,7 @@ var Data = (function () {
       if (!err) { opened[key] = {at: Date.now(), games: games}; changed(); }
       done(err, games || []);
     }
-    if (game.wiki) {
-      wikiGet(game.wiki, 'action=parse&page=Liquipedia:Matches&prop=text', 30000, function (err, body) {
-        keep(err, err ? null : esportsGames(game, body && body.parse && body.parse.text && body.parse.text['*']));
-      });
-      return;
-    }
+    if (game.wiki) { wikiGames(game, keep); return; }
     var league = (directory[kind] || []).concat(game.leagues || []).filter(function (l) { return l.id === id; })[0] || {id: id};
     if (league.hl) { hlNow(league, game, keep); return; }
     if (league.wikipedia || league.gym) { calGames(game, league, keep); return; }
@@ -1354,7 +1408,7 @@ var Data = (function () {
       for (var i = 0; i < games.length; i++) {
         var g = games[i], team = teams.indexOf(g.group) >= 0;
         // a derby comes twice; a championship turned off since the last fetch goes at once
-        if (on.indexOf(g.kind) < 0 || g.t < since || seen[g.t + g.a] || (!team && leagues.indexOf(g.group) < 0)) continue;
+        if (on.indexOf(g.kind) < 0 || gone(g, since) || seen[g.t + g.a] || (!team && leagues.indexOf(g.group) < 0)) continue;
         if (team ? on.length > 1 && seen[g.group] : (count[g.group] || 0) >= each) continue;   // each team's next game
         count[g.group] = (count[g.group] || 0) + 1;
         seen[g.group] = seen[g.t + g.a] = true;
@@ -1369,7 +1423,7 @@ var Data = (function () {
       for (var k in opened) if (opened.hasOwnProperty(k)) games = games.concat(opened[k].games);
       games.sort(function (x, y) { return x.t - y.t; });
       return games.filter(function (g) {
-        if (g.t < since || seen[g.t + g.a]) return false;
+        if (gone(g, since) || seen[g.t + g.a]) return false;
         return (seen[g.t + g.a] = true);
       });
     },
