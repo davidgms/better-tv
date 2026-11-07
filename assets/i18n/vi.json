@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:Chỉ các trận của {n} đội yêu thích",
  "plural|one:{n} season|other:{n} seasons": "other:{n} mùa",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Thời gian chờ",
  "section|Display": "Màn hình",
  "section|Games": "Trận đấu",
  "section|General": "Chung",
@@ -216,5 +217,6 @@
  "{m}m": "{m} phút",
  "{n} cores": "{n} lõi",
  "{n} h ago": "{n} giờ trước",
+ "{n} min": "{n} phút",
  "{n} min ago": "{n} phút trước"
 }

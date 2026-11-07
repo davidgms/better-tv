@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Doar meciurile celei {n} favorite a ta|few:Doar meciurile celor {n} favorite ale tale|other:Doar meciurile celor {n} de favorite ale tale",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sezon|few:{n} sezoane|other:{n} de sezoane",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Așteptare",
  "section|Display": "Ecran",
  "section|Games": "Meciuri",
  "section|General": "General",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} nuclee",
  "{n} h ago": "acum {n} h",
+ "{n} min": "{n} min",
  "{n} min ago": "acum {n} min"
 }

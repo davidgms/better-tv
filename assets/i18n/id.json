@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:Hanya pertandingan dari {n} tim favoritmu",
  "plural|one:{n} season|other:{n} seasons": "other:{n} musim",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Waktu tunggu",
  "section|Display": "Layar",
  "section|Games": "Pertandingan",
  "section|General": "Umum",
@@ -216,5 +217,6 @@
  "{m}m": "{m} mnt",
  "{n} cores": "{n} inti",
  "{n} h ago": "{n} jam lalu",
+ "{n} min": "{n} mnt",
  "{n} min ago": "{n} mnt lalu"
 }

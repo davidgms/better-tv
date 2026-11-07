@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:お気に入り{n}チームの試合のみ",
  "plural|one:{n} season|other:{n} seasons": "other:{n}シーズン",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "待ち時間",
  "section|Display": "画面",
  "section|Games": "試合",
  "section|General": "一般",
@@ -216,5 +217,6 @@
  "{m}m": "{m}分",
  "{n} cores": "{n} コア",
  "{n} h ago": "{n}時間前",
+ "{n} min": "{n}分",
  "{n} min ago": "{n}分前"
 }

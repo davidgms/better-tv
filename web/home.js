@@ -1854,14 +1854,24 @@
       {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
       {title: tr('section|Display'), label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
-      {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
-        step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
+      {label: tr('Screensaver'), value: saverMode() === 'off' ? tr('Off') : saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
+        opensKids: 'saver', step: function (d) {
+          var was = saverMode();
+          cycle('saver', ['off', 'photos', 'clock'], was, d);
+          if ((was === 'off') !== (saverMode() === 'off')) settingsAnim = {kids: 'saver', on: saverMode() !== 'off', count: 1};
+        }}
+    ];
+    if (saverMode() !== 'off') {
+      rows.push({kid: 'saver', label: tr('saver|Wait'), value: trf('{n} min', {n: Prefs.saverAfter()}),
+        step: function (d) { cycle('saverAfter', [5, 10, 15, 30], Prefs.saverAfter(), d); }});
+    }
+    rows = rows.concat([
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
       {title: tr('section|Games'), label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
       {title: tr('Weather'), label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
         step: function () { switchKids('weather', 'weather', 3); renderPanels(); renderStatus(); }}
-    ];
+    ]);
     if (Prefs.weather()) {
       rows.push({kid: 'weather', label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
         step: function (d) { if (d >= 0) openCities(); }});
@@ -2838,7 +2848,7 @@
     if (st.zone === Z.SETTINGS) renderSettings();
   }
 
-  var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverPick = null, SAVER_AFTER = 5 * 60000;
+  var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverPick = null;
 
   /** "photos" (the picks' photos, as it always was) or "clock": what the screen shows when nobody touches it. */
   function saverMode() { return Prefs.saver(); }
@@ -3148,7 +3158,10 @@
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits whenever ours will show (over a sheet too), not without photos. When LG's would start,
   // ours starts instead: the TV's own timing.
-  TV.holdScreenSaver(function () { return saverMode() === 'clock' || saverPhotos().length > 0; }, startSaver);
+  // Ours on (Off lets LG's run): LG's waits, and ours starts at its own time (Wait in Home Settings), so LG asking
+  // early (every 3 min) doesn't start it before then.
+  TV.holdScreenSaver(function () { return saverMode() === 'clock' || (saverMode() === 'photos' && saverPhotos().length > 0); },
+    function () { if (Date.now() - idleAt >= Prefs.saverAfter() * 60000) startSaver(); });
   fit();
   renderTop();
   applyDim();
@@ -3185,7 +3198,7 @@
     Data.refresh();
     askWifi();
     applyDim();   // automatic: medium from 22:00, off again at 07:00
-    if (!saverOn && !ambientOn && Date.now() - idleAt > SAVER_AFTER) {
+    if (saverMode() !== 'off' && !saverOn && !ambientOn && Date.now() - idleAt > Prefs.saverAfter() * 60000) {
       startSaver();
     }
     if (saverOn) tickSaverClock($('saver').querySelector('.clock'));

@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Solo le partite del tuo {n} preferito|many:Solo le partite dei tuoi {n} preferiti|other:Solo le partite dei tuoi {n} preferiti",
  "plural|one:{n} season|other:{n} seasons": "one:{n} stagione|many:{n} di stagioni|other:{n} stagioni",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Attesa",
  "section|Display": "Schermo",
  "section|Games": "Partite",
  "section|General": "Generali",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} core",
  "{n} h ago": "{n} h fa",
+ "{n} min": "{n} min",
  "{n} min ago": "{n} min fa"
 }

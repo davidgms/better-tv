@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:只看你收藏的 {n} 支球隊的比賽",
  "plural|one:{n} season|other:{n} seasons": "other:{n} 季",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "等待時間",
  "section|Display": "螢幕",
  "section|Games": "比賽",
  "section|General": "一般",
@@ -216,5 +217,6 @@
  "{m}m": "{m} 分鐘",
  "{n} cores": "{n} 核",
  "{n} h ago": "{n} 小時前",
+ "{n} min": "{n} 分鐘",
  "{n} min ago": "{n} 分鐘前"
 }

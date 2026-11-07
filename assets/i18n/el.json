@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Μόνο οι αγώνες του {n} αγαπημένου σου|other:Μόνο οι αγώνες των {n} αγαπημένων σου",
  "plural|one:{n} season|other:{n} seasons": "one:{n} σεζόν|other:{n} σεζόν",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Αναμονή",
  "section|Display": "Οθόνη",
  "section|Games": "Αγώνες",
  "section|General": "Γενικά",
@@ -216,5 +217,6 @@
  "{m}m": "{m} λ",
  "{n} cores": "{n} πυρήνες",
  "{n} h ago": "πριν από {n} ώ.",
+ "{n} min": "{n} λεπ.",
  "{n} min ago": "πριν από {n} λ."
 }
