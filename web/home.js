@@ -1205,8 +1205,8 @@
       if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', 'title'); return; }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
       // An open sport or region: a line under it, while it's open; the chosen league (or Tudo): its fill.
-      var open = n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region));
-      var on = n.key === chosen.key && (n.t === 'all' || n.t === 'league');
+      var open = (n.t === 'all' && chosen.t === 'all') || (n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region)));
+      var on = n.key === chosen.key && n.t === 'league';
       var row = el('div', 'node d' + n.depth + (open ? ' open' : '') + (on ? ' on' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
       var state = nodeState(n);
       row.setAttribute('data-key', n.key);
@@ -1365,6 +1365,8 @@
   // MARK: - A game's menu (OK on a game): where to watch it, on this TV's apps; each team, to star or unstar
 
   var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
+  // The streaming apps' small marks in the menu, by the app's title: the TV's icon is the full logo, words and all.
+  var APP_MARKS = {twitch: ['twitch', '#9146FF'], youtube: ['youtube', '#FF0000']};
 
   /** An app on this TV by its name in a broadcast ("Twitch", "YouTube", "Disney+"): the same letters as its title. */
   function appNamed(name) {
@@ -1448,8 +1450,9 @@
       if (it.note) el('span', 'note', act, it.note);
       if (it.app) {
         var k = shelfKey(it.app), ic = el('span', 'ic', act), src = (logos[it.app.id] && logos[it.app.id].src) || it.app.icon;
-        ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
-        if (src) el('img', '', ic).src = src;
+        var mark = APP_MARKS[plain(it.app.title).replace(/[^a-z]/g, '')];
+        ic.style.background = mark ? mark[1] : k ? k[3][0] : it.app.color || '#3E3B44';
+        if (mark) sym(mark[0], ic); else if (src) el('img', '', ic).src = src;
         act.appendChild(document.createTextNode(it.label));
       } else if (it.remind) {
         bell(act, Prefs.reminded(gameId(g)));
@@ -1468,7 +1471,7 @@
     for (var a = 0; a < acts.length; a++) if (acts[a].querySelector('.name')) squeeze(acts[a], [acts[a].querySelector('.name')]);
     var it = $('gamespage').querySelectorAll('.rows .row')[st.grow], row = 110 + (it ? it.offsetTop : 0) - listScroll.off, top = row + 92 + 8;
     if (56 + top + m.offsetHeight > 1020) top = row - 8 - m.offsetHeight;   // too low: above its game
-    m.style.top = top + 'px';
+    m.style.top = Math.max(-36, top) + 'px';   // no room either way (a long menu mid-page): kept on screen, over its game
   }
 
   // MARK: - Favorite teams (Home Settings): your favorites, a sport's main league, and a search of any team (ESPN, Liquipedia)

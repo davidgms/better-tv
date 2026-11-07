@@ -21,6 +21,11 @@ Object.assign(icons, {
   search_x: stroke('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8.3 8.3l4.4 4.4M12.7 8.3l-4.4 4.4"/>'),
   pt_plus: stroke('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
   pt_minus: stroke('<path d="M12 7v6M12 17.5v.5"/>', 2.6) });
+// The game menu's watch apps, their small marks (white on the brand's color, home.js APP_MARKS): Twitch's glitch (Simple
+// Icons, CC0) and YouTube's play triangle.
+Object.assign(icons, {
+  twitch: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168"><path fill="#fff" fill-rule="evenodd" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>`,
+  youtube: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168"><path fill="#fff" d="M8.5 5.5v13L19 12z"/></svg>` });
 const SIZE = { key_lr: [180, 96] };
 const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p => p.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
