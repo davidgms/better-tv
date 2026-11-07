@@ -982,7 +982,7 @@
 
   // The tree on the left: Tudo, each sport and esport; a sport opens to its regions (the TV's own first), a region to
   // its leagues. One sport open at a time. chosen: the node whose games show (its path titles the list).
-  var tree = {kind: '', region: ''}, chosen = {t: 'all', key: 'all'}, leagueLists = {}, leagueState = {};
+  var tree = {kind: '', region: '', section: ''}, chosen = {t: 'all', key: 'all'}, leagueLists = {}, leagueState = {};
   var treeScroll = {off: 0, shown: 0}, listScroll = {off: 0, shown: 0}, waitTimer = 0;
   var REGION_LOAD = 8;   // ponytail: a region loads its first 8 leagues (ESPN: one request each); the rest open one by one
 
@@ -1007,17 +1007,20 @@
         });
       });
     }
-    /** A section of its own (Automobilismo, Ginástica): its title, then each series or discipline, no regions. */
-    function flat(g) {
-      out.push({t: 'title', label: gameName(g), key: 'title:' + g.kind});
-      g.leagues.forEach(function (l) {
-        out.push({t: 'league', kind: g.kind, region: '', id: l.id, label: l.name, key: g.kind + '//' + l.id, depth: 0});
-      });
+    /** A section (Automobilismo, Ginástica, eSports): its title, an accordion; open (one at a time), what's in it. */
+    function section(key, label, fill) {
+      out.push({t: 'section', section: key, label: label, key: 'sect:' + key, depth: 0, open: tree.section === key});
+      if (tree.section === key) fill();
     }
     Data.catalog.filter(function (g) { return !g.tab && !g.flat; }).forEach(add);
-    Data.catalog.filter(function (g) { return !g.tab && g.flat; }).forEach(flat);
-    out.push({t: 'title', label: tr('Esports'), key: 'title:esports'});
-    Data.catalog.filter(function (g) { return g.tab; }).forEach(add);
+    Data.catalog.filter(function (g) { return !g.tab && g.flat; }).forEach(function (g) {
+      section(g.kind, gameName(g), function () {   // each series or discipline, no regions
+        g.leagues.forEach(function (l) {
+          out.push({t: 'league', kind: g.kind, region: '', id: l.id, label: l.name, key: g.kind + '//' + l.id, depth: 0});
+        });
+      });
+    });
+    section('esports', tr('Esports'), function () { Data.catalog.filter(function (g) { return g.tab; }).forEach(add); });
     return out;
   }
 
@@ -1078,6 +1081,13 @@
   /** OK on a node: a sport or a region opens (or closes) and shows its games; a league shows its games. */
   function chooseNode(n) {
     var before = treeTops();
+    if (n.t === 'section') {   // its accordion: open (the one open before closes), or closed; the list stays
+      tree.section = tree.section === n.section ? '' : n.section;
+      st.grow = -5;
+      st.gtree = nodeIndex(n.key);
+      renderGamesPage(before);
+      return;
+    }
     chosen = n;
     listScroll = {off: 0, shown: 0};
     st.grow = -5;
@@ -1086,6 +1096,22 @@
       loadList(n.kind, function () { if (st.zone === Z.GAMES) renderGamesPage(treeTops()); });
     } else if (n.t === 'region') tree.region = tree.region === n.region ? '' : n.region;
     if (n.t !== 'all') loadNode(n);
+    renderGamesPage(before);
+  }
+
+  /** A tree row's place among the focusable ones, by key (a section above that closes moves the rest up). */
+  function nodeIndex(key) {
+    var nodes = focusable(treeNodes());
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].key === key) return i;
+    return 0;
+  }
+
+  /** Back with a section open: it closes, the focus on its title. */
+  function closeSection() {
+    var before = treeTops(), key = 'sect:' + tree.section;
+    tree.section = '';
+    st.grow = -5;
+    st.gtree = nodeIndex(key);
     renderGamesPage(before);
   }
 
@@ -1212,7 +1238,14 @@
     var f = 0;
     var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1;
     treeNodes().forEach(function (n) {
-      if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', n.key); return; }
+      if (n.t === 'section') {   // its title and a chevron (down when open)
+        var head = el('div', 'node shead' + (n.open ? ' opened' : '') + (f === focused ? ' focus' : ''), holder);
+        head.setAttribute('data-key', n.key);
+        el('span', 'label', head, n.label);
+        sym('chevron_down', head).className += ' chev';
+        hover(head, Z.GAMES, -300 - f++);
+        return;
+      }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
       // A line under Tudo or the chosen league, and under an open sport or region while it's open.
       var open = n.key === chosen.key && (n.t === 'all' || n.t === 'league') ||
@@ -1828,7 +1861,7 @@
     var page = $('gamespage'), n = page.querySelectorAll('.rows .row').length, nodes = focusable(treeNodes());
     if (st.grow === -5) {
       if (dy) { if (dy < 0 && st.gtree === 0) st.grow = -3; else st.gtree = Math.max(0, Math.min(nodes.length - 1, st.gtree + dy)); }
-      else if (dx > 0) st.grow = n ? 0 : page.querySelector('.retry') ? -6 : -5;
+      else if (dx > 0) st.grow = n ? 0 : page.querySelector('.retry') ? -6 : -4;   // nothing to show: up to the ?
     } else if (st.grow === -6) {
       if (dx < 0) st.grow = -5;
     } else if (st.grow < 0) {
@@ -3278,7 +3311,8 @@
     if (st.zone === Z.SPORTSET) { backGames(); return; }
     if (st.zone === Z.GAMES) {
       if (Prefs.sportsLoad() === null) chooseLoad('demand');   // closed without a pick: on demand, never asked again
-      else if (st.gact >= 0) closeGameMenu(); else if (st.ginfo >= 0) closeSources(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage();
+      else if (st.gact >= 0) closeGameMenu(); else if (st.ginfo >= 0) closeSources(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); }
+      else if (tree.section) closeSection(); else closeGamesPage();
       return;
     }
     if (st.zone === Z.FAVS) { closeFavs(); return; }
