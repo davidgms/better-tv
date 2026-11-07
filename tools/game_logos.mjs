@@ -3,7 +3,8 @@
 // at most 160 px. Drawn by the preview's headless Chromium (--remote-debugging-port=9333).
 //   node tools/game_logos.mjs <logo.png> <symbol name>
 // The logos (Liquipedia commons, the games' own): r6 Rainbow_Six_Siege_X_default_allmode.png, mlbb
-// Mobile_Legends_allmode.png, rocketleague Rocket_League_default_darkmode.png.
+// Mobile_Legends_allmode.png, rocketleague Rocket_League_default_darkmode.png, overwatch Overwatch_2_default_darkmode.png,
+// callofduty Call_of_Duty_Default_darkmode.png, freefire Free_Fire_default_2022_allmode.png.
 import { readFileSync, writeFileSync } from 'node:fs';
 const [input, name] = process.argv.slice(2);
 const src = 'data:image/png;base64,' + readFileSync(input).toString('base64');

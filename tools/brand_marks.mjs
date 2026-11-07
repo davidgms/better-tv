@@ -15,7 +15,9 @@ const LOGOS = {
   globo: 'thesvg-color:globo-tv/hole', primevideo: 'streamline-logos:amazon-prime-video-logo-2-solid',
   disney: 'streamline-logos:disney-plus-logo-solid',
   // not a brand: the games page's gymnastics (Material Symbols, Apache 2.0, as the other symbols)
-  gymnastics: 'material-symbols:sports-gymnastics-rounded' };
+  gymnastics: 'material-symbols:sports-gymnastics-rounded',
+  // two esports games' own logos (Simple Icons, CC0); the other games' come from tools/game_logos.mjs
+  pubg: 'simple-icons:pubg', fortnite: 'simple-icons:fortnite' };
 const only = process.argv.slice(2);
 const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p => p.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
