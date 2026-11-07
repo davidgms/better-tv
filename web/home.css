@@ -875,6 +875,18 @@ html, body, #sky { background: #0E0D10; }
 .box .row .value { color: #EDEBF0; }
 .box .row .value .chev { color: #97939F; }
 .box .row.dim { color: #97939F; }
+/* Home Settings' sections: a small muted title with a line after it, skipped by the focus. The rows of a switch
+   (Weather, Quotes) open and close in an accordion: the rows below slide, its rows fade (home.js accordion). */
+#settings .sect { height: 56px; padding: 18px 24px 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#settings .sect.first { height: 44px; padding-top: 6px; }
+#settings .sect .line { overflow: hidden; white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; line-height: 30px; color: #A9A5B0; }
+#settings .sect .line span { position: relative; display: inline-block; padding-right: 18px; }
+#settings .sect .line span::after { content: ''; position: absolute; left: 100%; top: 15px; width: 1700px; height: 1px; background: #3A3740; }
+#settings .rows > * {
+  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
+}
+#settings .rows > .going { opacity: 0; -webkit-transition: opacity 0.12s; transition: opacity 0.12s; }
 .box .hint { color: #97939F; }
 .box .hint.warn { color: #E8B04A; }
 #photopick .hint.meter { color: #EDEBF0; }
@@ -1246,6 +1258,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .box .row .value { color: #1C1426; }
 .light .box .row .value .chev { color: #443954; }
 .light .box .row.dim { color: #443954; }
+.light #settings .sect .line { color: #3A2F4A; }
+.light #settings .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
 .light .box .hint { color: #443954; }
 .light .box .hint.warn { color: #9A6200; }
 .light #photopick .hint.meter { color: #1C1426; }
