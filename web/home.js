@@ -1059,7 +1059,8 @@
     var was = gal.bare;
     clearTimeout(gal.timer);
     setClass($('gallery'), 'bare', gal.bare = false);
-    setClass(gal.el.tag, 'show', false);   // the count pill says it now
+    setClass(gal.el.tag, 'cut', true);   // gone at once: the count pill says it now
+    setClass(gal.el.tag, 'show', false);
     if (!gal.menu) gal.timer = setTimeout(galBare, GAL_HIDE);
     return was;
   }
@@ -1091,6 +1092,7 @@
     galPlay();
     if (gal.play) {
       galBare();
+      setClass(gal.el.tag, 'cut', false);
       setClass(gal.el.tag, 'show', true);
       clearTimeout(gal.tagTimer);
       gal.tagTimer = setTimeout(function () { setClass(gal.el.tag, 'show', false); }, GAL_TAG);

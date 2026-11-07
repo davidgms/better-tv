@@ -95,10 +95,9 @@ FIXES = """
 .light #banner .chip .kc { border-color: #8C8894; }
 /* The gallery: lavender page and scrims, white pills and menu (the designer's values). */
 .light #gallery { background: #E2D3F5; }
-.light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75), rgba(226, 211, 245, 0)); background: linear-gradient(rgba(226, 211, 245, 0.75), rgba(226, 211, 245, 0)); }
+.light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(180deg, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); }
 .light #gallery .scrim.bottom {
-  background: -webkit-linear-gradient(bottom, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.7) 52%, rgba(226, 211, 245, 0) 100%);
-  background: linear-gradient(0deg, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.7) 52%, rgba(226, 211, 245, 0) 100%);
+  background: -webkit-linear-gradient(bottom, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.82) 30%, rgba(226, 211, 245, 0.54) 58%, rgba(226, 211, 245, 0.2) 84%, rgba(226, 211, 245, 0.06) 94%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(0deg, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.82) 30%, rgba(226, 211, 245, 0.54) 58%, rgba(226, 211, 245, 0.2) 84%, rgba(226, 211, 245, 0.06) 94%, rgba(226, 211, 245, 0) 100%);
 }
 .light #gallery .pill { background: rgba(255, 255, 255, 0.86); color: #1C1426; }
 .light #gallery .tag { background: rgba(255, 255, 255, 0.75); }
