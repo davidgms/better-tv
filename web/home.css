@@ -414,8 +414,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border-radius: 20px;
   text-align: center;
   color: #1D1D1F;
-  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s, opacity 0.14s;
-  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s, opacity 0.14s;
+  -webkit-transition: -webkit-transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s;
+  transition: transform 0.19s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.19s, background-color 0.14s;
 }
 .key .sym { position: absolute; left: 50%; top: 33px; width: 34px; height: 34px; margin-left: -17px; }
 .key .label { position: absolute; left: 8px; right: 8px; top: 82px; font-size: 23px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -835,8 +835,12 @@ html, body, #sky { background: #0E0D10; }
 .night .row-title { color: #A9A5B0; }
 .night .glass { background: #17161A; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .key { border-radius: 8px; }
-.night .key.off { color: #EDEBF0; opacity: 0.38; }   /* no signal: the whole tile faded, its text the normal ink */
-.key.off.focus { opacity: 1; }
+.night .key.off { color: #EDEBF0; }   /* no signal: a dimmer card, its icon and name faded, "No signal" at full strength */
+.night .key.off:not(.focus) { background: #121114; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03); }
+.key.off:not(.focus) .sym, .key.off:not(.focus) .label { opacity: 0.38; }
+.key.off .sym { top: 14px; width: 30px; height: 30px; margin-left: -15px; }
+.key .nosig { position: absolute; left: 8px; right: 8px; top: 52px; line-height: 22px; font-size: 17px; font-weight: 600; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key.focus .nosig { color: rgba(255, 255, 255, 0.82); }
 .key.focus, .night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; -webkit-transform: scale(1.05); transform: scale(1.05); }
 .panel { border-radius: 10px; }
 #prices .coin .c { border-radius: 9px; }
@@ -1241,6 +1245,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light.night .row-title { color: #3A2F4A; }
 .light.night .glass { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light.night .key.off { color: #1C1426; }
+.light.night .key.off:not(.focus) { background: #121114; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03); }
+.light .key .nosig { color: #3A2F4A; }
+.light .key.focus .nosig { color: rgba(255, 255, 255, 0.82); }
 .light .key.focus, .light.night .key.focus { background: #4A2F7A; color: #FFFFFF; box-shadow: none; }
 .light #system .meter circle { fill: none; }
 .light #system .meter .track { stroke: #FFFFFF; }
@@ -1387,6 +1394,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
 .light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+/* An input with no signal: white at 38% over the page, a fainter edge. */
+.light.night .key.off:not(.focus) { background: #EDE4F9; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.05); }
 /* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* On the photo: a light date pill and light dots, whatever the mode. */

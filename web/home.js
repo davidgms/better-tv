@@ -1575,6 +1575,7 @@
       key.style.left = xPos + 'px';
       key.style.width = tw + 'px';
       sym(item.symbol, key);
+      if (item.off) el('div', 'nosig', key, tr('No signal'));
       el('div', 'label', key, item.label);
       hover(key, Z.DRAWER, k);
       xPos += tw + gap;
