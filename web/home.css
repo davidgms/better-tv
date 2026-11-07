@@ -1103,6 +1103,18 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #gamespage .row.owner { background: #34303D; }
 #gamespage .gmenu .keys { padding: 12px 16px; }
+/* The ? on top (where the games come from) and its popup: each outside platform, what it brings, what it needs. */
+#gamespage .favbtn.help { left: 756px; line-height: 60px; text-align: center; font-size: 30px; font-weight: 700; color: #A9A5B0; }
+#gamespage .favbtn.help.focus { color: #FFFFFF; }
+#gamespage .gmenu.info { left: 380px; top: 90px; width: 900px; max-width: none; }
+#gamespage .gmenu.info .head, #gamespage .gmenu.info .sub { white-space: normal; }
+#gamespage .gmenu .act.src { height: auto; line-height: 1.3; padding: 14px 16px; white-space: normal; }
+#gamespage .gmenu .act.src .note { line-height: 1.3; }
+#gamespage .gmenu .act.src .what { margin-top: 4px; font-size: 21px; font-weight: 400; color: #A9A5B0; }
+#gamespage .gmenu .act.src .do { margin-top: 10px; font-size: 22px; color: #F08A4B; }
+#gamespage .gmenu .act.src.off .name { color: #A9A5B0; }
+/* The key's sheet opens over the games page too (Highlightly's, from the ?). */
+#keypick { z-index: 4; }
 
 /* The star filter (the games card, the games page): off, a chip with an outline star; on, dark ember with an ember edge
    and a filled star. Focused, a system button: plum inside the plum ring (on, it keeps its ember fill). */
@@ -1477,6 +1489,11 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .gmenu .star { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .star.on { fill: #D9581C; stroke: #D9581C; }
 .light #gamespage .row.owner { background: #ECE2F8; }
+.light #gamespage .favbtn.help { color: #3A2F4A; }
+.light #gamespage .favbtn.help.focus { color: #FFFFFF; }
+.light #gamespage .gmenu .act.src .what { color: #3A2F4A; }
+.light #gamespage .gmenu .act.src .do { color: #D9581C; }
+.light #gamespage .gmenu .act.src.off .name { color: #3A2F4A; }
 .light .favbtn { background: #ECE4F8; border: 2px solid transparent; }
 .light .favbtn .star { fill: none; stroke: #3A2F4A; }
 .light .favbtn.on { background: #FADFD0; }
