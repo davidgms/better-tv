@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Alleen de wedstrijden van je {n} favoriet|other:Alleen de wedstrijden van je {n} favorieten",
  "plural|one:{n} season|other:{n} seasons": "one:{n} seizoen|other:{n} seizoenen",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Wachttijd",
  "section|Display": "Scherm",
  "section|Games": "Wedstrijden",
  "section|General": "Algemeen",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} kernen",
  "{n} h ago": "{n} u geleden",
+ "{n} min": "{n} min",
  "{n} min ago": "{n} min geleden"
 }

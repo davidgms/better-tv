@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Seulement les matchs de votre {n} favori|many:Seulement les matchs de vos {n} favoris|other:Seulement les matchs de vos {n} favoris",
  "plural|one:{n} season|other:{n} seasons": "one:{n} saison|many:{n} de saisons|other:{n} saisons",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Délai",
  "section|Display": "Écran",
  "section|Games": "Matchs",
  "section|General": "Général",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} cœurs",
  "{n} h ago": "il y a {n} h",
+ "{n} min": "{n} min",
  "{n} min ago": "il y a {n} min"
 }

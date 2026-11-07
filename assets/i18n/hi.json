@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:सिर्फ़ आपकी {n} पसंदीदा टीम के मैच|other:सिर्फ़ आपकी {n} पसंदीदा टीमों के मैच",
  "plural|one:{n} season|other:{n} seasons": "one:{n} सीज़न|other:{n} सीज़न",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "इंतज़ार",
  "section|Display": "स्क्रीन",
  "section|Games": "मैच",
  "section|General": "सामान्य",
@@ -216,5 +217,6 @@
  "{m}m": "{m} मि",
  "{n} cores": "{n} कोर",
  "{n} h ago": "{n} घं पहले",
+ "{n} min": "{n} मिनट",
  "{n} min ago": "{n} मि पहले"
 }

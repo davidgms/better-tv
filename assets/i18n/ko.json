@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:즐겨찾는 팀 {n}개의 경기만",
  "plural|one:{n} season|other:{n} seasons": "other:시즌 {n}개",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "대기 시간",
  "section|Display": "화면",
  "section|Games": "경기",
  "section|General": "일반",
@@ -216,5 +217,6 @@
  "{m}m": "{m}분",
  "{n} cores": "{n}코어",
  "{n} h ago": "{n}시간 전",
+ "{n} min": "{n}분",
  "{n} min ago": "{n}분 전"
 }

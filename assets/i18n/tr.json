@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Sadece {n} favorinin maçları|other:Sadece {n} favorinin maçları",
  "plural|one:{n} season|other:{n} seasons": "one:{n} sezon|other:{n} sezon",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Bekleme süresi",
  "section|Display": "Ekran",
  "section|Games": "Maçlar",
  "section|General": "Genel",
@@ -216,5 +217,6 @@
  "{m}m": "{m} dk",
  "{n} cores": "{n} çekirdek",
  "{n} h ago": "{n} sa önce",
+ "{n} min": "{n} dk",
  "{n} min ago": "{n} dk önce"
 }

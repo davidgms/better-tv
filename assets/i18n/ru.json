@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Только матчи вашей {n} избранной|few:Только матчи ваших {n} избранных|many:Только матчи ваших {n} избранных|other:Только матчи ваших {n} избранных",
  "plural|one:{n} season|other:{n} seasons": "one:{n} сезон|few:{n} сезона|many:{n} сезонов|other:{n} сезона",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Ожидание",
  "section|Display": "Экран",
  "section|Games": "Матчи",
  "section|General": "Общие",
@@ -216,5 +217,6 @@
  "{m}m": "{m} мин",
  "{n} cores": "Ядер: {n}",
  "{n} h ago": "{n} ч назад",
+ "{n} min": "{n} мин",
  "{n} min ago": "{n} мин назад"
 }

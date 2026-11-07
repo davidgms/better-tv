@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Vain {n} suosikkisi ottelut|other:Vain {n} suosikkisi ottelut",
  "plural|one:{n} season|other:{n} seasons": "one:{n} kausi|other:{n} kautta",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Odotusaika",
  "section|Display": "Näyttö",
  "section|Games": "Ottelut",
  "section|General": "Yleiset",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} ydintä",
  "{n} h ago": "{n} h sitten",
+ "{n} min": "{n} min",
  "{n} min ago": "{n} min sitten"
 }

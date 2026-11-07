@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "other:เฉพาะเกมของทีมโปรด {n} ทีม",
  "plural|one:{n} season|other:{n} seasons": "other:{n} ซีซัน",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "เวลารอ",
  "section|Display": "หน้าจอ",
  "section|Games": "การแข่งขัน",
  "section|General": "ทั่วไป",
@@ -216,5 +217,6 @@
  "{m}m": "{m} นาที",
  "{n} cores": "{n} คอร์",
  "{n} h ago": "{n} ชม.ที่แล้ว",
+ "{n} min": "{n} นาที",
  "{n} min ago": "{n} นาทีที่แล้ว"
 }

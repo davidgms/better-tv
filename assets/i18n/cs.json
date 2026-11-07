@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Jen zápasy vašeho {n} oblíbeného|few:Jen zápasy vašich {n} oblíbených|many:Jen zápasy vašich {n} oblíbených|other:Jen zápasy vašich {n} oblíbených",
  "plural|one:{n} season|other:{n} seasons": "one:{n} řada|few:{n} řady|many:{n} řady|other:{n} řad",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Čekací doba",
  "section|Display": "Obrazovka",
  "section|Games": "Zápasy",
  "section|General": "Obecné",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} jader",
  "{n} h ago": "před {n} h",
+ "{n} min": "{n} min",
  "{n} min ago": "před {n} min"
 }

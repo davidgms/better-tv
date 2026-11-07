@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Solo los partidos de tu {n} favorito|other:Solo los partidos de tus {n} favoritos",
  "plural|one:{n} season|other:{n} seasons": "one:{n} temporada|other:{n} temporadas",
  "quotes|{ago}": "de {ago}",
+ "saver|Wait": "Espera",
  "section|Display": "Pantalla",
  "section|Games": "Partidos",
  "section|General": "General",
@@ -216,5 +217,6 @@
  "{m}m": "{m} min",
  "{n} cores": "{n} núcleos",
  "{n} h ago": "hace {n} h",
+ "{n} min": "{n} min",
  "{n} min ago": "hace {n} min"
 }

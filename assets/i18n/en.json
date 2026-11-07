@@ -190,6 +190,7 @@
  "plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams": "one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams",
  "plural|one:{n} season|other:{n} seasons": "one:{n} season|other:{n} seasons",
  "quotes|{ago}": "{ago}",
+ "saver|Wait": "Wait",
  "section|Display": "Display",
  "section|Games": "Games",
  "section|General": "General",
@@ -216,5 +217,6 @@
  "{m}m": "{m}m",
  "{n} cores": "{n} cores",
  "{n} h ago": "{n} h ago",
+ "{n} min": "{n} min",
  "{n} min ago": "{n} min ago"
 }
