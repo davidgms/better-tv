@@ -10,7 +10,7 @@ const SLASH = '<path d="M4 3.5L20.5 21"/>';
 const svg = (lit, extra) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168" fill="none"
   stroke="#fff" stroke-width="2.5" stroke-linecap="round">${PARTS.map((p, i) => `<g opacity="${i <= lit ? 1 : 0.28}">${p}</g>`).join('')}${extra || ''}</svg>`;
 const icons = { wifi_0: svg(0), wifi_1: svg(1), wifi_2: svg(2), wifi_3: svg(3), wifi_off: svg(-1, SLASH),
-  key_lr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16" width="180" height="96"><path d="M8 2L1 8l7 6zM22 2l7 6-7 6z" fill="#fff"/></svg>`,
+  key_lr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16" width="180" height="96"><path d="M8 0L0 8l8 8zM22 0l8 8-8 8z" fill="#fff"/></svg>`,
   key_back: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168" fill="none" stroke="#fff"
     stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>` };
 const SIZE = { key_lr: [180, 96] };

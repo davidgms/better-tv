@@ -1269,6 +1269,7 @@
       b.appendChild(document.createTextNode(game ? gameName(game) : tr('teams|All games')));
       hover(b, Z.FAVS, -100 - i);
     }
+    el('div', 'keys', box);   // under the sidebar, out of the scrolling part
     el('div', 'content', el('div', 'view', box));
     renderFavGrid();
     if (inField) openField('favpage');
@@ -1294,7 +1295,6 @@
       star(c, i < favMine || Prefs.isFav(t.kind, t.name));
       hover(c, Z.FAVS, i);
     }
-    el('div', 'keys', content);
     favScroll = 0;
     focusFavs();
   }

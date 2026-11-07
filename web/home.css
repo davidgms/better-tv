@@ -1095,7 +1095,9 @@ html, body, #sky { background: #0E0D10; }
 #favpage .fcard .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #favpage .fcard.focus { background: #34303D; border-color: #E86A2C; -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 1; }
 #favpage .fcard.focus.press { -webkit-transform: scale(1); transform: scale(1); }
-#favpage .keys { padding: 12px 0 40px; }
+#favpage .keys { position: absolute; left: 0; bottom: -16px; width: 320px; height: auto; padding: 0; }   /* 40px off the page's bottom */
+#favpage .keys .prompt { display: block; margin: 14px 0 0; }
+#favpage .keys .prompt:first-child { margin-top: 0; }
 
 /* A reminder: a bell after the day word (the card, the games page) and in the game's menu. */
 .when .bell { width: 20px; height: 20px; margin-left: 8px; vertical-align: -3px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
