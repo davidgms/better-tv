@@ -5,99 +5,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Better TV photos</title>
 <style>
-  /* The Dusk look of the TV's home screen (web/home.css): deep purple night, ember line on cards, orange to press, Sora. */
+  /* The TV's home screen look (web/home.css): Graphite dark, or Lavanda light when the phone is light; Sora. */
   @font-face { font-family: 'Sora'; src: url('sora.ttf') format('truetype'); font-weight: 100 800; }
-  :root { color-scheme: dark; }
-  body { margin: 0; min-height: 100vh; font: 16px/1.45 'Sora', system-ui, sans-serif; color: #F7F2FF;
-    background: radial-gradient(120% 60% at 90% 110%, rgba(176, 72, 210, 0.38), rgba(11, 8, 20, 0) 70%) fixed, #0B0814;
-    -webkit-tap-highlight-color: transparent; }
+  :root {
+    color-scheme: dark;
+    --page: linear-gradient(180deg, #0E0D10 0%, #0E0D10 40%, #1C1428 100%);
+    --card: #17161A; --raised: #201E24; --edge: inset 0 0 0 1px rgba(255, 255, 255, 0.06); --lift: 0 0 0 0 transparent;
+    --text: #EDEBF0; --muted: #A9A5B0; --hint: #97939F; --line: #2F2C35; --track: #28262D;
+    --green: #30D158; --amber: #E8B04A; --red: #FF6B6F; --ember: #E86A2C; --plum: #4A2F7A; --plum-down: #5A3A92; --fill: #8A62D8;
+    --ok-bg: #1D2E26; --ok: #A8EBC4; --warn-bg: #3A2A1A; --warn: #FFD9A8; --err-bg: #3A1D24; --err: #FFC9C4;
+    --dock-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -14px 30px rgba(0, 0, 0, 0.5);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --page: linear-gradient(180deg, #E2D3F5 0%, #E2D3F5 40%, #CBB2EC 100%);
+      --card: #FFFFFF; --raised: #ECE4F8; --edge: inset 0 0 0 1px rgba(60, 30, 90, 0.12); --lift: 0 14px 36px rgba(60, 30, 90, 0.18);
+      --text: #1C1426; --muted: #3A2F4A; --hint: #443954; --line: #BFA8E0; --track: #DCCFEE;
+      --green: #1F8A3B; --amber: #9A6200; --red: #C8261D; --ember: #D9581C;
+      --ok-bg: #DDF3E4; --ok: #1F5130; --warn-bg: #FBEBD3; --warn: #5E3C00; --err-bg: #FBE3E1; --err: #5C1A14;
+      --dock-edge: inset 0 1px 0 rgba(60, 30, 90, 0.12), 0 -14px 36px rgba(60, 30, 90, 0.18);
+    }
+  }
+  body { margin: 0; min-height: 100vh; font: 16px/1.45 'Sora', system-ui, sans-serif; color: var(--text);
+    background: var(--page) fixed; -webkit-tap-highlight-color: transparent; }
   body.locked { overflow: hidden; }
-  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 120px; }
-  h1 { font-size: 26px; font-weight: 600; margin: 0 0 18px; letter-spacing: -0.01em; }
+  main { max-width: 720px; margin: 0 auto; padding: 22px 16px 140px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
   button { font: inherit; cursor: pointer; }
-  .card { background: #17122A; border-radius: 22px; padding: 16px 18px; margin: 0 0 16px;
-    box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 12px 26px rgba(0, 0, 0, 0.5); }
-  .meter { color: #ADA4C2; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .bar { display: block; height: 8px; border-radius: 4px; background: #4A3E62; overflow: hidden; margin: 10px 0 0; }
-  .bar i { display: block; height: 100%; background: #FF7A30; width: 0; border-radius: 4px; transition: width 0.4s; }
-  label.pick { display: block; text-align: center; background: #FF6A1A; color: #fff; font-weight: 600; font-size: 18px;
-    padding: 16px; border-radius: 34px; cursor: pointer; box-shadow: 0 10px 30px rgba(255, 106, 26, 0.45); }
-  label.pick:active { background: #FF8A3D; }
-  label.pick.off { background: #2A2240; color: #6E6585; box-shadow: none; pointer-events: none; }
   input[type=file] { display: none; }
-  .status { color: #ADA4C2; margin: -10px 0 18px; font-size: 14px; }
+
+  /* The line under the title: connecting, connected, or the TV not answering. */
+  .status { margin: 6px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }
   .status::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 8px;
-    background: #6E6585; vertical-align: 1px; }
-  .status.on::before { background: #5FD38D; }
-  .status.wait::before { background: #FF7A30; animation: pulse 1s infinite alternate; }
-  .status.off::before { background: #FF5A5F; }
+    background: var(--hint); vertical-align: 1px; }
+  .status.on::before { background: var(--green); }
+  .status.wait::before { background: var(--amber); animation: pulse 1s infinite alternate; }
+  .status.off { font-weight: 600; color: var(--text); }
+  .status.off::before { background: var(--red); }
   @keyframes pulse { to { opacity: 0.3; } }
-  .note { display: none; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; }
+
+  /* The TV's free space and what the photos take. */
+  .store .line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; margin: 8px 0 0; }
+  .bar i { display: block; height: 100%; background: var(--fill); width: 0; border-radius: 3px; transition: width 0.4s; }
+
+  .note { display: none; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.45; }
   .note.show { display: block; }
-  .note.ok { background: #1D2E26; color: #A8EBC4; }
-  .note.err { background: #3a1d24; color: #ffb4ab; }
-  .note.warn { background: #3a2a1a; color: #FFC09A; }
-  .note button { display: block; margin: 10px 0 0; border: 0; border-radius: 18px; padding: 8px 16px;
-    font-weight: 600; background: rgba(255, 255, 255, 0.12); color: inherit; }
+  .note.ok { background: var(--ok-bg); color: var(--ok); }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note.err { background: var(--err-bg); color: var(--err); }
+  .note button { display: block; margin: 12px 0 0; border: 0; border-radius: 8px; height: 40px; padding: 0 16px;
+    font-weight: 600; background: var(--raised); color: var(--text); }
   .note button[hidden] { display: none; }
-  .batch { display: none; margin: 14px 4px 0; color: #ADA4C2; font-variant-numeric: tabular-nums; }
-  .batch.show { display: block; }
-  h2 { font-size: 16px; font-weight: 600; color: #F7F2FF; margin: 26px 4px 0; }
-  h2:empty { display: none; }
-  h2 small { font-size: 14px; font-weight: 400; color: #ADA4C2; }
-  .hint { color: #6E6585; font-size: 13px; margin: 4px 4px 0; }
+  .hint { color: var(--hint); font-size: 13px; line-height: 1.4; margin: 0; }
   .hint:empty { display: none; }
 
+  /* A section: its title, then a line to the end. */
+  .sec { display: none; }
+  .sec.show { display: block; }
+  .sec h2 { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .sec h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .lost .sec .grid { opacity: 0.35; }
+
   /* The photos: a tap opens one, holding selects it, holding and moving drags it to a new place. */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px;
-    -webkit-user-select: none; user-select: none; }
-  .grid:empty { display: none; }
-  .cell { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden;
-    background: linear-gradient(100deg, #140F22 30%, #221A38 50%, #140F22 70%) 0 0 / 300% 100%;
-    animation: shine 1.4s infinite linear; box-shadow: inset 0 1px 0 rgba(255, 130, 60, 0.35);
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-top: 10px;
+    -webkit-user-select: none; user-select: none; transition: opacity 0.2s; }
+  .cell { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--raised);
     -webkit-touch-callout: none; transition: transform 0.15s, box-shadow 0.15s; }
-  .cell.loaded { animation: none; background: #140F22; }
-  @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
-  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.3s, filter 0.2s;
+  .cell img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.3s;
     -webkit-user-drag: none; pointer-events: none; }
   .cell.loaded img { opacity: 1; }
   .cell.nopic img { visibility: hidden; }
-  .cell .tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; font-weight: 600;
-    background: rgba(11, 8, 20, 0.75); color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cell.busy img { opacity: 0.45; }
+  #gridOff .cell img { opacity: 0.45; }
+  /* While sending: a pill on each, a bar on the one going, a veil on the ones waiting. */
+  .cell .tag { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); height: 22px; line-height: 22px; padding: 0 9px;
+    border-radius: 11px; box-sizing: border-box; background: rgba(14, 13, 16, 0.78); color: #fff; font-size: 11px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+  .cell.queued::after { content: ''; position: absolute; inset: 0; background: rgba(14, 13, 16, 0.5); }
+  .cell.queued .tag { color: #D9D5E0; }
   .cell.sent .tag { color: #A8EBC4; }
-  .cell.bad .tag { color: #ffb4ab; white-space: normal; }
-  /* Off the TV: still kept here, shown dim with a mark. */
-  .cell.off img { opacity: 0.35; filter: grayscale(0.7); }
-  .cell .offmark { display: none; position: absolute; left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; border-radius: 10px;
-    background: rgba(11, 8, 20, 0.8); color: #ADA4C2; font-size: 11px; font-weight: 600; line-height: 18px; }
-  .cell.off .offmark { display: block; }
-  .offmark svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
-  /* Selecting: a circle on each, filled orange on the chosen ones. */
+  .cell.bad .tag { color: #FFB4AB; white-space: normal; height: auto; line-height: 1.3; padding: 4px 9px; border-radius: 9px; }
+  .cell .prog { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255, 255, 255, 0.2); z-index: 2; }
+  .cell .prog i { display: block; height: 100%; width: 0; background: var(--fill); transition: width 0.2s; }
+  /* Selecting: a circle on each, filled ember on the chosen ones. */
   .cell .check { display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 12px;
-    border: 2px solid rgba(255, 255, 255, 0.85); background: rgba(11, 8, 20, 0.35); box-sizing: border-box; }
+    border: 2px solid rgba(255, 255, 255, 0.9); background: rgba(14, 13, 16, 0.35); box-sizing: border-box; }
   .selecting .cell .check { display: block; }
-  .cell.picked { transform: scale(0.92); box-shadow: 0 0 0 3px #FF7A30; }
-  .cell.picked .check { border-color: #FF7A30; background: #FF7A30; }
+  .cell.picked { transform: scale(0.92); box-shadow: 0 0 0 3px var(--ember); }
+  .cell.picked .check { border-color: var(--ember); background: var(--ember); }
   .cell.picked .check::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px;
     border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
   .cell.held { transform: scale(0.95); }
-  .cell.drag { z-index: 5; transition: box-shadow 0.15s; box-shadow: 0 0 0 3px #FF7A30, 0 18px 40px rgba(0, 0, 0, 0.7); opacity: 0.95; pointer-events: none; }
-  .empty { display: none; text-align: center; color: #ADA4C2; margin: 28px 8px 0; }
-  .empty.show { display: block; }
-  .empty b { display: block; color: #F7F2FF; font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .cell.drag { z-index: 5; transition: box-shadow 0.15s; box-shadow: 0 0 0 3px var(--ember), 0 18px 40px rgba(0, 0, 0, 0.7); opacity: 0.95; pointer-events: none; }
 
-  /* The bar while selecting, at the bottom where the thumb is. */
+  .empty { display: none; text-align: center; border-radius: 12px; padding: 28px 22px; background: var(--card); box-shadow: var(--edge), var(--lift); }
+  .empty.show { display: block; }
+  .empty .icon { width: 72px; height: 72px; border-radius: 36px; background: var(--raised); margin: 0 auto 16px;
+    display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .empty .icon svg { width: 34px; height: 34px; }
+  .empty b { display: block; font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .empty span { font-size: 14px; color: var(--muted); }
+
+  /* The bar at the bottom, where the thumb is: the button, or the sending progress. */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); box-shadow: var(--dock-edge);
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); transition: transform 0.2s; }
+  .selecting .dock { transform: translateY(110%); }
+  .dock .inner { max-width: 688px; margin: 0 auto; }
+  label.pick { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 10px;
+    background: var(--plum); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  label.pick:active { background: var(--plum-down); }
+  label.pick svg { width: 20px; height: 20px; }
+  label.pick.off { background: var(--raised); color: var(--muted); pointer-events: none; }
+  label.pick.off svg { display: none; }
+  .batch { display: none; }
+  .sending .batch { display: block; }
+  .sending label.pick { display: none; }
+  .batch .row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .batch .row span + span { font-weight: 500; color: var(--muted); }
+  .batch .bar { margin-top: 10px; }
+
+  /* The sheet while selecting. */
   .selbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transform: translateY(110%); transition: transform 0.2s;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #17122A;
-    box-shadow: inset 0 1px 0 rgba(255, 140, 70, 0.4), 0 -12px 30px rgba(0, 0, 0, 0.6); }
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--card); border-radius: 16px 16px 0 0; box-shadow: var(--dock-edge); }
   .selecting .selbar { transform: none; }
   .selbar .top { display: flex; align-items: center; gap: 8px; max-width: 688px; margin: 0 auto 10px; }
-  .selbar .count { flex: 1; font-weight: 600; }
+  .selbar .count { flex: 1; text-align: center; font-size: 15px; font-weight: 600; }
   .selbar .row { display: flex; gap: 10px; max-width: 688px; margin: 0 auto; }
-  .ghost { border: 0; background: none; color: #ADA4C2; font-weight: 600; padding: 6px 8px; }
-  .act { flex: 1; border: 0; border-radius: 26px; padding: 13px 10px; font-weight: 600; color: #F7F2FF; background: #2A2240; }
-  .act.danger { background: #FF6A1A; color: #fff; }
+  .ghost { border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; padding: 6px 8px; }
+  #selAll { color: var(--text); }
+  .act { flex: 1; border: 0; border-radius: 10px; height: 48px; padding: 0 10px; font-weight: 600; color: var(--text);
+    background: var(--raised); box-shadow: var(--edge); }
+  .act.danger { background: #E5484D; color: #fff; box-shadow: none; }
   .act:disabled { opacity: 0.45; }
 
   /* One photo on the whole screen; swipe for the next one. */
@@ -105,31 +144,35 @@
   .viewer.open { display: block; }
   .viewer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: transform 0.2s, opacity 0.2s; }
   .viewer .head, .viewer .foot { position: absolute; left: 0; right: 0; z-index: 1; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
-  .viewer .head { top: 0; padding-top: calc(14px + env(safe-area-inset-top));
+  .viewer .head { top: 0; padding-top: calc(14px + env(safe-area-inset-top)); color: #fff;
     background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0)); }
   .viewer .foot { bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom));
     background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.75)); }
   .viewer .close { width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 18px; }
   .viewer .about { flex: 1; min-width: 0; }
   .viewer .about b { display: block; font-size: 15px; font-weight: 600; }
-  .viewer .about span { display: block; font-size: 13px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .viewer .about span { display: block; font-size: 13px; color: #C9C5D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
 <main>
-  <h1 data-t="title">Photos for your TV</h1>
-  <p class="status wait" id="status"></p>
-  <div class="card"><p class="meter"><span id="meter">&nbsp;</span><span class="bar"><i id="bar"></i></span></p></div>
+  <header id="head"><h1 data-t="title">Photos for your TV</h1><p class="status wait" id="status"></p></header>
+  <div class="store" id="store"><div class="line"><span id="free">&nbsp;</span><span id="used"></span></div><span class="bar"><i id="bar"></i></span></div>
   <div class="note" id="note"><span id="noteText"></span><button id="noteButton" hidden></button></div>
-  <label class="pick off" id="pick"><span id="pickLabel"></span>
-    <input type="file" id="files" accept="image/*" multiple></label>
-  <p class="batch" id="batch"></p>
-  <div class="grid" id="queue"></div>
-  <h2 id="count"></h2>
   <p class="hint" id="hint"></p>
-  <div class="grid" id="grid"></div>
-  <div class="empty" id="empty"><b data-t="emptyTitle"></b><span data-t="emptyText"></span></div>
+  <section class="sec" id="sendSec"><h2 id="sendTitle"></h2><div class="grid" id="queue"></div></section>
+  <section class="sec" id="onSec"><h2 id="onTitle"></h2><div class="grid" id="grid"></div></section>
+  <section class="sec" id="offSec"><h2 id="offTitle"></h2><div class="grid" id="gridOff"></div></section>
+  <div class="empty" id="empty"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/>
+    <path d="M21 16l-5-5-9 9"/></svg></div><b data-t="emptyTitle"></b><span data-t="emptyText"></span></div>
 </main>
+
+<div class="dock" id="dock"><div class="inner">
+  <label class="pick off" id="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/></svg><span id="pickLabel"></span><input type="file" id="files" accept="image/*" multiple></label>
+  <div class="batch" id="batch"><div class="row"><span id="batchText"></span><span id="batchPct"></span></div><span class="bar"><i id="batchBar"></i></span></div>
+</div></div>
 
 <div class="selbar" id="selbar">
   <div class="top">
@@ -228,8 +271,9 @@ var T = {
   moved: ['New order saved. The TV shows it in a few seconds.', 'Nova ordem salva. A TV mostra em alguns segundos.'],
   editFailed: ['The change did not reach the TV. Try again.', 'A mudança não chegou na TV. Tente de novo.'],
   position: ['{n} of {total}', '{n} de {total}'],
-  gone: ['The TV is not answering. Is it on and on the same Wi-Fi? If it was turned off, scan the QR code on the TV again.',
-         'A TV não está respondendo. Ela está ligada e no mesmo Wi-Fi? Se ela foi desligada, leia o QR code na TV de novo.'],
+  // Under the status line, which already says the TV is not answering: what to check.
+  gone: ['Is it on and on the same Wi-Fi? If it was turned off, scan the QR code on the TV again.',
+         'Ela está ligada e no mesmo Wi-Fi? Se ela foi desligada, leia o QR code na TV de novo.'],
   leave: ['Photos are still being sent.', 'Ainda há fotos sendo enviadas.']
 };
 // The TV app's other languages, by the phone's language (English when it has none of them).
@@ -287,7 +331,7 @@ var MORE = {
   "moved": "Nové pořadí uloženo. Televize ho ukáže za pár sekund.",
   "editFailed": "Změna se do televize nedostala. Zkuste to znovu.",
   "position": "{n} z {total}",
-  "gone": "Televize neodpovídá. Je zapnutá a na stejné Wi-Fi? Pokud byla vypnutá, naskenujte znovu QR kód na televizi.",
+  "gone": "Je televize zapnutá a na stejné Wi-Fi? Pokud byla vypnutá, naskenujte znovu QR kód na televizi.",
   "leave": "Fotky se ještě odesílají."
  },
  "da": {
@@ -343,7 +387,7 @@ var MORE = {
   "moved": "Ny rækkefølge gemt. Tv’et viser den om få sekunder.",
   "editFailed": "Ændringen nåede ikke frem til tv’et. Prøv igen.",
   "position": "{n} af {total}",
-  "gone": "Tv’et svarer ikke. Er det tændt og på samme wi-fi? Hvis det har været slukket, så scan QR-koden på tv’et igen.",
+  "gone": "Er tv’et tændt og på samme wi-fi? Hvis det har været slukket, så scan QR-koden på tv’et igen.",
   "leave": "Der sendes stadig billeder."
  },
  "de": {
@@ -399,7 +443,7 @@ var MORE = {
   "moved": "Neue Reihenfolge gespeichert. Der Fernseher zeigt sie in ein paar Sekunden.",
   "editFailed": "Die Änderung kam nicht beim Fernseher an. Versuch es noch einmal.",
   "position": "{n} von {total}",
-  "gone": "Der Fernseher antwortet nicht. Ist er an und im selben WLAN? Wenn er aus war, scanne den QR-Code auf dem Fernseher erneut.",
+  "gone": "Ist der Fernseher an und im selben WLAN? Wenn er aus war, scanne den QR-Code auf dem Fernseher erneut.",
   "leave": "Es werden noch Fotos gesendet."
  },
  "el": {
@@ -455,7 +499,7 @@ var MORE = {
   "moved": "Η νέα σειρά αποθηκεύτηκε. Η τηλεόραση τη δείχνει σε λίγα δευτερόλεπτα.",
   "editFailed": "Η αλλαγή δεν έφτασε στην τηλεόραση. Δοκιμάστε ξανά.",
   "position": "{n} από {total}",
-  "gone": "Η τηλεόραση δεν απαντά. Είναι ανοιχτή και στο ίδιο Wi-Fi; Αν έκλεισε, σαρώστε ξανά τον κωδικό QR στην τηλεόραση.",
+  "gone": "Είναι η τηλεόραση ανοιχτή και στο ίδιο Wi-Fi; Αν έκλεισε, σαρώστε ξανά τον κωδικό QR στην τηλεόραση.",
   "leave": "Οι φωτογραφίες στέλνονται ακόμα."
  },
  "es": {
@@ -511,7 +555,7 @@ var MORE = {
   "moved": "Nuevo orden guardado. La TV lo muestra en unos segundos.",
   "editFailed": "El cambio no llegó a la TV. Inténtalo de nuevo.",
   "position": "{n} de {total}",
-  "gone": "La TV no responde. ¿Está encendida y en la misma Wi-Fi? Si se apagó, escanea de nuevo el código QR de la TV.",
+  "gone": "¿Está la TV encendida y en la misma Wi-Fi? Si se apagó, escanea de nuevo el código QR de la TV.",
   "leave": "Todavía se están enviando fotos."
  },
  "fi": {
@@ -567,7 +611,7 @@ var MORE = {
   "moved": "Uusi järjestys tallennettu. Televisio näyttää sen muutamassa sekunnissa.",
   "editFailed": "Muutos ei päässyt televisioon. Yritä uudelleen.",
   "position": "{n}/{total}",
-  "gone": "Televisio ei vastaa. Onko se päällä ja samassa Wi-Fi-verkossa? Jos se on ollut pois päältä, skannaa television QR-koodi uudelleen.",
+  "gone": "Onko televisio päällä ja samassa Wi-Fi-verkossa? Jos se on ollut pois päältä, skannaa television QR-koodi uudelleen.",
   "leave": "Kuvia lähetetään vielä."
  },
  "fr": {
@@ -623,7 +667,7 @@ var MORE = {
   "moved": "Nouvel ordre enregistré. La TV l'affiche dans quelques secondes.",
   "editFailed": "Le changement n'est pas arrivé à la TV. Réessayez.",
   "position": "{n} sur {total}",
-  "gone": "La TV ne répond pas. Est-elle allumée et sur le même Wi-Fi ? Si elle a été éteinte, scannez à nouveau le code QR sur la TV.",
+  "gone": "La TV est-elle allumée et sur le même Wi-Fi ? Si elle a été éteinte, scannez à nouveau le code QR sur la TV.",
   "leave": "Des photos sont encore en cours d’envoi."
  },
  "hi": {
@@ -679,7 +723,7 @@ var MORE = {
   "moved": "नया क्रम सहेजा गया। टीवी कुछ सेकंड में दिखाएगा।",
   "editFailed": "बदलाव टीवी तक नहीं पहुँचा। फिर कोशिश करें।",
   "position": "{total} में से {n}",
-  "gone": "टीवी जवाब नहीं दे रहा। क्या यह चालू है और उसी Wi-Fi पर है? अगर बंद हुआ था, तो टीवी पर QR कोड फिर से स्कैन करें।",
+  "gone": "क्या टीवी चालू है और उसी Wi-Fi पर है? अगर बंद हुआ था, तो टीवी पर QR कोड फिर से स्कैन करें।",
   "leave": "फ़ोटो अभी भेजी जा रही हैं।"
  },
  "id": {
@@ -735,7 +779,7 @@ var MORE = {
   "moved": "Urutan baru disimpan. TV menampilkannya dalam beberapa detik.",
   "editFailed": "Perubahan tidak sampai ke TV. Coba lagi.",
   "position": "{n} dari {total}",
-  "gone": "TV tidak menjawab. Apakah TV menyala dan di Wi-Fi yang sama? Jika tadi dimatikan, pindai lagi kode QR di TV.",
+  "gone": "Apakah TV menyala dan di Wi-Fi yang sama? Jika tadi dimatikan, pindai lagi kode QR di TV.",
   "leave": "Foto masih dikirim."
  },
  "it": {
@@ -791,7 +835,7 @@ var MORE = {
   "moved": "Nuovo ordine salvato. La TV lo mostra tra pochi secondi.",
   "editFailed": "La modifica non è arrivata alla TV. Riprova.",
   "position": "{n} di {total}",
-  "gone": "La TV non risponde. È accesa e sulla stessa Wi-Fi? Se è stata spenta, scansiona di nuovo il codice QR sulla TV.",
+  "gone": "La TV è accesa e sulla stessa Wi-Fi? Se è stata spenta, scansiona di nuovo il codice QR sulla TV.",
   "leave": "Le foto sono ancora in invio."
  },
  "ja": {
@@ -847,7 +891,7 @@ var MORE = {
   "moved": "新しい順番を保存しました。数秒でテレビに反映されます。",
   "editFailed": "変更がテレビに届きませんでした。もう一度お試しください。",
   "position": "{n} / {total}",
-  "gone": "テレビが応答しません。電源が入っていて、同じ Wi-Fi に接続されていますか？電源を切った場合は、テレビの QR コードをもう一度読み取ってください。",
+  "gone": "テレビの電源が入っていて、同じ Wi-Fi に接続されていますか？電源を切った場合は、テレビの QR コードをもう一度読み取ってください。",
   "leave": "まだ写真を送信中です。"
  },
  "ko": {
@@ -903,7 +947,7 @@ var MORE = {
   "moved": "새 순서를 저장했습니다. 몇 초 후 TV에 표시됩니다.",
   "editFailed": "변경 사항이 TV에 전달되지 않았습니다. 다시 시도하세요.",
   "position": "{n} / {total}",
-  "gone": "TV가 응답하지 않습니다. TV가 켜져 있고 같은 Wi-Fi에 연결되어 있나요? TV를 껐다면 TV의 QR 코드를 다시 스캔하세요.",
+  "gone": "TV가 켜져 있고 같은 Wi-Fi에 연결되어 있나요? TV를 껐다면 TV의 QR 코드를 다시 스캔하세요.",
   "leave": "사진을 아직 보내는 중입니다."
  },
  "nb": {
@@ -959,7 +1003,7 @@ var MORE = {
   "moved": "Ny rekkefølge lagret. TV-en viser den om noen sekunder.",
   "editFailed": "Endringen nådde ikke TV-en. Prøv igjen.",
   "position": "{n} av {total}",
-  "gone": "TV-en svarer ikke. Er den på og på samme wifi? Hvis den har vært slått av, skann QR-koden på TV-en igjen.",
+  "gone": "Er TV-en på og på samme wifi? Hvis den har vært slått av, skann QR-koden på TV-en igjen.",
   "leave": "Bilder sendes fortsatt."
  },
  "nl": {
@@ -1015,7 +1059,7 @@ var MORE = {
   "moved": "Nieuwe volgorde opgeslagen. De tv toont hem over een paar seconden.",
   "editFailed": "De wijziging kwam niet aan bij de tv. Probeer het opnieuw.",
   "position": "{n} van {total}",
-  "gone": "De tv reageert niet. Staat hij aan en op dezelfde wifi? Als hij uit is geweest, scan de QR-code op de tv opnieuw.",
+  "gone": "Staat de tv aan en op dezelfde wifi? Als hij uit is geweest, scan de QR-code op de tv opnieuw.",
   "leave": "Er worden nog foto's verstuurd."
  },
  "pl": {
@@ -1071,7 +1115,7 @@ var MORE = {
   "moved": "Zapisano nową kolejność. Telewizor pokaże ją za kilka sekund.",
   "editFailed": "Zmiana nie dotarła do telewizora. Spróbuj ponownie.",
   "position": "{n} z {total}",
-  "gone": "Telewizor nie odpowiada. Czy jest włączony i w tej samej sieci Wi-Fi? Jeśli był wyłączony, zeskanuj ponownie kod QR na telewizorze.",
+  "gone": "Czy telewizor jest włączony i w tej samej sieci Wi-Fi? Jeśli był wyłączony, zeskanuj ponownie kod QR na telewizorze.",
   "leave": "Zdjęcia nadal są wysyłane."
  },
  "ro": {
@@ -1127,7 +1171,7 @@ var MORE = {
   "moved": "Ordinea nouă a fost salvată. Televizorul o arată în câteva secunde.",
   "editFailed": "Modificarea nu a ajuns la televizor. Încearcă din nou.",
   "position": "{n} din {total}",
-  "gone": "Televizorul nu răspunde. E pornit și pe aceeași rețea Wi-Fi? Dacă a fost oprit, scanează din nou codul QR de pe televizor.",
+  "gone": "Televizorul e pornit și pe aceeași rețea Wi-Fi? Dacă a fost oprit, scanează din nou codul QR de pe televizor.",
   "leave": "Încă se trimit fotografii."
  },
  "ru": {
@@ -1183,7 +1227,7 @@ var MORE = {
   "moved": "Новый порядок сохранён. Телевизор покажет его через несколько секунд.",
   "editFailed": "Изменение не дошло до телевизора. Попробуйте ещё раз.",
   "position": "{n} из {total}",
-  "gone": "Телевизор не отвечает. Он включён и в той же сети Wi-Fi? Если его выключали, снова отсканируйте QR-код на телевизоре.",
+  "gone": "Телевизор включён и в той же сети Wi-Fi? Если его выключали, снова отсканируйте QR-код на телевизоре.",
   "leave": "Фото ещё отправляются."
  },
  "sv": {
@@ -1239,7 +1283,7 @@ var MORE = {
   "moved": "Ny ordning sparad. Tv:n visar den om några sekunder.",
   "editFailed": "Ändringen nådde inte tv:n. Försök igen.",
   "position": "{n} av {total}",
-  "gone": "Tv:n svarar inte. Är den på och på samma wifi? Om den stängts av, skanna QR-koden på tv:n igen.",
+  "gone": "Är tv:n på och på samma wifi? Om den stängts av, skanna QR-koden på tv:n igen.",
   "leave": "Bilder skickas fortfarande."
  },
  "th": {
@@ -1295,7 +1339,7 @@ var MORE = {
   "moved": "บันทึกลำดับใหม่แล้ว ทีวีจะแสดงในไม่กี่วินาที",
   "editFailed": "การเปลี่ยนแปลงไปไม่ถึงทีวี ลองอีกครั้ง",
   "position": "{n} / {total}",
-  "gone": "ทีวีไม่ตอบสนอง ทีวีเปิดอยู่และใช้ Wi-Fi เดียวกันไหม ถ้าทีวีถูกปิด ให้สแกนคิวอาร์โค้ดบนทีวีอีกครั้ง",
+  "gone": "ทีวีเปิดอยู่และใช้ Wi-Fi เดียวกันไหม ถ้าทีวีถูกปิด ให้สแกนคิวอาร์โค้ดบนทีวีอีกครั้ง",
   "leave": "ยังส่งรูปภาพอยู่"
  },
  "tr": {
@@ -1351,7 +1395,7 @@ var MORE = {
   "moved": "Yeni sıra kaydedildi. TV birkaç saniye içinde gösterir.",
   "editFailed": "Değişiklik TV’ye ulaşmadı. Tekrar deneyin.",
   "position": "{n} / {total}",
-  "gone": "TV yanıt vermiyor. Açık ve aynı Wi-Fi’da mı? Kapatıldıysa TV’deki QR kodunu yeniden tarayın.",
+  "gone": "TV açık ve aynı Wi-Fi’da mı? Kapatıldıysa TV’deki QR kodunu yeniden tarayın.",
   "leave": "Fotoğraflar hâlâ gönderiliyor."
  },
  "uk": {
@@ -1407,7 +1451,7 @@ var MORE = {
   "moved": "Новий порядок збережено. Телевізор покаже його за кілька секунд.",
   "editFailed": "Зміна не дійшла до телевізора. Спробуйте ще раз.",
   "position": "{n} з {total}",
-  "gone": "Телевізор не відповідає. Він увімкнений і в тій самій мережі Wi-Fi? Якщо його вимикали, знову зіскануйте QR-код на телевізорі.",
+  "gone": "Телевізор увімкнений і в тій самій мережі Wi-Fi? Якщо його вимикали, знову зіскануйте QR-код на телевізорі.",
   "leave": "Фото ще надсилаються."
  },
  "vi": {
@@ -1463,7 +1507,7 @@ var MORE = {
   "moved": "Đã lưu thứ tự mới. TV sẽ hiển thị sau vài giây.",
   "editFailed": "Thay đổi chưa đến được TV. Hãy thử lại.",
   "position": "{n}/{total}",
-  "gone": "TV không phản hồi. TV có đang bật và cùng Wi-Fi không? Nếu TV đã tắt, hãy quét lại mã QR trên TV.",
+  "gone": "TV có đang bật và cùng Wi-Fi không? Nếu TV đã tắt, hãy quét lại mã QR trên TV.",
   "leave": "Ảnh vẫn đang được gửi."
  },
  "zh-CN": {
@@ -1519,7 +1563,7 @@ var MORE = {
   "moved": "新顺序已保存，电视几秒后显示。",
   "editFailed": "更改没有传到电视。请重试。",
   "position": "{n} / {total}",
-  "gone": "电视没有响应。电视是否已开机并连接同一 Wi-Fi？如果电视关过机，请重新扫描电视上的二维码。",
+  "gone": "电视是否已开机并连接同一 Wi-Fi？如果电视关过机，请重新扫描电视上的二维码。",
   "leave": "照片仍在发送中。"
  },
  "zh-TW": {
@@ -1575,7 +1619,7 @@ var MORE = {
   "moved": "新順序已儲存，電視幾秒後顯示。",
   "editFailed": "變更沒有傳到電視。請再試一次。",
   "position": "{n} / {total}",
-  "gone": "電視沒有回應。電視是否已開機並連到同一個 Wi-Fi？如果電視關過機，請重新掃描電視上的 QR 碼。",
+  "gone": "電視是否已開機並連到同一個 Wi-Fi？如果電視關過機，請重新掃描電視上的 QR 碼。",
   "leave": "照片仍在傳送中。"
  }
 };
@@ -1607,6 +1651,8 @@ function state() {
   $('status').textContent = t(connected ? 'connected' : connected === null ? 'lost' : 'connecting');
   $('pickLabel').textContent = t(sending ? 'busy' : !connected ? 'wait' : full ? 'noRoom' : count ? 'more' : 'pick');
   $('pick').className = 'pick' + (sending || !connected || full ? ' off' : '');
+  document.body.classList.toggle('lost', connected === null);
+  document.body.classList.toggle('sending', sending);
 }
 
 /** A message over the button: kind ok, warn or err ('' hides it); with a button when action is given. fromTv: about
@@ -1614,6 +1660,8 @@ function state() {
 var noteFromTv = false;
 function note(kind, text, label, action, fromTv) {
   noteFromTv = !!fromTv;
+  var after = connected === null && kind === 'err' ? $('head') : $('store');
+  after.parentNode.insertBefore($('note'), after.nextSibling);
   $('note').className = 'note' + (kind ? ' show ' + kind : '');
   $('noteText').textContent = text || '';
   $('noteButton').hidden = !action;
@@ -1635,16 +1683,23 @@ function cell(parent, src) {
   parent.appendChild(c);
   return c;
 }
+/** A pill on a photo while it is sent: kind queued (under a veil), busy (a bar across its top), sent, or bad. */
 function tag(c, text, kind) {
   var e = c.querySelector('.tag') || c.appendChild(document.createElement('span'));
   e.className = 'tag';
   e.textContent = text;
-  c.classList.remove('busy', 'sent', 'bad');
+  c.classList.remove('queued', 'busy', 'sent', 'bad');
   if (kind) c.classList.add(kind);
+  var bar = c.querySelector('.prog');
+  if (kind === 'busy' && !bar) (bar = c.appendChild(document.createElement('span'))).className = 'prog';
+  if (kind !== 'busy' && bar) c.removeChild(bar);
+  if (bar && kind === 'busy') bar.innerHTML = '<i></i>';
 }
+function progress(c, part) { var i = c.querySelector('.prog i'); if (i) i.style.width = Math.round(part * 100) + '%'; }
 
-var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
-  '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3 4M6.6 6.6C4.4 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+/** The section titles: from words the page already has in every language. */
+function onTitle(n) { return t('sent').replace(/^✓\s*/, '') + ' · ' + n; }
+function offTitle(n) { return t('offTv') + ' · ' + n; }
 
 function isOff(name) { return last && last.hidden.indexOf(name) >= 0; }
 
@@ -1655,31 +1710,31 @@ function show(s) {
   full = s.full;
   last = s;
   s.hidden = s.hidden || [];
-  var count = s.photos.length, on = count - s.photos.filter(isOff).length;
-  $('meter').textContent = t('meter', { used: size(s.used), free: size(s.free) });
+  var offs = s.photos.filter(isOff), ons = s.photos.filter(function (n) { return !isOff(n); });
+  s.photos = ons.concat(offs);   // as the page shows them: on the TV first (only those have an order on the TV)
+  var count = s.photos.length;
+  // "Photos: 48 MB · TV free space: 1.2 GB" in two: the free space on the left, the photos on the right.
+  var parts = t('meter', { used: size(s.used), free: size(s.free) }).split(' · '), freeFirst = parts[0].indexOf(size(s.free)) >= 0;
+  $('free').textContent = parts.length === 2 ? parts[freeFirst ? 0 : 1] : parts[0];
+  $('used').textContent = parts.length === 2 ? parts[freeFirst ? 1 : 0] : '';
   // The photos against the room left for them: the whole bar is the photos plus the TV's free space.
   var room = s.used + (s.free || 0);
   $('bar').style.width = room ? Math.max(s.used ? 1.5 : 0, 100 * s.used / room) + '%' : '0';
   if (s.full) note('warn', t('full', { reserve: size(s.reserve) }), null, null, true);
   else if (noteFromTv) note('');   // the TV is back, or has room again
-  $('count').innerHTML = '';
-  if (count) {
-    $('count').textContent = t('count', { n: count }) + ' ';
-    $('count').appendChild(document.createElement('small')).textContent = '· ' + (on === count ? t('allOnTv') : t('onTv', { n: on }));
-  }
   $('hint').textContent = count ? t('hint') : '';
-  var grid = $('grid');
-  grid.innerHTML = '';
-  s.photos.forEach(function (name) {
-    var c = cell(grid, base + '/photos/' + name + '/thumb');
-    c.dataset.name = name;
-    c.classList.toggle('off', isOff(name));
-    c.classList.toggle('picked', !!picked[name]);
-    c.appendChild(document.createElement('span')).className = 'check';
-    var mark = c.appendChild(document.createElement('span'));
-    mark.className = 'offmark';
-    mark.innerHTML = EYE_OFF;
-    mark.appendChild(document.createTextNode(t('offTv')));
+  $('onTitle').textContent = onTitle(ons.length);
+  $('offTitle').textContent = offTitle(offs.length);
+  $('onSec').className = 'sec' + (ons.length ? ' show' : '');
+  $('offSec').className = 'sec' + (offs.length ? ' show' : '');
+  [[$('grid'), ons], [$('gridOff'), offs]].forEach(function (g) {
+    g[0].innerHTML = '';
+    g[1].forEach(function (name) {
+      var c = cell(g[0], base + '/photos/' + name + '/thumb');
+      c.dataset.name = name;
+      c.classList.toggle('picked', !!picked[name]);
+      c.appendChild(document.createElement('span')).className = 'check';
+    });
   });
   // Selected photos deleted meanwhile (from another phone) leave the selection.
   Object.keys(picked).forEach(function (n) { if (s.photos.indexOf(n) < 0) delete picked[n]; });
@@ -1696,7 +1751,11 @@ function offline() {
 function refresh() {
   return fetch(base + '/status').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(show, offline);
 }
-function skeletons() { for (var i = 0; i < 6; i++) $('grid').appendChild(document.createElement('div')).className = 'cell'; }
+function skeletons() {
+  $('onSec').className = 'sec show';
+  $('onTitle').textContent = onTitle('…');
+  for (var i = 0; i < 6; i++) $('grid').appendChild(document.createElement('div')).className = 'cell';
+}
 
 /** One change on the TV ({order}, {hide}, {show}, {remove}); done(true) once the TV has it, with the list redrawn. */
 function edit(change, done) {
@@ -1739,7 +1798,7 @@ function toggle(name) {
   if (!pickedNames().length) closeLayer();   // the last one unselected: the bar goes away
 }
 function paintPicked() {
-  document.querySelectorAll('#grid .cell').forEach(function (c) { c.classList.toggle('picked', !!picked[c.dataset.name]); });
+  document.querySelectorAll('.cell[data-name]').forEach(function (c) { c.classList.toggle('picked', !!picked[c.dataset.name]); });
   selection();
 }
 /** The bar's words follow what is selected: all off the TV gives "Show on the TV", else "Take off the TV". */
@@ -1768,7 +1827,7 @@ function onOffTv(names, then) {
 }
 function remove(names, then) {
   if (!names.length || !confirm(tn('confirm1', 'confirmN', names.length))) return;
-  names.forEach(function (n) { var c = document.querySelector('#grid .cell[data-name="' + n + '"]'); if (c) tag(c, '…', 'busy'); });
+  names.forEach(function (n) { var c = document.querySelector('.cell[data-name="' + n + '"]'); if (c) tag(c, '…', 'queued'); });
   edit({ remove: names }, function (ok) {
     if (!ok) return;
     note('ok', tn('deleted1', 'deletedN', names.length));
@@ -1780,34 +1839,36 @@ function remove(names, then) {
 
 var press = null, drag = null;
 
-$('grid').addEventListener('contextmenu', function (e) { e.preventDefault(); });   // no "save image" menu on a hold
-$('grid').addEventListener('pointerdown', function (e) {
-  var c = e.target.closest('.cell');
-  if (!c || !c.dataset.name || !e.isPrimary || press) return;
-  press = { cell: c, id: e.pointerId, x: e.clientX, y: e.clientY, held: false };
-  press.timer = setTimeout(function () {
-    press.held = true;
-    c.classList.add('held');
-    if (navigator.vibrate) navigator.vibrate(12);
-    try { $('grid').setPointerCapture(press.id); } catch (err) {}
-  }, HOLD_MS);
+[$('grid'), $('gridOff')].forEach(function (grid) {
+  grid.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // no "save image" menu on a hold
+  grid.addEventListener('pointerdown', function (e) {
+    var c = e.target.closest('.cell');
+    if (!c || !c.dataset.name || !e.isPrimary || press) return;
+    press = { cell: c, id: e.pointerId, x: e.clientX, y: e.clientY, held: false };
+    press.timer = setTimeout(function () {
+      press.held = true;
+      c.classList.add('held');
+      if (navigator.vibrate) navigator.vibrate(12);
+      try { grid.setPointerCapture(press.id); } catch (err) {}
+    }, HOLD_MS);
+  });
+  grid.addEventListener('pointermove', function (e) {
+    if (!press || e.pointerId !== press.id) return;
+    var moved = Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y);
+    if (!press.held) { if (moved > 10) cancelPress(); return; }   // a scroll, not a hold
+    if (!drag && moved > 8) startDrag(e);
+    if (drag) { drag.x = e.clientX; drag.y = e.clientY; follow(); }
+  });
+  grid.addEventListener('pointerup', function (e) {
+    if (!press || e.pointerId !== press.id) return;
+    var p = press;
+    cancelPress();
+    if (drag) return drop();
+    if (p.held) return startSelecting(p.cell.dataset.name);
+    if (selecting) toggle(p.cell.dataset.name); else openPhoto(last.photos.indexOf(p.cell.dataset.name));
+  });
+  grid.addEventListener('pointercancel', function () { cancelPress(); if (drag) drop(); });
 });
-$('grid').addEventListener('pointermove', function (e) {
-  if (!press || e.pointerId !== press.id) return;
-  var moved = Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y);
-  if (!press.held) { if (moved > 10) cancelPress(); return; }   // a scroll, not a hold
-  if (!drag && moved > 8) startDrag(e);
-  if (drag) { drag.x = e.clientX; drag.y = e.clientY; follow(); }
-});
-$('grid').addEventListener('pointerup', function (e) {
-  if (!press || e.pointerId !== press.id) return;
-  var p = press;
-  cancelPress();
-  if (drag) return drop();
-  if (p.held) return startSelecting(p.cell.dataset.name);
-  if (selecting) toggle(p.cell.dataset.name); else openPhoto(last.photos.indexOf(p.cell.dataset.name));
-});
-$('grid').addEventListener('pointercancel', function () { cancelPress(); if (drag) drop(); });
 // While a photo is held the page must not scroll under it (touch-action can't change mid-touch: this can).
 document.addEventListener('touchmove', function (e) { if (press && press.held) e.preventDefault(); }, { passive: false });
 
@@ -1828,12 +1889,12 @@ function startDrag(e) {
   scrollLoop();
 }
 
-/** The held photo under the finger; the others make room where it would land (they slide, not jump). */
+/** The held photo under the finger; the others in its section make room where it would land (they slide, not jump). */
 function follow() {
-  var c = drag.cell, grid = $('grid');
+  var c = drag.cell, grid = c.parentNode;
   c.style.transform = '';
-  var under = document.elementFromPoint(drag.x, drag.y), target = under && under.closest('#grid .cell');
-  if (target && target !== c) {
+  var under = document.elementFromPoint(drag.x, drag.y), target = under && under.closest('.cell');
+  if (target && target !== c && target.parentNode === grid) {
     var cells = Array.prototype.slice.call(grid.children), from = cells.indexOf(c), to = cells.indexOf(target);
     var rects = cells.map(function (x) { return x.getBoundingClientRect(); });
     grid.insertBefore(c, to > from ? target.nextSibling : target);
@@ -1867,7 +1928,7 @@ function drop() {
   drag = null;
   c.classList.remove('drag');
   c.style.transform = '';
-  var order = Array.prototype.map.call($('grid').children, function (x) { return x.dataset.name; });
+  var order = Array.prototype.map.call(document.querySelectorAll('#grid .cell, #gridOff .cell'), function (x) { return x.dataset.name; });
   if (later) { var s = later; later = null; show(s); }
   if (order.join('\n') === before) return;   // put back where it was
   last.photos = order;
@@ -2020,28 +2081,34 @@ function send(files) {
   $('empty').className = 'empty';
   var queue = $('queue'), cells = [], sent = 0, failed = [], urls = [];
   queue.innerHTML = '';
+  $('sendSec').className = 'sec show';
+  $('sendTitle').textContent = t('uploading').replace(/[….]+$/, '');
+  function overall(i, part) {   // the bar at the bottom: this photo's share of the whole
+    var p = Math.round(100 * (i + part) / files.length);
+    $('batchText').textContent = t('sending', { n: i + 1, total: files.length });
+    $('batchPct').textContent = p + '%';
+    $('batchBar').style.width = p + '%';
+  }
   files.forEach(function (file) {
     var url = URL.createObjectURL(file);
     urls.push(url);
     var c = cell(queue, url);
-    tag(c, t('queued'), 'busy');
+    tag(c, t('queued'), 'queued');
     cells.push(c);
   });
   var chain = Promise.resolve();
   files.forEach(function (file, i) {
     chain = chain.then(function () {
       var c = cells[i], thumb = null;
-      $('batch').className = 'batch show';
-      $('batch').textContent = t('sending', { n: i + 1, total: files.length });
+      overall(i, 0);
       if (full) { failed.push(file); return tag(c, why('full'), 'bad'); }
       tag(c, t('preparing'), 'busy');
       return Promise.all([target(file), shrink(file).catch(function () { throw 'read'; })]).then(function (both) {
         tag(c, t('uploading'), 'busy');
         thumb = both[1][1];
-        return fetch(both[0], { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: both[1][0] })
-          .catch(function () { throw 'net'; });
+        return post(both[0], both[1][0], function (part) { progress(c, part); overall(i, part); });
       }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
+        return Promise.resolve(r.json).then(function (j) {
           if (j.error === 'full') full = true;
           if (!j.status) throw j.error || r.status;
           sent++;
@@ -2055,9 +2122,10 @@ function send(files) {
   });
   chain.then(function () {
     sending = false;
-    $('batch').className = 'batch';
+    state();
     // What was sent is in the list now; what failed stays in the queue, marked, with a button to send it again.
     cells.forEach(function (c) { if (c.classList.contains('sent')) queue.removeChild(c); });
+    if (!queue.children.length) $('sendSec').className = 'sec';
     if (!failed.length) {
       urls.forEach(function (u) { URL.revokeObjectURL(u); });
       note('ok', tn('done1', 'doneN', sent));
@@ -2065,6 +2133,19 @@ function send(files) {
       note('err', files.length === 1 ? t('someFailed1') : t('someFailed', { n: failed.length, total: files.length }), t('retry'), function () { send(failed); });
     }
     refresh();
+  });
+}
+
+/** A photo to the TV with its progress (fetch has none for uploads): done with {status, json}; 'net' when it drops. */
+function post(url, blob, onPart) {
+  return new Promise(function (ok, fail) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url);
+    x.setRequestHeader('Content-Type', 'image/jpeg');
+    x.upload.onprogress = function (e) { if (e.lengthComputable) onPart(e.loaded / e.total); };
+    x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} ok({ status: x.status, json: j }); };
+    x.onerror = x.ontimeout = function () { fail('net'); };
+    x.send(blob);
   });
 }
 
