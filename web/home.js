@@ -353,7 +353,7 @@
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES || st.zone === Z.FAVS; }
@@ -397,14 +397,16 @@
 
   // MARK: - Key hints: under a sheet, the keys that do something now (OK, the arrows, Back), each with its word
 
-  /** Fills a .keys bar: ok, lr and back are words ('' for none); count goes at its right end. Only when it changes. */
-  function showKeys(bar, ok, lr, back, count) {
-    var sig = [ok, lr, back, count].join('|');
+  /** Fills a .keys bar: ok, lr (left/right), back and ud (up/down) are words ('' for none); count goes at its right end.
+   *  Only when it changes. */
+  function showKeys(bar, ok, lr, back, count, ud) {
+    var sig = [ok, lr, back, count, ud].join('|');
     if (!bar || bar.sig === sig) return;
     bar.sig = sig;
     bar.innerHTML = '';
     if (ok) prompt(bar, '', ok).firstChild.textContent = 'OK';
     if (lr) sym('key_lr', prompt(bar, 'lr', lr).firstChild);
+    if (ud) sym('key_ud', prompt(bar, 'ud', ud).firstChild);
     if (back) sym('key_back', prompt(bar, 'back', back).firstChild);
     if (count) el('span', 'count', bar, count);
   }
@@ -424,8 +426,10 @@
       showKeys(bar('settings'), picks ? '' : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
         picks ? tr('key|Change') : '', tr('key|Close'));
     } else if (z === Z.EDIT && editRows[st.edit] !== undefined) {
-      var on = editRows[st.edit];
-      showKeys(bar('shelfedit'), on ? tr('Take off the shelf') : tr('Add to the shelf'), on ? tr('key|Move') : '', tr('key|Close'));
+      // Shown: OK grabs it to move, left/right hides it. Held: up/down moves it, OK (or Back) puts it down. Hidden: OK shows it.
+      if (st.held) showKeys(bar('shelfedit'), tr('key|Done'), '', '', '', tr('key|Move'));
+      else if (editRows[st.edit]) showKeys(bar('shelfedit'), tr('key|Move'), tr('Take off the shelf'), tr('key|Close'));
+      else showKeys(bar('shelfedit'), tr('Add to the shelf'), '', tr('key|Close'));
     } else if (z === Z.LANG) {
       showKeys(bar('langpick'), tr('key|Choose'), '', tr('Cancel'), (st.lang + 1) + ' / ' + languageChoices().length);
     } else if (z === Z.CITY) {
@@ -3061,7 +3065,7 @@
     list.style.height = Math.min(e.rows.length, 9) * 78 + 'px';
     editRows = [];
     for (var i = 0; i < e.rows.length; i++) {
-      var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row', holder, a.title);
+      var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row' + (st.held && i === st.edit ? ' held' : ''), holder, a.title);
       editRows.push(at >= 0);
       var place = el('span', 'value', row, at >= 0 ? '#' + (at + 1) : tr('shelf|Off'));
       if (at >= 0) sym('check', place).style.marginLeft = '16px';   // on the shelf: a check, as in the pickers
@@ -3075,6 +3079,7 @@
     setClass($('settings'), 'open', false);
     st.zone = Z.EDIT;
     st.edit = 0;
+    st.held = false;
     renderShelfEdit();
     setClass($('shelfedit'), 'open', true);
     updateFocus();
@@ -3184,7 +3189,8 @@
         if (rowsNow[st.row]) { rowsNow[st.row].step(1); if (st.zone === Z.SETTINGS) renderSettings(); }
         return;
       case Z.EDIT:
-        editShelf(0);
+        if (st.held || editRows[st.edit]) { st.held = !st.held; renderShelfEdit(); }   // grab a shown app, or put it down
+        else editShelf(0);
         return;
       case Z.LANG:
         closeLanguages(true);
@@ -3279,8 +3285,9 @@
         }
         break;
       case Z.EDIT:
-        if (dy) st.edit = Math.max(0, Math.min(apps.length - 1, st.edit + dy));
-        else if (dx) editShelf(dx);
+        if (st.held) { if (dy) editShelf(dy); }
+        else if (dy) st.edit = Math.max(0, Math.min(apps.length - 1, st.edit + dy));
+        else if (dx) editShelf(0);
         break;
       case Z.LANG:
         if (dy) st.lang = Math.max(0, Math.min(languageChoices().length - 1, st.lang + dy));
@@ -3300,6 +3307,7 @@
   }
 
   function back() {
+    if (st.zone === Z.EDIT && st.held) { st.held = false; renderShelfEdit(); return; }
     if (st.zone === Z.EDIT) {
       setClass($('shelfedit'), 'open', false);
       openSettings();
@@ -3356,7 +3364,7 @@
       }
       else if (zone === Z.FAVS) { st.fpos = index; focusFavs(); return; }
       else if (zone === Z.SETTINGS) st.row = index;
-      else if (zone === Z.EDIT) st.edit = index;
+      else if (zone === Z.EDIT) { if (!st.held) st.edit = index; }
       else if (zone === Z.LANG) st.lang = index;
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;

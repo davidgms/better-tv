@@ -1,6 +1,6 @@
 // Icons drawn from SVG (the rest come from the Material Symbols font, make_symbols.py), as white masks in
 // assets/symbols/: the Wi-Fi button's (wifi_0..3, wifi_off: the lit parts opaque, the unlit at 28%, so one .sym shows
-// the signal) and the key hints' keycaps (key_lr, key_back). Drawn by a headless Chromium with
+// the signal) and the key hints' keycaps (key_lr, key_ud, key_back). Drawn by a headless Chromium with
 // --remote-debugging-port=9333 (the local preview in temp/). Usage: node tools/svg_symbols.mjs
 import { writeFileSync } from 'node:fs';
 const PARTS = ['<circle cx="12" cy="19.2" r="1.9" fill="#fff" stroke="none"/>',
@@ -11,6 +11,7 @@ const svg = (lit, extra) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
   stroke="#fff" stroke-width="2.5" stroke-linecap="round">${PARTS.map((p, i) => `<g opacity="${i <= lit ? 1 : 0.28}">${p}</g>`).join('')}${extra || ''}</svg>`;
 const icons = { wifi_0: svg(0), wifi_1: svg(1), wifi_2: svg(2), wifi_3: svg(3), wifi_off: svg(-1, SLASH),
   key_lr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16" width="180" height="96"><path d="M8 0L0 8l8 8zM22 0l8 8-8 8z" fill="#fff"/></svg>`,
+  key_ud: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 30" width="96" height="180"><path d="M0 8L8 0l8 8zM0 22l8 8 8-8z" fill="#fff"/></svg>`,
   key_back: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168" fill="none" stroke="#fff"
     stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>` };
 // The games page's states and the first-run choice's points (the canvas's own strokes).
@@ -26,7 +27,7 @@ Object.assign(icons, {
 Object.assign(icons, {
   twitch: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168"><path fill="#fff" fill-rule="evenodd" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>`,
   youtube: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168"><path fill="#fff" d="M8.5 5.5v13L19 12z"/></svg>` });
-const SIZE = { key_lr: [180, 96] };
+const SIZE = { key_lr: [180, 96], key_ud: [96, 180] };
 const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p => p.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise(r => ws.onopen = r);

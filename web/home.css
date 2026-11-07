@@ -891,6 +891,10 @@ html, body, #sky { background: #0E0D10; }
 .box .row::before { content: ''; pointer-events: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 3px solid #E86A2C; -webkit-box-sizing: border-box; box-sizing: border-box; opacity: 0; }
 .box .row.focus { background: #34303D; box-shadow: none; }
 .box .row.focus::before { opacity: 1; }
+/* An app picked up in Apps exibidos (OK, then up/down moves it): a system button, plum inside the plum ring. */
+.box .row.held { background: #4A2F7A; color: #FFFFFF; }
+.box .row.held::before { border-color: #A07CEB; }
+.box .row.held .value { color: #FFFFFF; }
 .box .row .value { color: #EDEBF0; }
 .box .row .value .chev { color: #97939F; }
 .box .row.dim { color: #97939F; }
@@ -920,6 +924,7 @@ html, body, #sky { background: #0E0D10; }
 .keys .kc .sym { vertical-align: middle; margin-top: -3px; }
 .keys .kc.lr .sym { width: 30px; height: 16px; }
 .keys .kc.back .sym { width: 20px; height: 20px; }
+.keys .kc.ud .sym { width: 12px; height: 22px; }
 .keys .word { vertical-align: middle; }
 .keys .count { position: absolute; right: 18px; top: 14px; color: #97939F; }
 #photopick .hint.meter { color: #EDEBF0; }
@@ -1405,6 +1410,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .box .title .sym { color: #3A2F4A; }
 .light .box .row::before { border: 3px solid #D9581C; }
 .light .box .row.focus { background: #ECE2F8; box-shadow: none; }
+.light .box .row.held { background: #4A2F7A; color: #FFFFFF; }
+.light .box .row.held::before { border-color: #9C7AE6; }
+.light .box .row.held .value { color: #FFFFFF; }
 .light .box .row .value { color: #1C1426; }
 .light .box .row .value .chev { color: #443954; }
 .light .box .row.dim { color: #443954; }
