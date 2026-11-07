@@ -434,7 +434,8 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
-    // The connection (OK opens the TV's settings), the light or dark mode (the icon shows where it goes), the
+    // The connection (focus shows it in words; OK does nothing: LG's network page can't be opened from here, and the
+    // whole settings panel would confuse), the light or dark mode (the icon shows where it goes), the
     // screensaver at once, and Settings: Live TV and the inputs are in the drawer below the shelf.
     if (network) {
       var n = el('button', 'round net', buttons);
@@ -2449,7 +2450,7 @@
   function pressed() {
     if (pressedNode) setClass(pressedNode, 'press', false);
     pressedNode = document.querySelector('.focus');
-    if (!pressedNode) return;
+    if (!pressedNode || pressedNode.id === 'netbtn') return;   // the Wi-Fi button only tells: no press to show
     setClass(pressedNode, 'press', true);
     clearTimeout(pressTimer);
     pressTimer = setTimeout(function () { setClass(pressedNode, 'press', false); pressedNode = null; }, 150);
@@ -2460,7 +2461,6 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
-        else if (st.top === WIFI_BUTTON) { if (TV.canOpenSettings) TV.settings(); }   // {target: 'network'} opens nothing on webOS 25
         else if (st.top === SAVER_BUTTON) startSaver(true);
         else if (st.top === MODE_BUTTON) { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }
         return;
