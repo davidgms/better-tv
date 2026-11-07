@@ -387,12 +387,57 @@
     focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
     focusRows($('langpick'), st.lang, st.zone === Z.LANG);
     focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
-    if (langHint) langHint.textContent = (st.lang + 1) + ' / ' + languageChoices().length + '  ·  ' + tr('OK picks, Back cancels.');
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
+    updateKeys();
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     watchSystem(st.zone === Z.DRAWER);
     followSoon();
+  }
+
+  // MARK: - Key hints: under a sheet, the keys that do something now (OK, the arrows, Back), each with its word
+
+  /** Fills a .keys bar: ok, lr and back are words ('' for none); count goes at its right end. Only when it changes. */
+  function showKeys(bar, ok, lr, back, count) {
+    var sig = [ok, lr, back, count].join('|');
+    if (!bar || bar.sig === sig) return;
+    bar.sig = sig;
+    bar.innerHTML = '';
+    if (ok) prompt(bar, '', ok).firstChild.textContent = 'OK';
+    if (lr) sym('key_lr', prompt(bar, 'lr', lr).firstChild);
+    if (back) sym('key_back', prompt(bar, 'back', back).firstChild);
+    if (count) el('span', 'count', bar, count);
+  }
+
+  function prompt(bar, key, word) {
+    var p = el('span', 'prompt', bar);
+    el('span', 'kc' + (key ? ' ' + key : ''), p);
+    el('span', 'word', p, word);
+    return p;
+  }
+
+  /** The open sheet's bar, for what its focus can do. */
+  function updateKeys() {
+    var z = st.zone, bar = function (id) { return $(id).querySelector('.keys'); }, r;
+    if (z === Z.SETTINGS && (r = rowsNow[st.row])) {
+      var picks = r.toggle === undefined && r.value !== '›' && !r.opens;   // ‹ value ›
+      showKeys(bar('settings'), picks ? '' : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
+        picks ? tr('key|Change') : '', tr('key|Close'));
+    } else if (z === Z.EDIT && editRows[st.edit]) {
+      var on = editRows[st.edit];
+      showKeys(bar('shelfedit'), on ? tr('Take off the shelf') : tr('Add to the shelf'), on ? tr('key|Move') : '', tr('key|Close'));
+    } else if (z === Z.LANG) {
+      showKeys(bar('langpick'), tr('key|Choose'), '', tr('Cancel'), (st.lang + 1) + ' / ' + languageChoices().length);
+    } else if (z === Z.CITY) {
+      showKeys(bar('citypick'), st.city === 0 ? tr('key|Type') : st.city === 1 ? tr('Search') : tr('key|Choose'), '', tr('Cancel'));
+    } else if (z === Z.SPORTSET && (r = gamesRows()[st.srow])) {
+      if (st.sgame < 0) showKeys(bar('sportspick'), tr('key|Open'), tr('key|Switch tab'), tr('key|Close'));
+      else showKeys(bar('sportspick'), Prefs.leaguesOn().indexOf(r.id) >= 0 ? tr('key|Turn off') : tr('key|Turn on'), '', tr('key|Back'));
+    } else if (z === Z.FAVS) {
+      var t = favCells[st.fpos];
+      showKeys(bar('favpage'), st.fpos === -1 ? tr('key|Type') : st.fpos <= -100 ? tr('key|Choose') :
+        t && Prefs.isFav(t.kind, t.name) ? tr('key|Unfavorite') : tr('key|Favorite'), '', tr('key|Back'));
+    }
   }
 
   function focusRows(sheet, index, on) {
@@ -1143,7 +1188,7 @@
       }
       hover(act, Z.GAMES, -200 - i);
     }
-    el('div', 'hint', m, tr('OK picks · Back closes'));
+    showKeys(el('div', 'keys', m), tr('key|Choose'), '', tr('key|Close'));
     var acts = m.querySelectorAll('.act');   // 640 to 820 px wide: past that, a team's name shortens
     for (var a = 0; a < acts.length; a++) if (acts[a].querySelector('.name')) squeeze(acts[a], [acts[a].querySelector('.name')]);
     var row = 104 + (st.grow - gamesFirst(gamesShown.length)) * 104, top = row + 92 + 8;
@@ -1249,7 +1294,7 @@
       star(c, i < favMine || Prefs.isFav(t.kind, t.name));
       hover(c, Z.FAVS, i);
     }
-    el('div', 'hint', content, tr('OK stars or unstars a team'));
+    el('div', 'keys', content);
     favScroll = 0;
     focusFavs();
   }
@@ -1272,6 +1317,7 @@
     var kinds = page.querySelectorAll('.kind'), cells = page.querySelectorAll('.fcard');
     for (var k = 0; k < kinds.length; k++) setClass(kinds[k], 'focus', on && st.fpos === -100 - k);
     for (var i = 0; i < cells.length; i++) setClass(cells[i], 'focus', on && st.fpos === i);
+    updateKeys();
     var cell = cells[st.fpos], content = page.querySelector('.content');
     if (!cell || !content) return;
     var top = cell.offsetTop, view = 864;
@@ -1310,6 +1356,7 @@
     Prefs.setFav(t.kind, t.name, on, t.logo, t.id, t.logoL);
     cell.querySelector('.star').setAttribute('class', 'star' + (on ? ' on' : ''));   // an svg: no className to set
     $('favpage').querySelector('.head').textContent = trf('Your favorites · {n}', {n: Prefs.favTeams().length});
+    updateKeys();
     renderSports();
   }
 
@@ -1788,7 +1835,6 @@
     closeField('keypick');
     setClass($('citypick'), 'open', false);
     setClass($('keypick'), 'open', false);
-    langHint = null;
     st.zone = Z.SHELF;
     updateFocus();
   }
@@ -1893,7 +1939,7 @@
     list.style.height = Math.min(702, holder.offsetHeight) + 'px';   // 9 rows at most; titles count in px
     holder.style.webkitTransition = holder.style.transition = 'none';   // the new list starts where the old one was
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-settingsOff) + 'px)';
-    el('div', 'hint', box, tr('OK or the arrows change the value.'));
+    el('div', 'keys', box);
     if (anim) accordion(holder, anim);
     holder.offsetHeight;   // a layout now: the start applies before the transitions come back
     holder.style.webkitTransition = holder.style.transition = '';
@@ -1985,7 +2031,7 @@
       }
       hover(row, Z.SPORTSET, i);
     }
-    if (!game) el('div', 'hint', box, tr('← → switch tabs · OK opens'));   // a championship's switches need no hint
+    el('div', 'keys', box);
     updateFocus();
   }
 
@@ -2028,7 +2074,6 @@
 
   // MARK: - Language: a list of every catalogue in its own name, as on Android (moving through it doesn't switch the app)
 
-  var langHint = null;
 
   function languageChoices() {
     // Português and English first (the main ones), then the rest in the catalogues' order.
@@ -2051,7 +2096,7 @@
       if (i === current) sym('check', el('span', 'value', row));
       hover(row, Z.LANG, i);
     }
-    langHint = el('div', 'hint', box);
+    el('div', 'keys', box);
     updateFocus();
   }
 
@@ -2067,7 +2112,6 @@
   /** OK: the language under the focus; Back: none. Either way, back to Home Settings, on the Language row. */
   function closeLanguages(pick) {
     setClass($('langpick'), 'open', false);
-    langHint = null;
     var code = languageChoices()[st.lang];
     if (pick && code !== pickedLanguage()) {
       Prefs.set('language', code);
@@ -2132,7 +2176,8 @@
       var row = el('div', 'row', holder, cityFound[i].label);
       hover(row, Z.CITY, 2 + i);
     }
-    el('div', 'hint', box, cityStatus || tr('OK picks, Back cancels.'));
+    if (cityStatus) el('div', 'hint', box, cityStatus);
+    el('div', 'keys', box);
     if (inField) openField('citypick');   // a message that went away while typing: the keyboard stays
     updateFocus();
   }
@@ -2156,7 +2201,7 @@
     if (text && text !== tr('Searching…')) cityTimer = setTimeout(function () {
       cityStatus = '';
       var hint = st.zone === Z.CITY && $('citypick').querySelector('.hint');
-      if (hint) hint.textContent = tr('OK picks, Back cancels.');
+      if (hint) hint.parentNode.removeChild(hint);   // the key hints stay
     }, 4000);
     if (st.zone === Z.CITY) renderCities();
   }
@@ -2448,6 +2493,8 @@
     })};
   }
 
+  var editRows = [];   // per row of Shelf: on the shelf (true) or not, for its key hints
+
   function renderShelfEdit() {
     var box = $('shelfedit').firstChild, e = editList();
     box.innerHTML = '';
@@ -2456,13 +2503,15 @@
     title.appendChild(document.createTextNode(tr('Shelf')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = Math.min(e.rows.length, 9) * 78 + 'px';
+    editRows = [];
     for (var i = 0; i < e.rows.length; i++) {
       var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row', holder, a.title);
+      editRows.push(at >= 0);
       var place = el('span', 'value', row, at >= 0 ? '#' + (at + 1) : tr('shelf|Off'));
       if (at >= 0) sym('check', place).style.marginLeft = '16px';   // on the shelf: a check, as in the pickers
       hover(row, Z.EDIT, i);
     }
-    el('div', 'hint', box, tr('OK adds or removes an app. ← → change the order.'));
+    el('div', 'keys', box);
     updateFocus();
   }
 

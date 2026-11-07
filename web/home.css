@@ -899,6 +899,20 @@ html, body, #sky { background: #0E0D10; }
 #settings .rows > .going { opacity: 0; -webkit-transition: opacity 0.12s; transition: opacity 0.12s; }
 .box .hint { color: #97939F; }
 .box .hint.warn { color: #E8B04A; }
+/* Key hints: a keycap (OK, the arrows, Back) and its word for each key that does something now (home.js showKeys). */
+.keys { position: relative; height: 36px; padding: 14px 18px 0; white-space: nowrap; font-size: 22px; font-weight: 500; line-height: 36px; color: #EDEBF0; }
+.hint + .keys { padding-top: 12px; }
+.keys .prompt { display: inline-block; vertical-align: top; height: 36px; margin-right: 34px; }
+.keys .kc {
+  display: inline-block; vertical-align: middle; min-width: 34px; height: 34px; padding: 0 8px; margin-right: 12px;
+  -webkit-box-sizing: border-box; box-sizing: border-box; border: 2px solid #8C8894; border-radius: 7px;
+  text-align: center; font-size: 15px; font-weight: 700; line-height: 30px;
+}
+.keys .kc .sym { vertical-align: middle; margin-top: -3px; }
+.keys .kc.lr .sym { width: 30px; height: 16px; }
+.keys .kc.back .sym { width: 20px; height: 20px; }
+.keys .word { vertical-align: middle; }
+.keys .count { position: absolute; right: 18px; top: 14px; color: #97939F; }
 #photopick .hint.meter { color: #EDEBF0; }
 .toggle { background: #3E3B44; }   /* round, as before Graphite (22 px, the knob 18) */
 .toggle::after { background: #A9A5B0; box-shadow: none; }
@@ -1005,7 +1019,7 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .gmenu .star { fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
 #gamespage .gmenu .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #gamespage .row.owner { background: #34303D; }
-#gamespage .gmenu .hint { padding: 12px 16px 0; font-size: 20px; font-weight: 500; color: #97939F; }
+#gamespage .gmenu .keys { padding: 12px 16px; }
 
 /* The star filter (the games card, the games page): off, a chip with an outline star; on, dark ember with an ember edge
    and a filled star. Focused, a system button: plum inside the plum ring (on, it keeps its ember fill). */
@@ -1081,7 +1095,7 @@ html, body, #sky { background: #0E0D10; }
 #favpage .fcard .star.on { fill: #F08A4B; stroke: #F08A4B; }
 #favpage .fcard.focus { background: #34303D; border-color: #E86A2C; -webkit-transform: scale(1.05); transform: scale(1.05); z-index: 1; }
 #favpage .fcard.focus.press { -webkit-transform: scale(1); transform: scale(1); }
-#favpage .hint { padding: 12px 0 40px; font-size: 22px; font-weight: 500; color: #97939F; }
+#favpage .keys { padding: 12px 0 40px; }
 
 /* A reminder: a bell after the day word (the card, the games page) and in the game's menu. */
 .when .bell { width: 20px; height: 20px; margin-left: 8px; vertical-align: -3px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
@@ -1275,6 +1289,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #settings .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
 .light .box .hint { color: #443954; }
 .light .box .hint.warn { color: #9A6200; }
+.light .keys { color: #1C1426; }
+.light .keys .kc { border: 2px solid #76698C; }
+.light .keys .count { color: #443954; }
 .light #photopick .hint.meter { color: #1C1426; }
 .light .toggle { background: #CDBDE3; }
 .light .toggle::after { background: #3A2F4A; box-shadow: none; }
@@ -1323,7 +1340,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .gmenu .star { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .star.on { fill: #D9581C; stroke: #D9581C; }
 .light #gamespage .row.owner { background: #ECE2F8; }
-.light #gamespage .gmenu .hint { color: #443954; }
 .light .favbtn { background: #ECE4F8; border: 2px solid transparent; }
 .light .favbtn .star { fill: none; stroke: #3A2F4A; }
 .light .favbtn.on { background: #FADFD0; }
@@ -1358,7 +1374,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .fcard .star { fill: none; stroke: #3A2F4A; }
 .light #favpage .fcard .star.on { fill: #D9581C; stroke: #D9581C; }
 .light #favpage .fcard.focus { background: #ECE2F8; border-color: #D9581C; }
-.light #favpage .hint { color: #443954; }
 .light .when .bell { fill: #D9581C; stroke: #D9581C; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
