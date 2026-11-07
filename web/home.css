@@ -673,8 +673,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .lite #settings .rows > .going { -webkit-transition: opacity 0.12s !important; transition: opacity 0.12s !important; }
 .lite #gamespage .tree > * {
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
+  -webkit-transition: -webkit-transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) 0.1s, opacity 0.18s 0.22s !important;
+  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) 0.1s, opacity 0.18s 0.22s !important;
 }
 #banner .slide { will-change: transform; }
 #banner .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
@@ -714,6 +714,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #sports .teams { padding-top: 12px; height: 38px; font-size: 26px; font-weight: 600; color: #F7F2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sports .teams i { font-style: normal; margin: 0 12px; color: #ADA4C2; font-weight: 400; }
 #sports .team img { width: auto; height: 30px; max-width: 66px; margin-right: 10px; vertical-align: -5px; object-fit: contain; }
+#sports .team img.sq { width: 30px; }   /* ESPN's logos are square: their room is kept before they load (home.js fitTeams) */
 #sports .league { font-size: 19px; color: #ADA4C2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Loading placeholders: a dark shape with a soft light sweeping across. */
@@ -973,14 +974,16 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .row .teams { padding-top: 12px; margin-right: 28px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #A9A5B0; font-weight: 400; }
 #gamespage .row .team img { width: auto; height: 34px; max-width: 76px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
+#gamespage .row .team img.sq { width: 34px; }
 #gamespage .row .league { margin-right: 28px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
 /* The tree on the left: sports and esports, a sport's regions, a region's leagues (home.js treeNodes). */
 #gamespage .treeview { position: absolute; left: 0; top: 110px; width: 380px; height: 858px; overflow: hidden; }
 #gamespage .tree { -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+/* The slide waits 0.1 s: the frame that draws the new page (100 ms on a 1 GB TV) would eat its start, a jump. */
 #gamespage .tree > * {
-  -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
+  -webkit-transition: -webkit-transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) 0.1s, opacity 0.18s 0.22s, background-color 0.13s;
+  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) 0.1s, opacity 0.18s 0.22s, background-color 0.13s;
 }
 #gamespage .node { position: relative; height: 62px; line-height: 62px; margin-bottom: 6px; padding: 0 18px; border-radius: 8px; font-size: 25px; font-weight: 600; color: #EDEBF0; white-space: nowrap; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #gamespage .node.d1, #gamespage .node.d2 { height: 54px; line-height: 54px; font-size: 22px; }
