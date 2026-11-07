@@ -995,12 +995,12 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .node .mark { display: inline-block; width: 26px; height: 26px; margin-right: 12px; vertical-align: -4px; text-align: center; }
 #gamespage .node .mark img, #gamespage .node .mark .sym { width: 26px; height: 26px; object-fit: contain; }
 #gamespage .node .note { position: absolute; right: 18px; top: 0; font-size: 20px; font-weight: 500; color: #A9A5B0; }
-#gamespage .node .note.warn { color: #E8B04A; }
 #gamespage .node .spin { position: absolute; right: 18px; top: 20px; }
 #gamespage .node.d1 .spin, #gamespage .node.d2 .spin { top: 16px; }
 #gamespage .node.on { background: #3A1E10; box-shadow: inset 0 0 0 2px #E86A2C; }
 /* An open sport or region: an orange line under it (a layer, not a shadow: lite TVs turn shadows off), gone on focus. */
 #gamespage .node.open::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: #E86A2C; }
+#gamespage .node.d1.open::after { background: #A07CEB; }   /* the region: plum, under the sport's orange */
 #gamespage .node.open.focus::after { display: none; }
 #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
 #gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
@@ -1417,9 +1417,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .none { color: #3A2F4A; }
 .light #gamespage .node { color: #1C1426; }
 .light #gamespage .node .note { color: #3A2F4A; }
-.light #gamespage .node .note.warn { color: #9A6200; }
 .light #gamespage .node.on { background: #FADFD0; box-shadow: inset 0 0 0 2px #D9581C; }
 .light #gamespage .node.open::after { background: #D9581C; }
+.light #gamespage .node.d1.open::after { background: #9C7AE6; }
 .light #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #9C7AE6; color: #FFFFFF; }
 .light #gamespage .node.dead .label, .light #gamespage .node.dead .note { color: #76698C; }
 .light #gamespage .node.focus .note, .light #gamespage .node.focus.dead .label, .light #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
