@@ -350,7 +350,7 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
@@ -372,6 +372,7 @@
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
+    setClass($('banner'), 'focus', st.zone === Z.BANNER);
     setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
     setClass(document.querySelector('#sports .favbtn'), 'focus', st.zone === Z.SPORTS && st.sport === 1);
     list = $('tiles').children;
@@ -488,6 +489,11 @@
       if (d < bestD) { bestD = d; best = i; }
     }
     return best;
+  }
+
+  /** Between the photos and the games card: a shelf tile left of it goes up to the photos. */
+  function bannerSplit() {
+    return ($('banner').getBoundingClientRect().right + $('sports').getBoundingClientRect().left) / 2;
   }
 
   function centerX(node) {
@@ -712,7 +718,7 @@
 
   // MARK: - Banner: your photos (photos.local/ on the computer, packed by webos/build.py), one after another
 
-  var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0;
+  var BANNER_EVERY = 8000, bannerIndex = 0, bannerTimer = 0, bannerAt = 0;   // bannerAt: the photo it shows
 
   // The Home helper keeps the photos sent from a phone and serves them here (webos/home-helper/photos.js).
   var HELPER = 'http://127.0.0.1:8090', helperPhotos = [], photoInfo = {}, bannerShown = null;
@@ -763,6 +769,7 @@
     clearInterval(bannerTimer);
     if (!photos.length) {
       el('div', 'empty', b, tr('My Photos'));
+      bannerChip(b, tr('Send photos from your phone'));
       return;
     }
     // Two slides take turns: the next one comes in from the right as the shown one leaves to the left. Each is the
@@ -771,8 +778,9 @@
     var dots = el('div', 'dots', b), n = Math.min(photos.length, 10);   // ponytail: 10 dots at most, the rest share them
     for (var d = 0; d < n && photos.length > 1; d++) el('span', '', dots);
     skeleton(b, true);
+    bannerChip(b, tr('See photos'));
     function show() {
-      if (saverOn) return;   // under the screensaver nobody sees it slide
+      if (saverOn || st.zone === Z.GALLERY) return;   // under the screensaver or the gallery nobody sees it slide
       var at = bannerIndex++ % photos.length, url = photos[at], img = new Image();
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
@@ -783,6 +791,7 @@
           if (bannerShown !== photos.join('\n')) return;   // the list changed meanwhile: a new banner is up
           var next = slides[front < 0 ? 0 : 1 - front], shown = front < 0 ? null : slides[front];
           fillSlide(next, img, url, photoInfo[url]);
+          bannerAt = at;
           for (var k = 0; k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % n);
           if (shown) {
             setClass(next, 'go', false);
@@ -807,6 +816,11 @@
    * a 192 × 108 canvas, then stretched: blurred at that size it stays smooth when stretched (a tiny canvas stretched
    * alone shows its pixels as soft blocks). Drawn once per photo, so the TV doesn't blur anything while it moves.
    */
+  /** What OK does on the focused banner, on a dark chip at its corner (it sits on a photo in both modes). */
+  function bannerChip(b, word) {
+    showKeys(el('div', 'keys chip', b), word, '', '');
+  }
+
   function slide(b) {
     var s = el('div', 'slide', b), c = el('canvas', 'fill', s);
     c.width = 192;
@@ -824,7 +838,12 @@
   function fillSlide(s, img, url, info) {
     blurFill(s.firstChild, img);
     s.children[1].style.backgroundImage = 'url("' + url + '")';
-    var box = s.children[2], parts = [];
+    infoPill(s.children[2], info);
+  }
+
+  /** A photo's day and place, as the phone read them; hidden when it has neither. */
+  function infoPill(box, info) {
+    var parts = [];
     if (info && info.date) {
       var d = info.date.split('-');
       parts.push(new Date(+d[0], d[1] - 1, +d[2]).toLocaleDateString(I18N.locale(), {day: 'numeric', month: 'long', year: 'numeric'}));
@@ -835,7 +854,7 @@
   }
 
   /** The photo, small and blurred, on a 192 × 108 canvas stretched behind it: the fill around a tall photo. */
-  function blurFill(c, img) {
+  function blurFill(c, img, veil) {
     var ctx = c.getContext('2d');
     // The middle of the photo in the canvas's shape, so the fill around a tall photo shows its own colors.
     var f = Math.max(c.width / img.width, c.height / img.height), w = c.width / f, h = c.height / f;
@@ -844,8 +863,316 @@
     // A little bigger than the canvas, so the blur doesn't fade into the edges.
     ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, -12, -12, c.width + 24, c.height + 24);
     ctx.filter = 'none';
-    ctx.fillStyle = 'rgba(14, 13, 16, 0.35)';   // darker, so the photo and the text stand out from it
+    ctx.fillStyle = veil || 'rgba(14, 13, 16, 0.35)';   // darker, so the photo and the text stand out from it
     ctx.fillRect(0, 0, c.width, c.height);
+  }
+
+  // MARK: - Gallery: the photos full screen, opened from the banner (OK). A strip of small copies at the bottom, all of
+  // them in a side menu (up/down), a slideshow (OK). The parts hide after 5 s with no key; only the photo stays.
+  // The small copies are the phone's own (the helper's /thumb, 480 px): no 4K photo is decoded for a thumb, and a big
+  // photo only once it stays shown GAL_LOAD ms. ponytail: a photo packed with the app has no small copy, so its thumb
+  // is the photo itself; make copies in build.py if someone packs many.
+
+  var GAL_HIDE = 5000, GAL_LOAD = 250, GAL_TAG = 3000, GAL_SEEN = 9;   // at most 9 thumbs in the strip
+  var gal = {list: [], at: 0, pos: 0, menu: false, mat: 0, mtop: 0, play: false, bare: false, loading: false, front: -1,
+    timer: 0, loadTimer: 0, playTimer: 0, tagTimer: 0, strip: {}, cells: {}, el: null};
+  var photosFromBanner = false;   // My Photos opened from the empty banner: Back goes back to it
+
+  function thumbOf(url) { return url.indexOf(HELPER) === 0 ? url + '/thumb' : url; }
+  function wrap(i, n) { return ((i % n) + n) % n; }
+  function lightOn() { return /\blight\b/.test(body.className); }
+
+  /** Its parts, made at the first opening. */
+  function galleryBox() {
+    var g = $('gallery');
+    if (gal.el) return g;
+    gal.slides = [slide(g), slide(g)];
+    el('div', 'scrim top part', g);
+    el('div', 'scrim bottom part', g);
+    var e = gal.el = {info: el('div', 'pill info part', g), count: el('div', 'pill count part', g), tag: el('div', 'pill tag', g)};
+    el('span', 'play', e.tag);
+    el('span', '', e.tag, tr('Slideshow'));
+    e.strip = el('div', 'strip part', g);
+    e.keys = el('div', 'keys part', g);
+    var m = el('div', 'menu', g), head = el('div', 'head', m);
+    el('span', 'title', head, tr('All photos'));
+    e.n = el('span', 'n', head);
+    e.grid = el('div', 'grid', el('div', 'clip', m));
+    e.mkeys = el('div', 'keys', m);
+    return g;
+  }
+
+  function openGallery() {
+    var list = myPhotos();
+    if (!list.length) { photosFromBanner = true; openPhotos(); return; }
+    var g = galleryBox(), e = gal.el;
+    gal.list = list;
+    gal.at = gal.pos = wrap(bannerAt, list.length);
+    gal.menu = gal.play = false;
+    gal.front = -1;
+    gal.mtop = 0;
+    gal.slides.forEach(function (s) { setClass(s, 'go', false); slideTo(s, 100); });
+    e.strip.innerHTML = e.grid.innerHTML = '';
+    gal.strip = {};
+    gal.cells = {};
+    e.n.textContent = trf('{n} photos', {n: list.length});
+    setClass(g, 'menu', false);
+    setClass(g, 'one', list.length < 2);
+    st.zone = Z.GALLERY;
+    updateFocus();
+    galShow(gal.at, 0, false);
+    galKeys();
+    galWake();
+    setClass(g, 'on', true);
+  }
+
+  function closeGallery() {
+    clearTimeout(gal.timer);
+    clearTimeout(gal.loadTimer);
+    clearTimeout(gal.playTimer);
+    clearTimeout(gal.tagTimer);
+    gal.play = false;
+    setClass($('gallery'), 'on', false);
+    st.zone = Z.BANNER;
+    bannerIndex = gal.at;   // the banner goes on from the last photo seen
+    bannerShown = null;
+    renderBanner();
+    updateFocus();
+  }
+
+  /**
+   * Photo i in front: its small copy at once (stretched, and its blurred fill), the photo itself once it stays
+   * GAL_LOAD ms. dir: -1 or 1 slides it in from that side (slow: the slideshow's 0.9 s), 0 shows it at once.
+   */
+  function galShow(i, dir, slow) {
+    var url = gal.list[i], next = gal.slides[gal.front < 0 ? 0 : 1 - gal.front], shown = gal.front < 0 ? null : gal.slides[gal.front];
+    gal.at = i;
+    var c = next.firstChild, ctx = c.getContext('2d');
+    ctx.fillStyle = lightOn() ? '#E2D3F5' : '#0A090C';
+    ctx.fillRect(0, 0, c.width, c.height);
+    var small = new Image();
+    small.onload = function () { if (gal.at === i) blurFill(c, small, lightOn() ? 'rgba(226, 211, 245, 0.5)' : 'rgba(14, 13, 16, 0.45)'); };
+    small.src = thumbOf(url);
+    next.children[1].style.backgroundImage = 'url("' + thumbOf(url) + '")';
+    setClass(next, 'go', false);
+    if (shown && dir) {
+      slideTo(next, dir * 100);
+      void next.offsetWidth;   // the start place is drawn before it moves
+      setClass(next, 'slow', slow);
+      setClass(shown, 'slow', slow);
+      setClass(next, 'go', true);
+      setClass(shown, 'go', true);
+      slideTo(shown, -dir * 100);
+    } else if (shown) {
+      setClass(shown, 'go', false);
+      slideTo(shown, 100);
+    }
+    slideTo(next, 0);
+    gal.front = gal.slides.indexOf(next);
+    infoPill(gal.el.info, photoInfo[url]);
+    galStrip();
+    gal.loading = true;
+    galCount();
+    clearTimeout(gal.loadTimer);
+    gal.loadTimer = setTimeout(function () {
+      var img = new Image();
+      img.onload = function () {
+        function go() {
+          if (gal.at !== i || gal.slides[gal.front] !== next) return;
+          next.children[1].style.backgroundImage = 'url("' + url + '")';
+          gal.loading = false;
+          galCount();
+        }
+        if (img.decode) img.decode().then(go, go); else go();   // decoded before it shows
+      };
+      img.onerror = function () {   // deleted from the phone meanwhile: the next one, and the list again
+        if (gal.at !== i) return;
+        if (url.indexOf(HELPER) === 0) loadPhotos();
+        gal.list.splice(i, 1);
+        if (!gal.list.length) { closeGallery(); return; }
+        gal.strip = {};
+        gal.el.strip.innerHTML = gal.el.grid.innerHTML = '';
+        gal.cells = {};
+        gal.el.n.textContent = trf('{n} photos', {n: gal.list.length});
+        setClass($('gallery'), 'one', gal.list.length < 2);
+        gal.pos = wrap(i, gal.list.length);
+        galShow(gal.pos, 0, false);
+        galKeys();
+      };
+      img.src = url;
+    }, GAL_LOAD);
+  }
+
+  /**
+   * The strip: the shown photo 200 × 112 in the middle with the ring, the others 160 × 90 (scale 0.8) 14 px apart, at
+   * most 9 seen. With more photos it wraps around and moves under the ring (about 13 nodes, by their place in the
+   * endless row: gal.pos); with 9 or fewer it is one centred group and the ring moves.
+   */
+  function galStrip() {
+    var n = gal.list.length, box = gal.el.strip, few = n <= GAL_SEEN, keep = {}, k, v;
+    if (n < 2) return;
+    var from = few ? -gal.at : -6, to = few ? n - 1 - gal.at : 6;
+    var c0 = few ? 960 - (n * 174 + 26) / 2 + gal.at * 174 : 860;   // the shown one's left edge
+    function place(node, k) {
+      var x = k === 0 ? c0 : k > 0 ? c0 + 214 + (k - 1) * 174 : c0 + k * 174;
+      node.style.webkitTransform = node.style.transform = 'translate3d(' + x + 'px,' + (k ? 892 : 881) + 'px,0) scale(' + (k ? 0.8 : 1) + ')';
+      setClass(node, 'on', k === 0);
+      setClass(node, 'far', Math.abs(k) > 4);
+    }
+    var fresh = [];
+    for (k = from; k <= to; k++) {
+      v = (few ? gal.at : gal.pos) + k;
+      var node = gal.strip[v];
+      if (!node) {   // comes in where it belongs, without sliding there
+        node = gal.strip[v] = el('div', 'th new', box);
+        node.style.backgroundImage = 'url("' + thumbOf(gal.list[wrap(v, n)]) + '")';
+        fresh.push(node);
+      }
+      keep[v] = true;
+      place(node, k);
+    }
+    for (v in gal.strip) if (!keep[v]) { box.removeChild(gal.strip[v]); delete gal.strip[v]; }
+    if (!fresh.length) return;
+    void box.offsetWidth;   // one layout for all the new ones (one each made opening cost 0.3 s on the TV)
+    for (k = 0; k < fresh.length; k++) setClass(fresh[k], 'new', false);
+  }
+
+  function galCount() {
+    var c = gal.el.count;
+    c.innerHTML = '';
+    if (gal.loading) el('span', 'spin', c);
+    if (gal.play) {
+      el('span', 'play', c);
+      c.appendChild(document.createTextNode(tr('Slideshow')));
+      el('span', 'dot', c, ' · ');
+    }
+    c.appendChild(document.createTextNode(trf('{n} of {total}', {n: gal.at + 1, total: gal.list.length})));
+  }
+
+  function galKeys() {
+    if (gal.list.length < 2) showKeys(gal.el.keys, '', '', tr('key|Close'));
+    else showKeys(gal.el.keys, gal.play ? tr('key|Pause') : tr('Slideshow'), tr('key|Browse'), tr('key|Close'), '', tr('All photos'));
+    showKeys(gal.el.mkeys, tr('key|View'), '', tr('key|Close'), '', tr('key|Scroll'));
+  }
+
+  /** A key: the parts show, and hide again after GAL_HIDE with no key (not with the menu open). True: they were hidden. */
+  function galWake() {
+    var was = gal.bare;
+    clearTimeout(gal.timer);
+    setClass($('gallery'), 'bare', gal.bare = false);
+    setClass(gal.el.tag, 'cut', true);   // gone at once: the count pill says it now
+    setClass(gal.el.tag, 'show', false);
+    if (!gal.menu) gal.timer = setTimeout(galBare, GAL_HIDE);
+    return was;
+  }
+
+  function galBare() {
+    clearTimeout(gal.timer);
+    setClass($('gallery'), 'bare', gal.bare = true);
+  }
+
+  function galMove(dx, dy) {
+    if (gal.menu) { menuMove(dx, dy); return; }
+    if (galWake() || gal.list.length < 2) return;   // hidden: the first press only shows them
+    if (dx) {
+      gal.pos += dx;
+      galShow(wrap(gal.at + dx, gal.list.length), dx, false);
+      galPlay();   // the 8 s start again
+    } else openMenu();
+  }
+
+  function galOk() {
+    if (gal.menu) {
+      var i = gal.mat;
+      closeMenu();
+      if (i !== gal.at) { gal.pos = i; galShow(i, 0, false); }
+      return;
+    }
+    if (galWake() || gal.list.length < 2) return;
+    gal.play = !gal.play;
+    galPlay();
+    if (gal.play) {
+      galBare();
+      setClass(gal.el.tag, 'cut', false);
+      setClass(gal.el.tag, 'show', true);
+      clearTimeout(gal.tagTimer);
+      gal.tagTimer = setTimeout(function () { setClass(gal.el.tag, 'show', false); }, GAL_TAG);
+    }
+    galCount();
+    galKeys();
+  }
+
+  /** The slideshow's next photo in BANNER_EVERY, while it plays. It keeps the screensaver away. */
+  function galPlay() {
+    clearTimeout(gal.playTimer);
+    if (!gal.play) return;
+    gal.playTimer = setTimeout(function () {
+      idleAt = Date.now();
+      gal.pos++;
+      galShow(wrap(gal.at + 1, gal.list.length), 1, true);
+      galPlay();
+    }, BANNER_EVERY);
+  }
+
+  function galPause() {
+    if (!gal.play) return;
+    gal.play = false;
+    galPlay();
+    galCount();
+    galKeys();
+  }
+
+  function galBack() {
+    if (gal.menu) closeMenu(); else closeGallery();
+  }
+
+  // The side menu: every photo, 2 columns of 232 × 130, 146 px a row, 5 rows whole in view. Only the rows near the
+  // view have nodes. The photo behind stays until OK.
+
+  function openMenu() {
+    gal.menu = true;
+    gal.mat = gal.at;
+    var r = Math.floor(gal.at / 2), last = Math.floor((gal.list.length - 1) / 2);
+    gal.mtop = Math.max(0, Math.min(r - 2, last - 4));
+    clearTimeout(gal.timer);
+    setClass($('gallery'), 'menu', true);
+    renderMenu();
+  }
+
+  function closeMenu() {
+    gal.menu = false;
+    setClass($('gallery'), 'menu', false);
+    galWake();
+  }
+
+  function menuMove(dx, dy) {
+    var n = gal.list.length, i = gal.mat;
+    if (dx > 0 && i % 2 === 0 && i + 1 < n) i++;
+    else if (dx < 0 && i % 2 === 1) i--;
+    else if (dy < 0 && i >= 2) i -= 2;
+    else if (dy > 0) i = i + 2 < n ? i + 2 : Math.floor(i / 2) < Math.floor((n - 1) / 2) ? n - 1 : i;
+    gal.mat = i;
+    renderMenu();
+  }
+
+  function renderMenu() {
+    var n = gal.list.length, r = Math.floor(gal.mat / 2), grid = gal.el.grid, keep = {}, i;
+    if (r < gal.mtop) gal.mtop = r; else if (r > gal.mtop + 4) gal.mtop = r - 4;
+    grid.style.webkitTransform = grid.style.transform = 'translate3d(0,' + (-gal.mtop * 146) + 'px,0)';
+    for (i = Math.max(0, (gal.mtop - 1) * 2); i < Math.min(n, (gal.mtop + 7) * 2); i++) {
+      var c = gal.cells[i];
+      if (!c) {
+        c = gal.cells[i] = el('div', 'cell', grid);
+        c.style.left = 40 + i % 2 * 248 + 'px';
+        c.style.top = 10 + Math.floor(i / 2) * 146 + 'px';
+        c.style.backgroundImage = 'url("' + thumbOf(gal.list[i]) + '")';
+        el('span', 'now', c, tr('On screen'));
+      }
+      keep[i] = true;
+      setClass(c, 'focus', i === gal.mat);
+      setClass(c, 'shown', i === gal.at && i !== gal.mat);
+    }
+    for (i in gal.cells) if (!keep[i]) { grid.removeChild(gal.cells[i]); delete gal.cells[i]; }
   }
 
   // MARK: - Recent: the last app opened from here, a wide tile before the shelf
@@ -3037,6 +3364,7 @@
     photosGen++;
     clearTimeout(photosTimer);
     setClass($('photopick'), 'open', false);
+    if (photosFromBanner) { photosFromBanner = false; st.zone = Z.BANNER; updateFocus(); return; }
     openSettings();
     for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].photos) st.row = i;
     updateFocus();
@@ -3175,6 +3503,12 @@
       case Z.RECENT:
         if (recent) launcher(recent.id, recent.title)();
         return;
+      case Z.BANNER:
+        openGallery();
+        return;
+      case Z.GALLERY:
+        galOk();
+        return;
       case Z.SHELF:
         if (shelf[st.shelf] && !shelf[st.shelf].skel) launcher(shelf[st.shelf].id, shelf[st.shelf].title)();
         return;
@@ -3231,7 +3565,7 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else st.zone = Z.SPORTS;
+          else st.zone = centerX(tiles[st.shelf]) < bannerSplit() ? Z.BANNER : Z.SPORTS;   // the card above it
         }
         break;
       case Z.RECENT:   // on the shelf's row, left of the apps
@@ -3239,9 +3573,21 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = 0; }
-          else st.zone = Z.SPORTS;
+          else st.zone = Z.BANNER;
         }
         break;
+      case Z.BANNER:   // the photos, left of the games card
+        if (dx > 0) { st.zone = Z.SPORTS; st.sport = 1; }
+        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        else if (dy > 0) {   // the shelf's tile below it (the recent app's too)
+          var below = centerX($('banner'));
+          if (recent && (!shelf.length || Math.abs(centerX($('recent')) - below) < Math.abs(centerX(tiles[nearest(tiles, below)]) - below))) st.zone = Z.RECENT;
+          else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, below); }
+        }
+        break;
+      case Z.GALLERY:
+        galMove(dx, dy);
+        return;
       case Z.GAMES:
         moveGamesPage(dx, dy);
         return;
@@ -3249,7 +3595,8 @@
         moveFavs(dx, dy);
         return;
       case Z.SPORTS:   // the games card's buttons: the star filter (1), then the one to its page (0)
-        if (dx) st.sport = dx < 0 ? 1 : 0;
+        if (dx < 0 && st.sport === 1) st.zone = Z.BANNER;
+        else if (dx) st.sport = dx < 0 ? 1 : 0;
         else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         else if (shelf.length) st.zone = Z.SHELF;
         break;
@@ -3327,6 +3674,7 @@
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (st.zone === Z.PHOTOS) { closePhotos(); return; }
+    if (st.zone === Z.GALLERY) { galBack(); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
     if (st.zone !== Z.SHELF && shelf.length) { st.zone = Z.SHELF; updateFocus(); return; }
@@ -3713,7 +4061,7 @@
   var PHOTOS_EVERY = 20000;
   setInterval(function () { if (!document.hidden && st.zone !== Z.PHOTOS) loadPhotos(); }, PHOTOS_EVERY);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hideSaver(); hideAmbient(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
+    if (document.hidden) { hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
     idleAt = Date.now();
     loadPhotos();
@@ -3738,6 +4086,7 @@
   }
   renderAll();
   renderBanner();
+  hover($('banner'), Z.BANNER, 0);
   renderSports();
   // The names are measured to fit (fitTeams): again once Sora is in, or a fallback font's widths stay. load(), not
   // ready: ready can come before the page has even asked for the font.

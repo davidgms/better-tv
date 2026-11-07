@@ -4,7 +4,7 @@
 // at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
 // The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use, the Wi-Fi signal), GET /photos/<name>,
+// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use, the Wi-Fi signal), GET /photos/<name> (and /thumb),
 // POST /api/remind (the game reminders, reminders.js), GET /api/wiki/<wiki>?<query> and GET /api/img?u=<address>
 // (Liquipedia, wiki.js).
 // From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
@@ -263,6 +263,7 @@ function photos(dir, log, disk, remind, lp) {
       return reminderList(req, res, origin);
     }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
+    if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)\/thumb$/.exec(url))) return sendPhoto(res, m[1], true);   // the gallery's strip
     if (local && lp && req.method === 'GET' && (m = /^\/api\/wiki\/([a-z0-9]+)$/.exec(url))) {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
       return lp.api(m[1], req.url.indexOf('?') < 0 ? '' : req.url.slice(req.url.indexOf('?') + 1), function (code, body) {
