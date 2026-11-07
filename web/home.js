@@ -353,7 +353,7 @@
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES || st.zone === Z.FAVS; }
@@ -1149,6 +1149,7 @@
     el('span', 'label', date, dayName(gamesPageDays()[st.gday] || -1));
     sym('chevron_down', date);
     hover(date, Z.GAMES, -3);
+    hover(el('div', 'favbtn help', box, '?'), Z.GAMES, -4);   // where the games come from (renderSources)
     var favOnly = Prefs.favOnly('Page');
     favButton(box, favOnly, Z.GAMES, -2);
     if (favOnly) el('div', 'favnote', box, plural('plural|one:Only the games of your {n} favorite team|other:Only the games of your {n} favorite teams', Prefs.favTeams().length));
@@ -1176,6 +1177,7 @@
       }
     }
     if (st.gact >= 0 && gameMenu) renderGameMenu(box);
+    if (st.ginfo >= 0) renderSources(box);
     if (Prefs.sportsLoad() === null) renderFirstRun(box);
     if (inField) openField('gamespage');
     if (before) slideTree(before);
@@ -1315,7 +1317,9 @@
     var page = $('gamespage'), rows = page.querySelectorAll('.rows .row'), on = st.zone === Z.GAMES && Prefs.sportsLoad() !== null;
     while (moreRows && st.grow >= rows.length - 4 && rows.length < gamesShown.length) { moreRows(); rows = page.querySelectorAll('.rows .row'); }
     setClass(page.querySelector('.pick'), 'focus', on && st.grow === -3 && st.gdrop < 0);
-    setClass(page.querySelector('.favbtn'), 'focus', on && st.grow === -2);
+    setClass(page.querySelector('.help'), 'focus', on && st.grow === -4 && st.ginfo < 0);
+    setClass(page.querySelector('.info .src'), 'focus', on && st.ginfo >= 0);
+    setClass(page.querySelector('.favbtn:not(.help)'), 'focus', on && st.grow === -2);
     setClass(page.querySelector('.search'), 'focus', on && st.grow === -1);
     setClass(page.querySelector('.retry'), 'focus', on && st.grow === -6);
     for (var i = 0; i < rows.length; i++) {
@@ -1326,7 +1330,7 @@
     for (var n = 0; n < nodes.length; n++) setClass(nodes[n], 'focus', on && st.grow === -5 && st.gtree === n);
     var opts = page.querySelectorAll('.menu .opt');
     for (var o = 0; o < opts.length; o++) setClass(opts[o], 'focus', o === st.gdrop);
-    var acts = page.querySelectorAll('.gmenu .act');
+    var acts = page.querySelectorAll('.gmenu:not(.info) .act');
     for (var a = 0; a < acts.length; a++) setClass(acts[a], 'focus', a === st.gact);
     var cards = page.querySelectorAll('.firstrun .choice');
     for (var c = 0; c < cards.length; c++) setClass(cards[c], 'focus', c === st.gfirst);
@@ -1455,7 +1459,7 @@
   }
 
   function closeGameMenu() {
-    var m = $('gamespage').querySelector('.gmenu');
+    var m = $('gamespage').querySelector('.gmenu:not(.info)');
     if (m) m.parentNode.removeChild(m);
     gameMenu = null;
     st.gact = -1;
@@ -1520,6 +1524,28 @@
     if (56 + top + m.offsetHeight > 1020) top = row - 8 - m.offsetHeight;   // too low: above its game
     m.style.top = Math.max(-36, top) + 'px';   // no room either way (a long menu mid-page): kept on screen, over its game
   }
+
+  // MARK: - The games page's ? : the outside platforms some sports need, and what each one asks for
+
+  /** Highlightly (a free key, OK adds or changes it) and Liquipedia (nothing to do: Better TV Helper asks it). */
+  function renderSources(box) {
+    var m = el('div', 'gmenu info', box), head = el('div', 'head', m), hl = !!Prefs.hlKey();
+    el('div', 'ttl', head, tr('Outside platforms'));
+    el('div', 'sub', head, tr('Some sports come from other platforms. What each one needs:'));
+    var row = el('div', 'act src', m);
+    el('span', 'note', row, hl ? tr('Key added') : tr('No key'));
+    el('div', 'name', row, 'Highlightly');
+    el('div', 'what', row, tr('Volleyball and basketball: Brazil, South America, FIBA, the Nations League'));
+    el('div', 'do', row, hl ? tr('Change the key') : tr('Add a free key'));
+    hover(row, Z.GAMES, -500);
+    var lp = el('div', 'act src off', m);
+    el('span', 'note', lp, Data.usesHelper() ? tr('Ready') : tr('Needs Better TV Helper'));
+    el('div', 'name', lp, 'Liquipedia');
+    el('div', 'what', lp, tr('Esports: every game and team, through Better TV Helper'));
+    showKeys(el('div', 'keys', m), tr('key|Choose'), '', tr('key|Close'));
+  }
+
+  function closeSources() { st.ginfo = -1; st.grow = -4; renderGamesPage(); }
 
   // MARK: - Favorite teams (Home Settings): your favorites, a sport's main league, and a search of any team (ESPN, Liquipedia)
 
@@ -1752,6 +1778,7 @@
     st.gfirst = 0;
     st.gdrop = -1;
     st.gact = -1;
+    st.ginfo = -1;
     gameMenu = null;
     renderGamesPage();
     setClass($('gamespage'), 'open', true);
@@ -1772,6 +1799,8 @@
   function activateGamesPage() {
     if (Prefs.sportsLoad() === null) { chooseLoad(st.gfirst ? 'all' : 'demand'); return; }
     if (st.gact >= 0) { runGameAction(); return; }
+    if (st.ginfo >= 0) { openKey('hl'); return; }
+    if (st.grow === -4) { st.ginfo = 0; renderGamesPage(); return; }
     if (st.grow >= 0) { openGameMenu(); return; }
     if (st.gdrop >= 0) { st.gday = st.gdrop; st.grow = -3; st.gdrop = -1; renderGamesPage(); return; }
     if (st.grow === -5) { var n = focusable(treeNodes())[st.gtree]; if (n) chooseNode(n); return; }
@@ -1781,11 +1810,12 @@
     if (st.grow === -1) openField('gamespage');
   }
 
-  /** The tree (-5) on the left, the games (0...) on the right, the day (-3), the star (-2) and the search (-1) on top,
-   *  Try again (-6) in an error. */
+  /** The tree (-5) on the left, the games (0...) on the right, the ? (-4), the day (-3), the star (-2) and the search
+   *  (-1) on top, Try again (-6) in an error. */
   function moveGamesPage(dx, dy) {
     if (Prefs.sportsLoad() === null) { if (dx) st.gfirst = dx > 0 ? 1 : 0; focusGames(); return; }
     if (st.gact >= 0) { if (dy) st.gact = Math.max(0, Math.min(gameMenu.items.length - 1, st.gact + dy)); focusGames(); return; }
+    if (st.ginfo >= 0) return;   // one thing to choose
     if (st.gdrop >= 0) { if (dy) st.gdrop = Math.max(0, Math.min(gamesPageDays().length - 1, st.gdrop + dy)); focusGames(); return; }
     var page = $('gamespage'), n = page.querySelectorAll('.rows .row').length, nodes = focusable(treeNodes());
     if (st.grow === -5) {
@@ -1794,8 +1824,8 @@
     } else if (st.grow === -6) {
       if (dx < 0) st.grow = -5;
     } else if (st.grow < 0) {
-      if (dx < 0 && st.grow === -3) st.grow = -5;
-      else if (dx) st.grow = Math.max(-3, Math.min(-1, st.grow + dx));
+      if (dx < 0 && st.grow === -4) st.grow = -5;
+      else if (dx) st.grow = Math.max(-4, Math.min(-1, st.grow + dx));
       else if (dy > 0) st.grow = n ? 0 : -5;
     } else if (dx < 0) {   // back to the chosen node
       st.grow = -5;
@@ -2702,13 +2732,21 @@
     else closeCities(true);
   }
 
-  // MARK: - TMDB key: typed on the TV, so builds without one (the releases) get the picks too; TMDB checks it first
+  // MARK: - A key typed on the TV, so builds without one (the releases) get it too, checked first by its service:
+  // TMDB's (the picks, from Home Settings) or Highlightly's (more volleyball and basketball, from the games page's ?)
 
-  var keyStatus = '', keyWarn = false, keyTimer = 0, keySeq = 0, keyAsking = false;
+  var keyStatus = '', keyWarn = false, keyTimer = 0, keySeq = 0, keyAsking = false, keyChecking = false, keyFor = 'tmdb';
 
-  function keyRows() { return keyAsking ? 2 : Prefs.tmdbKeyOnTV() ? 3 : 2; }
+  function keyOnTV() { return keyFor === 'hl' ? Prefs.hlKeyOnTV() : Prefs.tmdbKeyOnTV(); }
+
+  function keyRows() { return keyAsking ? 2 : keyOnTV() ? 3 : 2; }
 
   function keySteps() {
+    if (keyFor === 'hl') {
+      return tr('Volleyball and basketball: Brazil, South America, FIBA, the Nations League') + '\n'
+        + tr('Free, no card, and it takes a minute:') + '\n1. ' + tr('Create an account at highlightly.net.')
+        + '\n2. ' + tr('Copy the API key shown on your dashboard.');
+    }
     return tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.") + '\n'
       + tr('Free, and it takes two minutes:') + '\n1. ' + tr('Create an account at themoviedb.org.')
       + '\n2. ' + tr('Open Settings → API and request a developer key.');
@@ -2717,7 +2755,8 @@
   function renderKey() {
     var box = $('keypick').firstChild, old = fieldOf('keypick'), typed = old ? old.value : '', inField = typingIn('keypick');
     box.innerHTML = '';
-    el('div', 'title', box, keyAsking ? tr('Remove the TMDB key?') : tr('TMDB key'));
+    var hl = keyFor === 'hl';
+    el('div', 'title', box, keyAsking ? (hl ? tr('Remove the Highlightly key?') : tr('Remove the TMDB key?')) : hl ? tr('Highlightly key') : tr('TMDB key'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = keyRows() * 78 + 'px';
     if (keyAsking) {
@@ -2726,22 +2765,24 @@
       updateFocus();
       return;
     }
-    var keyField = textField(holder, Z.KEY, typed, tr('API Read Access Token or API Key'), tr('TMDB key'));
+    var keyField = textField(holder, Z.KEY, typed, hl ? tr('API key') : tr('API Read Access Token or API Key'), hl ? tr('Highlightly key') : tr('TMDB key'));
     // A v3 key is lowercase hex: the TV's keyboard mustn't capitalize it (the city's field wants capitals).
     keyField.setAttribute('autocapitalize', 'none');
     keyField.setAttribute('autocorrect', 'off');
     var save = el('div', 'row', holder, tr('Save'));
     sym('chevron_right', el('span', 'value', save));
     hover(save, Z.KEY, 1);
-    if (Prefs.tmdbKeyOnTV()) hover(el('div', 'row', holder, tr('Remove the key')), Z.KEY, 2);
+    if (keyOnTV()) hover(el('div', 'row', holder, tr('Remove the key')), Z.KEY, 2);
     if (keyStatus) setClass(el('div', 'hint', box, keyStatus), 'warn', keyWarn);
     el('div', 'hint steps', box, keySteps());
     if (inField) openField('keypick');
     updateFocus();
   }
 
-  function openKey() {
-    setClass($('settings'), 'open', false);
+  /** service: 'tmdb' (Home Settings' row) or 'hl' (over the games page). */
+  function openKey(service) {
+    keyFor = service || 'tmdb';
+    if (keyFor === 'tmdb') setClass($('settings'), 'open', false);
     st.zone = Z.KEY;
     st.key = 0;
     keyStatus = '';
@@ -2756,7 +2797,7 @@
     keyStatus = text;
     keyWarn = !!warn;
     clearTimeout(keyTimer);
-    if (text && text !== tr('Checking the key with TMDB…')) keyTimer = setTimeout(function () {
+    if (text && !keyChecking) keyTimer = setTimeout(function () {
       keyStatus = '';
       var line = st.zone === Z.KEY && $('keypick').querySelector('.hint:not(.steps)');
       if (line) line.parentNode.removeChild(line);
@@ -2766,6 +2807,7 @@
 
   function cleanKey(typed) {
     var key = typed.replace(/\s+/g, '');
+    if (keyFor === 'hl') return /^[0-9a-f-]{20,64}$/i.test(key) ? key : '';   // a UUID
     return /^[A-Za-z0-9._-]{16,1024}$/.test(key) ? key : '';
   }
 
@@ -2773,28 +2815,43 @@
     var f = fieldOf('keypick'), typed = f ? f.value : '', key = cleanKey(typed);
     closeField('keypick');
     if (!typed.replace(/\s+/g, '')) { st.key = 0; openField('keypick'); updateFocus(); return; }
-    if (keyStatus === tr('Checking the key with TMDB…')) return;
-    if (!key) { setKeyStatus(tr("That doesn't look like a TMDB key."), true); return; }
-    setKeyStatus(tr('Checking the key with TMDB…'));
+    if (keyChecking) return;
+    var hl = keyFor === 'hl';
+    if (!key) { setKeyStatus(hl ? tr("That doesn't look like a Highlightly key.") : tr("That doesn't look like a TMDB key."), true); return; }
+    keyChecking = true;
+    setKeyStatus(hl ? tr('Checking the key with Highlightly…') : tr('Checking the key with TMDB…'));
     var mine = ++keySeq;   // an answer for a sheet already closed is dropped
-    Data.checkKey(key, function (err) {
+    (hl ? Data.checkHlKey : Data.checkKey)(key, function (err) {
       if (mine !== keySeq || st.zone !== Z.KEY) return;
-      if (err) { setKeyStatus(err.rejected ? tr('TMDB refused this key.') : trf("Couldn't reach TMDB: {error}", {error: err.message}), true); return; }
-      Prefs.set('tmdbKey', key);
+      keyChecking = false;
+      if (err) {
+        setKeyStatus(err.rejected ? (hl ? tr('Highlightly refused this key.') : tr('TMDB refused this key.'))
+          : hl ? trf("Couldn't reach Highlightly: {error}", {error: err.message}) : trf("Couldn't reach TMDB: {error}", {error: err.message}), true);
+        return;
+      }
+      Prefs.set(hl ? 'hlKey' : 'tmdbKey', key);
       if (fieldOf('keypick')) fieldOf('keypick').value = '';
-      Data.keyChanged();
-      setKeyStatus(tr('Saved. The picks arrive in a moment.'));
+      keyChanged();
+      setKeyStatus(hl ? tr('Saved. The new leagues are on the games page.') : tr('Saved. The picks arrive in a moment.'));
     });
   }
 
   /** Back to config.properties' key (none in the releases): the picks go. */
   function removeKey() {
-    Prefs.set('tmdbKey', undefined);   // left out of the saved settings
+    Prefs.set(keyFor === 'hl' ? 'hlKey' : 'tmdbKey', undefined);   // left out of the saved settings
+    keyChanged();
     closeKey();
-    Data.keyChanged();
   }
 
-  /** Back on the TMDB key row of Home Settings. */
+  /** The new key in use: the picks again (TMDB), or volleyball's and basketball's leagues again (Highlightly). */
+  function keyChanged() {
+    if (keyFor !== 'hl') { Data.keyChanged(); return; }
+    delete leagueLists.volleyball;
+    delete leagueLists.basketball;
+    Data.hlKeyChanged();
+  }
+
+  /** Back on the TMDB key row of Home Settings, or on the games page's ? (Highlightly). */
   function closeKey() {
     closeField('keypick');
     setClass($('keypick'), 'open', false);
@@ -2802,8 +2859,10 @@
     clearTimeout(keyTimer);
     keyStatus = '';
     keyAsking = false;
+    keyChecking = false;
     var f = fieldOf('keypick');
     if (f) f.value = '';
+    if (keyFor === 'hl') { st.zone = Z.GAMES; renderGamesPage(); updateFocus(); return; }   // back on the games page's ?
     openSettings();
     for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].tmdb) st.row = i;
     updateFocus();
@@ -3211,7 +3270,7 @@
     if (st.zone === Z.SPORTSET) { backGames(); return; }
     if (st.zone === Z.GAMES) {
       if (Prefs.sportsLoad() === null) chooseLoad('demand');   // closed without a pick: on demand, never asked again
-      else if (st.gact >= 0) closeGameMenu(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage();
+      else if (st.gact >= 0) closeGameMenu(); else if (st.ginfo >= 0) closeSources(); else if (st.gdrop >= 0) { st.gdrop = -1; renderGamesPage(); } else closeGamesPage();
       return;
     }
     if (st.zone === Z.FAVS) { closeFavs(); return; }
@@ -3241,9 +3300,11 @@
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.SPORTSET) st.srow = index;
-      else if (zone === Z.GAMES) {   // -6 Try again, -5 the tree, -3 the day, -2 the star, -1 the search, 0 on the games;
-        // -100 - n the days, -200 - n a game's menu, -300 - n the tree's rows, -400 - n the first-run choices
-        if (index <= -400) { if (Prefs.sportsLoad() === null) st.gfirst = -400 - index; }
+      else if (zone === Z.GAMES) {   // -6 Try again, -5 the tree, -4 the ?, -3 the day, -2 the star, -1 the search, 0 on
+        // the games; -100 - n the days, -200 - n a game's menu, -300 - n the tree's rows, -400 - n the first-run choices,
+        // -500 the sources' Highlightly row
+        if (st.ginfo >= 0 || index === -500) { if (index !== -500 || st.ginfo < 0) return; }   // its popup open: only its row
+        else if (index <= -400) { if (Prefs.sportsLoad() === null) st.gfirst = -400 - index; }
         else if (Prefs.sportsLoad() === null) return;
         else if (index <= -300) { if (st.gact < 0 && st.gdrop < 0) { st.grow = -5; st.gtree = -300 - index; } }
         else if (index <= -200) { if (st.gact >= 0) st.gact = -200 - index; }   // the game menu's entries

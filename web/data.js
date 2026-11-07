@@ -108,6 +108,9 @@ var Prefs = (function () {
     tmdbKey: function () { return String(pick('tmdbKey', CONFIG.tmdbKey || '')).trim(); },
     /** True when the key in use was typed on the TV (Remove takes it back to config.properties'). */
     tmdbKeyOnTV: function () { return v.tmdbKey !== undefined; },
+    /** The Highlightly key (more volleyball and basketball), typed on the TV or config.properties' ('' for none). */
+    hlKey: function () { return String(pick('hlKey', CONFIG.highlightlyKey || '')).trim(); },
+    hlKeyOnTV: function () { return v.hlKey !== undefined; },
     setCity: function (name, lat, lon) { v.city = name; v.latitude = lat; v.longitude = lon; save(); this.version++; },
     /** Streaming services (keys like "netflix") whose titles are left out of the picks. */
     serviceOff: function (key) { return pick('servicesOff', []).indexOf(key) >= 0; },
@@ -1029,7 +1032,86 @@ var Data = (function () {
     return [mine].concat(REGION_ORDER.filter(function (x) { return x !== mine; }));
   }
 
-  var directory = {};   // kind → [{id, name, logo, region, tsdb?}], ESPN's list with the catalog's own leagues
+  var directory = {};   // kind → [{id, name, logo, region, tsdb?, hl?}], ESPN's list with the catalog's own leagues
+
+  // Highlightly (highlightly.net): the volleyball and basketball leagues of every country, with a free key (100 requests a
+  // day for each sport): Brazil's Superliga and NBB, South America, FIBA, the Nations League. Its list joins ESPN's
+  // (kept a week); a league's games come when it's opened, kept 3 hours on the TV, so a restart asks nothing again.
+  var HL = {volleyball: 'https://volleyball.highlightly.net', basketball: 'https://basketball.highlightly.net'};
+
+  function hlGet(kind, path, done) { get(HL[kind] + path, {'x-rapidapi-key': Prefs.hlKey()}, done, 15000); }
+
+  /** Its leagues for one sport, in pages of 100 (3 or 4 requests, once a week), as ours: done(err, leagues). */
+  function hlLeagues(kind, done) {
+    var out = [], have = {};
+    // the catalog's leagues by name ("SuperLega (Itália)" is Highlightly's SuperLega): not twice
+    (directory[kind] || []).forEach(function (l) { have[plain(l.name.replace(/\s*\(.*\)$/, '')).replace(/[^a-z0-9]/g, '')] = true; });
+    function page(offset) {
+      hlGet(kind, '/leagues?limit=100&offset=' + offset, function (err, body) {
+        if (err) { done(err, out); return; }
+        ((body && body.data) || []).forEach(function (l) {
+          var c = l.country || {}, seasons = (l.seasons || []).map(function (s) { return s.season; });
+          // ESPN has the US' (the NBA, college); the catalog's own European volleyball (TheSportsDB) stays as it is
+          if (c.code === 'US' && kind === 'basketball' || /NCAA/.test(l.name) || !seasons.length) return;
+          if (have[plain(l.name).replace(/[^a-z0-9]/g, '')]) return;
+          var name = l.name + (c.code && c.code !== 'World' && c.code !== 'EU' ? ' (' + c.name + ')' : '');
+          out.push({id: 'hl.' + l.id, name: name, logo: l.logo || '', region: hlRegion(c.code, l.name), tsdb: '', hl: l.id,
+            season: Math.max.apply(null, seasons), country: c.code});
+        });
+        var p = body && body.pagination;
+        if (p && p.offset + p.limit < p.totalCount && offset < 900) page(offset + 100); else done(null, out);
+      });
+    }
+    page(0);
+  }
+
+  /** A Highlightly league's region: its country's, Europe's (EU, England), or from its name for the world's own. */
+  function hlRegion(code, name) {
+    if (code === 'EU' || /^GB/.test(code || '')) return 'europe';
+    if (!code || code === 'World') {
+      return /South Americ|Sudamerican|CONSUBASQUET|BCL Americas|Liga Sudamericana/i.test(name) ? 'southamerica'
+        : /Asia|Asian|SEA Games|Southeast/i.test(name) ? 'asia' : /Afri/i.test(name) ? 'africa' : /^Euro|CEV|European/i.test(name) ? 'europe' : 'world';
+    }
+    for (var r in COUNTRIES) if (COUNTRIES.hasOwnProperty(r) && (' ' + COUNTRIES[r] + ' ').indexOf(' ' + code + ' ') >= 0) return r;
+    return 'asia';   // the rest of the world, as the TV's own region
+  }
+
+  /** A Highlightly league's games in the next 3 weeks, as ours. */
+  function hlGames(list, game, id, name) {
+    var out = [], from = Date.now() - 2 * 3600000, to = Date.now() + 21 * 86400000;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i], t = Date.parse(m.date), st = (m.state && m.state.description) || '';
+      if (!(t >= from && t <= to) || !m.homeTeam || /Finished|Cancel|Postponed|Abandoned/i.test(st)) continue;
+      out.push({t: t, a: m.homeTeam.name, b: m.awayTeam ? m.awayTeam.name : 'TBD', aLogo: m.homeTeam.logo || '',
+        bLogo: (m.awayTeam && m.awayTeam.logo) || '', league: name, kind: game.kind, group: id});
+    }
+    return out;
+  }
+
+  /** A Highlightly league's season, in pages of 100 (most fit in one), kept 3 hours: done(err, games). Older copies go. */
+  function hlNow(league, game, done) {
+    var key = 'hlgames.' + league.id, kept = stored(key), all = [];
+    if (kept && Date.now() - kept.at < 3 * 3600000) { done(null, kept.games); return; }
+    function page(offset) {
+      hlGet(game.kind, '/matches?leagueId=' + league.hl + '&season=' + league.season + '&timezone=Etc/UTC&limit=100&offset=' + offset,
+        function (err, body) {
+          if (err) { done(err); return; }
+          all = all.concat((body && body.data) || []);
+          var p = body && body.pagination;
+          if (p && p.offset + p.limit < p.totalCount && offset < 200) { page(offset + 100); return; }
+          var games = hlGames(all, game, league.id, league.name);
+          try {   // the games of leagues not opened for a day go: the TV's storage stays small
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+              var k = localStorage.key(i), v = k && k.indexOf('btv.hlgames.') === 0 && stored(k.slice(4));
+              if (v && Date.now() - v.at > 86400000) localStorage.removeItem(k);
+            }
+          } catch (e) {}
+          store(key, {at: Date.now(), games: games});
+          done(null, games);
+        });
+    }
+    page(0);
+  }
 
   /** Every league of a game (kind), in done(err, leagues): ESPN's list of the sport (asked once, kept a week, only
    *  what's needed of it: 220 football leagues are 580 KB as ESPN sends them) plus the catalog's; esports, the
@@ -1040,8 +1122,9 @@ var Data = (function () {
     });
     if (!game.sport) { done(null, mine); return; }
     if (directory[kind]) { done(null, directory[kind]); return; }
-    var kept = stored('leagues.' + kind);
-    if (kept && Date.now() - kept.at < 7 * 86400000) { done(null, directory[kind] = kept.list); return; }
+    var kept = stored('leagues.' + kind), withHl = !!(HL[kind] && Prefs.hlKey());
+    // a key added (or removed) since: the list again, with (or without) Highlightly's
+    if (kept && Date.now() - kept.at < 7 * 86400000 && !!kept.hl === withHl) { done(null, directory[kind] = kept.list); return; }
     get('https://site.web.api.espn.com/apis/site/v2/leagues/dropdown?sport=' + game.sport + '&limit=500', {}, function (err, body) {
       if (err) { done(err, mine); return; }
       var seen = {}, list = mine.slice();
@@ -1051,8 +1134,17 @@ var Data = (function () {
         var logo = (l.logos || []).filter(function (x) { return (x.rel || []).indexOf('dark') >= 0; })[0] || (l.logos || [])[0];
         list.push({id: l.slug, name: l.name || l.shortName || l.slug, logo: logo ? espnSmall(logo.href) : '', region: regionOf(l.slug), tsdb: ''});
       });
-      store('leagues.' + kind, {at: Date.now(), list: list});
-      done(null, directory[kind] = list);
+      if (!withHl) { store('leagues.' + kind, {at: Date.now(), list: directory[kind] = list}); done(null, list); return; }
+      // ESPN's basketball outside the US has no games (the NBB, 0 in November) or Highlightly has it too: Highlightly's
+      if (kind === 'basketball') list = list.filter(function (l) { return l.region === 'northamerica'; });
+      directory[kind] = list;
+      hlLeagues(kind, function (err2, more) {
+        // the TV's own country's first; without Highlightly's answer, ESPN's list now and Highlightly's another time
+        var home = function (l) { return l.country === Place.country; };
+        directory[kind] = list = list.concat(more.filter(home), more.filter(function (l) { return !home(l); }));
+        if (!err2) store('leagues.' + kind, {at: Date.now(), list: list, hl: true});
+        done(null, list);
+      });
     });
   }
 
@@ -1075,6 +1167,7 @@ var Data = (function () {
       return;
     }
     var league = (directory[kind] || []).concat(game.leagues || []).filter(function (l) { return l.id === id; })[0] || {id: id};
+    if (league.hl) { hlNow(league, game, keep); return; }
     if (league.tsdb) {
       get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + league.tsdb, {}, function (err, body) {
         keep(err, err ? null : tsdbGames(body, game, id, league.name));
@@ -1241,6 +1334,16 @@ var Data = (function () {
     activeCoins: activeCoins,
     hasKey: function () { return !!KEY; },
     checkKey: checkKey,
+    /** A Highlightly key, tried with one request (Brazil's volleyball leagues): done(null) or done({rejected, message}). */
+    checkHlKey: function (key, done) {
+      get(HL.volleyball + '/leagues?countryCode=BR', {'x-rapidapi-key': key}, function (err) {
+        done(err ? {rejected: /HTTP (401|403)/.test(err.message), message: err.message} : null);
+      }, 15000);
+    },
+    /** A Highlightly key typed or removed: volleyball's and basketball's lists again. */
+    hlKeyChanged: function () { delete directory.volleyball; delete directory.basketball; changed(); },
+    /** True while the Home helper asks Liquipedia (wiki.js). */
+    usesHelper: function () { return !!helperBase; },
     /** A key typed (or removed) on the TV: the picks come again with it, or go. */
     keyChanged: function () { KEY = Prefs.tmdbKey(); recsError = ''; failedAt = 0; refreshRecs(); changed(); },
     recsError: function () { return recsError; },
