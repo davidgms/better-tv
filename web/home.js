@@ -1131,7 +1131,10 @@
   }
 
   /** A game's logo, or its symbol. */
-  function gameMark(game, box) { if (game.logo) themedLogo(el('img', '', box), game.logo); else sym(game.sym, box); }
+  function gameMark(game, box) {
+    if (!game.logo) { sym(game.sym, box); return; }
+    var img = themedLogo(el('img', '', box), game.logo, function () { box.removeChild(img); sym(game.sym, box); });   // unreachable: the symbol
+  }
 
   /** before: the tree's rows' places before a change, for its slide. */
   function renderGamesPage(before) {
@@ -1209,7 +1212,6 @@
       if (n.t === 'sport') gameMark(n.game, el('span', 'mark', row));
       el('span', 'label', row, n.label);
       if (state === 'loading') el('span', 'spin', row);
-      else if (state === 'error') el('span', 'note warn', row, tr("Didn't load"));
       else if (count >= 0) el('span', 'note', row, String(count));
       hover(row, Z.GAMES, -300 - f++);
     });
@@ -1246,7 +1248,7 @@
       return;
     }
     if (!list.length && state === 'error') {
-      problem(holder, 'warn', tr("Couldn't load the games now"), tr("Check the TV's internet and try again."), true);
+      problem(holder, 'warn', tr('Something went wrong'), tr("Check the TV's internet and try again."), true);
       return;
     }
     if (!list.length) {
@@ -1780,9 +1782,11 @@
 
   /** A championship's or a game's logo in the light mode: ESPN's for light backgrounds, Liquipedia's lightmode file,
    *  the dark one if that's missing. */
-  function themedLogo(img, url) {
-    var light = Prefs.light() ? url.replace('/500-dark/', '/500/').replace('_darkmode.', '_lightmode.') : url;
-    if (light !== url) img.onerror = function () { img.onerror = null; img.src = url; };
+  function themedLogo(img, url, fail) {
+    var light = Prefs.light() ? url.replace('/500-dark/', '/500/').replace('_darkmode.', '_lightmode.') : url, again = light !== url;
+    img.onerror = function () {   // the dark one, then fail() (none: the broken image stays)
+      if (again) { again = false; img.src = url; } else { img.onerror = null; if (fail) fail(); }
+    };
     img.src = light;
     return img;
   }
