@@ -13,7 +13,9 @@ const LOGOS = {
   nba: 'simple-icons:nba', mlb: 'simple-icons:mlb', nhl: 'simple-icons:nhl', bilibili: 'simple-icons:bilibili',
   facebook: 'simple-icons:facebook', hulu: 'cib:hulu', espn: 'thesvg-color:espn', peacock: 'thesvg-color:peacock',
   globo: 'thesvg-color:globo-tv/hole', primevideo: 'streamline-logos:amazon-prime-video-logo-2-solid',
-  disney: 'streamline-logos:disney-plus-logo-solid' };
+  disney: 'streamline-logos:disney-plus-logo-solid',
+  // not a brand: the games page's gymnastics (Material Symbols, Apache 2.0, as the other symbols)
+  gymnastics: 'material-symbols:sports-gymnastics-rounded' };
 const only = process.argv.slice(2);
 const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p => p.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
