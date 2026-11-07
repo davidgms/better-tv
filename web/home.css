@@ -1010,7 +1010,7 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .node.d1 .spin, #gamespage .node.d2 .spin { top: 16px; }
 /* An open sport or region: an orange line under it (a layer, not a shadow: lite TVs turn shadows off), gone on focus. */
 #gamespage .node.open::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: #E86A2C; }
-#gamespage .node.d1.open::after, #gamespage .node.d2.open::after { background: #A07CEB; }   /* a region, a league: plum, under the sport's orange */
+#gamespage .node.d1.open::after, #gamespage .node.d2.open::after { background: #4A2F7A; }   /* a region, a league: the plum of a focused row, under the sport's orange */
 #gamespage .node.open.focus::after { display: none; }
 #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
 #gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
@@ -1447,7 +1447,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .node { color: #1C1426; }
 .light #gamespage .node .note { color: #3A2F4A; }
 .light #gamespage .node.open::after { background: #D9581C; }
-.light #gamespage .node.d1.open::after, .light #gamespage .node.d2.open::after { background: #9C7AE6; }
+.light #gamespage .node.d1.open::after, .light #gamespage .node.d2.open::after { background: #4A2F7A; }
 .light #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #9C7AE6; color: #FFFFFF; }
 .light #gamespage .node.dead .label, .light #gamespage .node.dead .note { color: #76698C; }
 .light #gamespage .node.shead { color: #3A2F4A; }
@@ -1584,8 +1584,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 /* An input with no signal: white at 38% over the page, a fainter edge. */
 .light.night .key.off:not(.focus) { background: #EDE4F9; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.05); }
-/* An open region or league: its line is the plum of a focused row, not the lighter ring. */
-.light #gamespage .node.d1.open::after, .light #gamespage .node.d2.open::after { background: #4A2F7A; }
 /* The games page: the skeleton's blocks. */
 .light #gamespage .ghost::before, .light #gamespage .ghost::after { background: #ECE4F8; }
 /* The favorites' skeleton cards. */
