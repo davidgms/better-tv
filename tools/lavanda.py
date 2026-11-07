@@ -90,6 +90,25 @@ FIXES = """
 .light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
 /* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
+/* The banner's chip sits on a photo: dark in both modes. */
+.light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
+.light #banner .chip .kc { border-color: #8C8894; }
+/* The gallery: lavender page and scrims, white pills and menu (the designer's values). */
+.light #gallery { background: #E2D3F5; }
+.light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75), rgba(226, 211, 245, 0)); background: linear-gradient(rgba(226, 211, 245, 0.75), rgba(226, 211, 245, 0)); }
+.light #gallery .scrim.bottom {
+  background: -webkit-linear-gradient(bottom, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.7) 52%, rgba(226, 211, 245, 0) 100%);
+  background: linear-gradient(0deg, rgba(226, 211, 245, 0.94) 0%, rgba(226, 211, 245, 0.7) 52%, rgba(226, 211, 245, 0) 100%);
+}
+.light #gallery .pill { background: rgba(255, 255, 255, 0.86); color: #1C1426; }
+.light #gallery .tag { background: rgba(255, 255, 255, 0.75); }
+.light #gallery .play { border-left-color: #D9581C; }
+.light #gallery .count .dot, .light #gallery .menu .n { color: #3A2F4A; }
+.light #gallery .th, .light #gallery .cell { background-color: #ECE4F8; }
+.light #gallery .th.on::after, .light #gallery .cell.focus::after { border-color: #D9581C; }
+.light #gallery .menu { background: #FFFFFF; box-shadow: inset 1px 0 0 rgba(60, 30, 90, 0.12); }
+.light #gallery .menu .title { color: #1C1426; }
+.light #gallery .cell .now { background: rgba(255, 255, 255, 0.9); color: #B54A14; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
