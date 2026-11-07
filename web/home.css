@@ -972,11 +972,10 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .row .when span { display: block; font-size: 24px; color: #A9A5B0; }
 #gamespage .row .kind { position: absolute; left: 164px; top: 28px; width: 36px; height: 36px; text-align: center; color: #A9A5B0; }
 #gamespage .row .kind img, #gamespage .row .kind .sym { width: 36px; height: 36px; object-fit: contain; }
-#gamespage .row .teams { padding-top: 12px; width: 620px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .teams { padding-top: 12px; margin-right: 28px; height: 40px; font-size: 30px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .row .teams i { font-style: normal; margin: 0 14px; color: #A9A5B0; font-weight: 400; }
 #gamespage .row .team img { width: auto; height: 34px; max-width: 76px; margin-right: 12px; vertical-align: -6px; object-fit: contain; }
-#gamespage .row .league { width: 620px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gamespage .row .watch { position: absolute; right: 28px; top: 0; width: 440px; height: 86px; line-height: 86px; text-align: right; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gamespage .row .league { margin-right: 28px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
 /* The tree on the left: sports and esports, a sport's regions, a region's leagues (home.js treeNodes). */
 #gamespage .treeview { position: absolute; left: 0; top: 110px; width: 380px; height: 858px; overflow: hidden; }
@@ -1005,7 +1004,8 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .node.d1 .spin, #gamespage .node.d2 .spin { top: 16px; }
 #gamespage .node.on { background: #3A1E10; box-shadow: inset 0 0 0 2px #E86A2C; }
 #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
-#gamespage .node.focus .note { color: rgba(255, 255, 255, 0.82); }
+#gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
+#gamespage .node.focus .note, #gamespage .node.focus.dead .label, #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
 /* Section titles (as Home Settings'): the tree's eSports, the list's path and its leagues. */
 #gamespage .sect { height: 56px; padding: 18px 24px 0 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #gamespage .rows > .sect:first-child { height: 44px; padding-top: 0; }
@@ -1416,7 +1416,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .row .teams { color: #1C1426; }
 .light #gamespage .row .teams i { color: #3A2F4A; }
 .light #gamespage .row .league { color: #3A2F4A; }
-.light #gamespage .row .watch { color: #3A2F4A; }
 .light #gamespage .none { color: #3A2F4A; }
 .light #gamespage .node { color: #1C1426; }
 .light #gamespage .node.d1::before, .light #gamespage .node.d2::before, .light #gamespage .node.d2::after { background: #CDBDE3; }
@@ -1424,7 +1423,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .node .note.warn { color: #9A6200; }
 .light #gamespage .node.on { background: #FADFD0; box-shadow: inset 0 0 0 2px #D9581C; }
 .light #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #9C7AE6; color: #FFFFFF; }
-.light #gamespage .node.focus .note { color: rgba(255, 255, 255, 0.82); }
+.light #gamespage .node.dead .label, .light #gamespage .node.dead .note { color: #76698C; }
+.light #gamespage .node.focus .note, .light #gamespage .node.focus.dead .label, .light #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
 .light #gamespage .sect .line { color: #3A2F4A; }
 .light #gamespage .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
 .light .spin { border: 3px solid rgba(169, 165, 176, 0.25); border-top-color: #3A2F4A; }

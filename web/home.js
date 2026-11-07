@@ -1167,17 +1167,18 @@
 
   function renderTree(holder) {
     var f = 0;
+    var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1;
     treeNodes().forEach(function (n) {
       if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', 'title'); return; }
-      var row = el('div', 'node d' + n.depth + (n.key === chosen.key ? ' on' : ''), holder), state = nodeState(n);
+      var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
+      var row = el('div', 'node d' + n.depth + (n.key === chosen.key ? ' on' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
+      var state = nodeState(n);
       row.setAttribute('data-key', n.key);
       if (n.t === 'sport') gameMark(n.game, el('span', 'mark', row));
       el('span', 'label', row, n.label);
       if (state === 'loading') el('span', 'spin', row);
       else if (state === 'error') el('span', 'note warn', row, tr("Didn't load"));
-      else if (n.t === 'league' && Data.loaded(n.kind, n.id)) {
-        el('span', 'note', row, String(Data.allGames().filter(function (g) { return g.group === n.id; }).length));
-      }
+      else if (count >= 0) el('span', 'note', row, String(count));
       hover(row, Z.GAMES, -300 - f++);
     });
   }
@@ -1232,9 +1233,9 @@
       whenBox(row, g, now);
       if (game) gameMark(game, el('span', 'kind', row));
       teamsBox(row, g);
-      el('div', 'league', row, g.league);
-      // Where to watch: an esports championship's official stream, or ESPN's channels (in their country)
-      if (g.watch) el('div', 'watch', row, g.watchIn ? g.watchIn.toUpperCase() + ' · ' + g.watch : g.watch);
+      // The league, then where to watch: an esports championship's official stream, or ESPN's channels (in their
+      // country); the team names keep the whole width.
+      el('div', 'league', row, [g.league, g.watchIn ? g.watchIn.toUpperCase() : '', g.watch || ''].filter(function (x) { return x; }).join(' · '));
       fitTeams(row);
       hover(row, Z.GAMES, i);
     }
@@ -1546,6 +1547,7 @@
         cells = el('div', 'cells', content);
       }
       var t = favCells[i], c = el('div', 'fcard', cells), logo = el('div', 'logo', c), game = kindGame(t.kind);
+      logo.setAttribute('data-mono', t.name.slice(0, 3).toUpperCase());
       if (!teamLogo(logo, t.kind === 'football' ? t.id : '', t.logo, t.logoL)) el('span', 'mono', logo, t.name.slice(0, 3).toUpperCase());
       el('div', 'nm', c, t.name);
       if (q) el('div', 'sub', c, [game ? gameName(game) : '', t.leagueName || ''].filter(function (x) { return x; }).join(' · '));
@@ -1721,7 +1723,11 @@
     var img = el('img', '', box), at = 0;
     img.onerror = function () {   // the next size or version; none left: no logo
       if (++at < tries.length) img.src = tries[at];
-      else if (img.parentNode) img.parentNode.removeChild(img);
+      else if (img.parentNode) {   // none: no logo, or the box's 3-letter tile (data-mono) when it has one
+        var box = img.parentNode, mono = box.getAttribute('data-mono');
+        box.removeChild(img);
+        if (mono) el('span', 'mono', box, mono);
+      }
     };
     img.src = tries[0];
     return img;
