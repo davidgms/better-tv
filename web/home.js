@@ -1204,10 +1204,10 @@
     treeNodes().forEach(function (n) {
       if (n.t === 'title') { sectTitle(holder, n.label).setAttribute('data-key', 'title'); return; }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
-      // An open sport or region: a line under it, while it's open; the chosen league (or Tudo): its fill.
-      var open = (n.t === 'all' && chosen.t === 'all') || (n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region)));
-      var on = n.key === chosen.key && n.t === 'league';
-      var row = el('div', 'node d' + n.depth + (open ? ' open' : '') + (on ? ' on' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
+      // A line under Tudo or the chosen league, and under an open sport or region while it's open.
+      var open = n.key === chosen.key && (n.t === 'all' || n.t === 'league') ||
+        (n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region)));
+      var row = el('div', 'node d' + n.depth + (open ? ' open' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
       var state = nodeState(n);
       row.setAttribute('data-key', n.key);
       if (n.t === 'sport') gameMark(n.game, el('span', 'mark', row));
