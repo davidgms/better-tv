@@ -1447,7 +1447,7 @@
       var act = el('div', 'act', m);
       if (it.note) el('span', 'note', act, it.note);
       if (it.app) {
-        var k = shelfKey(it.app), ic = el('span', 'ic', act), src = logos[it.app.id] || it.app.icon;
+        var k = shelfKey(it.app), ic = el('span', 'ic', act), src = (logos[it.app.id] && logos[it.app.id].src) || it.app.icon;
         ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
         if (src) el('img', '', ic).src = src;
         act.appendChild(document.createTextNode(it.label));
