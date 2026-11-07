@@ -400,8 +400,28 @@
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && i === index);
     var holder = sheet.querySelector('.rows');
     if (!holder) return;
+    if (sheet.id === 'settings') { scrollSettings(holder, rows[index]); return; }
     var visible = 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 78) + 'px)';
+  }
+
+  /** Home Settings scrolls in px (its section titles): as little as keeps the focused row in view, and its title too
+   *  when it's the first row of its section; then on to where an item starts (a title or a row), so the top edge never
+   *  cuts one: down to the next start, up to the one before. At the end that may leave room below the last row. */
+  function scrollSettings(holder, row) {
+    var h = holder.parentNode.offsetHeight, max = Math.max(0, holder.offsetHeight - h), to = settingsOff, i;
+    if (row) {
+      var prev = row.previousSibling, top = prev && hasClass(prev, 'sect') ? prev.offsetTop : row.offsetTop;
+      if (top < to) to = top;
+      if (row.offsetTop + 70 > to + h) to = row.offsetTop + 70 - h;
+    }
+    var items = holder.children;
+    for (i = 0; i < items.length; i++) if (items[i].offsetTop >= max) { max = items[i].offsetTop; break; }   // the end snaps too
+    to = Math.max(0, Math.min(max, to));
+    if (to > settingsShown) { for (i = 0; i < items.length; i++) if (items[i].offsetTop >= to) { to = items[i].offsetTop; break; } }
+    else if (to < settingsShown) { for (i = items.length - 1; i >= 0; i--) if (items[i].offsetTop <= to) { to = items[i].offsetTop; break; } }
+    settingsOff = settingsShown = to;
+    holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-to) + 'px)';
   }
 
   function nearest(nodes, x) {
@@ -1774,45 +1794,56 @@
 
   // MARK: - Home Settings
 
+  /** The rows of Home Settings, in sections: a section's first row carries its title (title), the rows that only
+   *  matter while a switch is on carry its name (kid) and are left out while it's off. */
   function settingRows() {
-    var unit = Prefs.temperature(), theme = Prefs.theme();
+    var unit = Prefs.temperature();
     var auto = tr('Automatic'), picked = pickedLanguage();
     var rows = [
-      {label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true, language: true,
-        step: function (d) { if (d >= 0) openLanguages(); }},
-      {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
-      {label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
-      {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
-      {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
+      {title: tr('section|General'), label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true,
+        language: true, step: function (d) { if (d >= 0) openLanguages(); }},
       {label: tr('Mode'), value: Prefs.light() ? tr('mode|Light') : tr('mode|Dark'),
         step: function () { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }},
-      {label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
-        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }},
-      {label: tr('Dim'), value: dimName(),
+      {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
+      {title: tr('section|Display'), label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
         step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
-      {label: tr('Weather widget'), toggle: Prefs.weather(),
-        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); renderStatus(); }},
-      {label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
-        step: function (d) { if (d >= 0) openCities(); }},
-      {label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
-        step: function (d) { cycle('forecast', ['hours', 'days'], Prefs.forecast(), d); renderPanels(); }},
-      {label: tr('Quotes widget'), toggle: Prefs.quotes(),
-        step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
+      {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {title: tr('section|Games'), label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
+      {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
+      {title: tr('Weather'), label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
+        step: function () { switchKids('weather', 'weather', 3); renderPanels(); renderStatus(); }}
     ];
+    if (Prefs.weather()) {
+      rows.push({kid: 'weather', label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
+        step: function (d) { if (d >= 0) openCities(); }});
+      rows.push({kid: 'weather', label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
+        step: function (d) { cycle('forecast', ['hours', 'days'], Prefs.forecast(), d); renderPanels(); }});
+      rows.push({kid: 'weather', label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
+        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }});
+    }
+    rows.push({title: tr('Crypto'), label: tr('Quotes widget'), toggle: Prefs.quotes(), opensKids: 'quotes',
+      step: function () { switchKids('quotes', 'quotes', Data.currency === 'BRL' ? 4 : 3); Data.settingsChanged(); }});
     var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
-    var count = Data.currency === 'BRL' ? 4 : 3;
+    var count = Prefs.quotes() ? (Data.currency === 'BRL' ? 4 : 3) : 0;
     for (var i = 0; i < count; i++) {
       (function (i) {
-        rows.push({label: names[i], toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
-          step: function () { if (Prefs.quotes()) { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); } }});
+        rows.push({kid: 'quotes', label: names[i], toggle: Prefs.coin(i),
+          step: function () { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); }});
       })(i);
     }
     // The picks (TMDB) are off on this home screen, and so are their settings.
-    rows.push({label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }});
+    rows.push({title: tr('section|TV'), label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }});
     if (TV.canOpenSettings) rows.push({label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }});
     return rows;
+  }
+
+  /** A switch that opens rows: flips it, and the next render opens or closes them (count: how many). */
+  function switchKids(pref, kids, count) {
+    var on = !Prefs[pref]();
+    Prefs.set(pref, on);
+    settingsAnim = {kids: kids, on: on, count: count};
   }
 
   function cycle(name, values, current, d) {
@@ -1822,17 +1853,33 @@
 
   var rowsNow = [];
 
+  // A switch that opens rows (Weather, Quotes): set by its step, so the next render opens or closes them in an
+  // accordion, transform and opacity only; lite TVs (no transitions) get the end state at once.
+  var settingsAnim = null, settingsOff = 0, settingsShown = 0;   // the scroll wanted, and the one on screen
+
   function renderSettings() {
-    var box = $('settings').firstChild;
+    var box = $('settings').firstChild, anim = settingsAnim;
+    settingsAnim = null;
+    if (anim && !anim.on && !anim.faded && !/\blite\b/.test(document.documentElement.className)) {
+      var going = box.querySelectorAll('.row.kid-' + anim.kids);   // off: its rows fade out first, then go
+      if (going.length) {
+        for (var g = 0; g < going.length; g++) setClass(going[g], 'going', true);
+        anim.faded = true;
+        settingsAnim = anim;
+        setTimeout(function () { if (settingsAnim === anim && st.zone === Z.SETTINGS) renderSettings(); }, 120);
+        return;
+      }
+    }
     box.innerHTML = '';
     var title = el('div', 'title', box);
     sym('settings', title);
     title.appendChild(document.createTextNode(tr('Home Settings')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     rowsNow = settingRows();
-    list.style.height = Math.min(rowsNow.length, 9) * 78 + 'px';
     for (var i = 0; i < rowsNow.length; i++) {
-      var r = rowsNow[i], row = el('div', 'row' + (r.dim ? ' dim' : ''), holder, r.label);
+      var r = rowsNow[i];
+      if (r.title) el('span', '', el('div', 'line', el('div', 'sect' + (i ? '' : ' first'), holder)), r.title);
+      var row = el('div', 'row' + (r.kid ? ' kid-' + r.kid : ''), holder, r.label);
       if (r.toggle !== undefined) setClass(el('div', 'toggle', row), 'on', r.toggle);
       else {
         var v = el('span', 'value', row);
@@ -1842,13 +1889,48 @@
       }
       hover(row, Z.SETTINGS, i);
     }
+    list.style.height = Math.min(702, holder.offsetHeight) + 'px';   // 9 rows at most; titles count in px
+    holder.style.webkitTransition = holder.style.transition = 'none';   // the new list starts where the old one was
+    holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-settingsOff) + 'px)';
     el('div', 'hint', box, tr('OK or the arrows change the value.'));
+    if (anim) accordion(holder, anim);
+    holder.offsetHeight;   // a layout now: the start applies before the transitions come back
+    holder.style.webkitTransition = holder.style.transition = '';
     updateFocus();
+  }
+
+  /** Rows of a switch just in (on: they fade in, the ones below slide down to them) or just gone (the ones below slide up). */
+  function accordion(holder, anim) {
+    var kids = holder.querySelectorAll('.row.kid-' + anim.kids), sw = null, n = anim.on ? kids.length : anim.count;
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].opensKids === anim.kids) sw = holder.querySelectorAll('.row')[i];
+    if (!sw || !n) return;
+    var after = anim.on ? kids[kids.length - 1] : sw, moved = [], node;
+    for (node = after.nextSibling; node; node = node.nextSibling) moved.push(node);
+    var start = function (e, dy, fade) {
+      e.style.webkitTransition = e.style.transition = 'none';
+      if (dy) e.style.webkitTransform = e.style.transform = 'translateY(' + dy + 'px)';
+      if (fade) e.style.opacity = '0';
+    };
+    for (i = 0; i < moved.length; i++) start(moved[i], (anim.on ? -1 : 1) * n * 78);
+    if (anim.on) for (i = 0; i < kids.length; i++) start(kids[i], 0, true);
+    holder.offsetHeight;   // a layout now, as above
+    var all = moved.concat(anim.on ? [].slice.call(kids) : []);
+    for (i = 0; i < all.length; i++) {
+      all[i].style.webkitTransition = all[i].style.transition = '';
+      all[i].style.webkitTransform = all[i].style.transform = '';
+      all[i].style.opacity = '';
+    }
+    if (anim.on) {   // the block in view, as far as the switch can stay on screen
+      var list = holder.parentNode, last = kids[kids.length - 1];
+      var want = last.offsetTop + 70 - list.offsetHeight;
+      settingsOff = Math.max(settingsOff, Math.min(want, sw.previousSibling ? sw.previousSibling.offsetTop : sw.offsetTop));   // its title stays
+    }
   }
 
   function openSettings() {
     st.zone = Z.SETTINGS;
     st.row = 0;
+    settingsOff = settingsShown = 0;
     renderSettings();
     setClass($('settings'), 'open', true);
     updateFocus();
