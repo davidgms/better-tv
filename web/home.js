@@ -1270,13 +1270,13 @@
         var row = el('div', 'row', holder), watch = watchParts(g.watch);
         whenBox(row, g, now);
         teamsBox(row, g);
-        // The league, then where to watch: a streaming app's small mark at the row's right (Twitch, YouTube), ESPN's
-        // channels in words (in their country); the team names keep the whole width.
-        el('div', 'league', row, [g.league, g.watchIn && watch.text.length ? g.watchIn.toUpperCase() : ''].concat(watch.text).filter(function (x) { return x; }).join(' · '));
+        // The league, then where to watch: the services' small marks at the row's right (3 at most), the rest in words,
+        // after the country ESPN's channels are in ("US"); the team names keep the whole width.
+        el('div', 'league', row, [g.league, g.watchIn && g.watch ? g.watchIn.toUpperCase() : ''].concat(watch.text).filter(function (x) { return x; }).join(' · '));
         if (watch.marks.length) {
           row.className += ' w' + watch.marks.length;
           var marks = el('span', 'watch', row);
-          for (var k = 0; k < watch.marks.length; k++) { var b = el('span', 'wm', marks); b.style.background = watch.marks[k][1]; sym(watch.marks[k][0], b); }
+          for (var k = 0; k < watch.marks.length; k++) markTile(watch.marks[k], 'wm', marks);
         }
         fit.push(row);
         hover(row, Z.GAMES, i);
@@ -1371,16 +1371,43 @@
 
   var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
   // The streaming apps' small marks in the menu, by the app's title: the TV's icon is the full logo, words and all.
-  var APP_MARKS = {twitch: ['twitch', '#9146FF'], youtube: ['youtube', '#FF0000']};
+  // Where to watch: each service's or channel's small mark (assets/symbols, tools/brand_marks.mjs), its tile's color and
+  // the mark's (white when not given), by its name in letters and digits only ("ESPN+" espn, "HBO Max" hbomax).
+  var MARKS = {twitch: ['twitch', '#9146FF'], youtube: ['youtube', '#FF0000'], appletv: ['appletv', '#000000'],
+    hbomax: ['hbomax', '#002BE7'], max: ['hbomax', '#002BE7'], nbc: ['nbc', '#222222'], nbcsports: ['nbc', '#222222'],
+    peacock: ['peacock', '#000000'], netflix: ['netflix', '#000000', '#E50914'], paramount: ['paramount', '#0064FF'],
+    dazn: ['dazn', '#0C0C0C'], fox: ['fox', '#000000'], foxsports: ['fox', '#000000'], fs1: ['fox', '#000000'],
+    fs2: ['fox', '#000000'], cbs: ['cbs', '#033963'], cbssports: ['cbs', '#033963'], cbssn: ['cbs', '#033963'],
+    kick: ['kick', '#0B0E0F', '#53FC19'], fubo: ['fubo', '#C83D1E'], fubotv: ['fubo', '#C83D1E'], sky: ['sky', '#0072C9'],
+    skysports: ['sky', '#0072C9'], f1tv: ['f1', '#E10600'], nbatv: ['nba', '#1D428A'], nbaleaguepass: ['nba', '#1D428A'],
+    mlbtv: ['mlb', '#041E42'], mlbnetwork: ['mlb', '#041E42'], nhlnetwork: ['nhl', '#000000'], nhltv: ['nhl', '#000000'],
+    bilibili: ['bilibili', '#00A1D6'], facebook: ['facebook', '#0866FF'], hulu: ['hulu', '#1CE783', '#0B0C0F'],
+    espn: ['espn', '#CC0000'], globo: ['globo', '#0A5BD8'], globoplay: ['globo', '#0A5BD8'], tvglobo: ['globo', '#0A5BD8'],
+    primevideo: ['primevideo', '#00A8E1'], amazonprimevideo: ['primevideo', '#00A8E1'], disney: ['disney', '#01147C']};
 
-  /** A game's "where to watch" ("Twitch riotgames · YouTube LoL Esports", "NBA TV · DAZN IND"): the streaming apps
-   *  with a mark, once each, and the rest in words. */
+  /** The mark for a name: the whole name, then its first word ("Twitch riotgames"); ESPN's channels all (ESPN2, ESPNU). */
+  function markFor(name) {
+    var all = plain(name || '').replace(/[^a-z0-9]/g, ''), first = plain((name || '').split(' ')[0]).replace(/[^a-z0-9]/g, '');
+    return MARKS[all] || MARKS[first] || (/^espn/.test(all) ? MARKS.espn : null);
+  }
+
+  /** A mark's tile: the brand's color, its mark on it. */
+  function markTile(mark, cls, parent) {
+    var t = el('span', cls, parent), s;
+    t.style.background = mark[1];
+    s = sym(mark[0], t);
+    if (mark[2]) s.style.color = mark[2];
+    return t;
+  }
+
+  /** A game's "where to watch" ("Twitch riotgames · YouTube LoL Esports", "ESPN+ · Apple TV"): the services with a
+   *  mark, once each (3 at most), and the rest in words. */
   function watchParts(watch) {
     var out = {marks: [], text: []};
     (watch || '').split(' · ').forEach(function (part) {
       if (!part) return;
-      var mark = APP_MARKS[plain(part.split(' ')[0]).replace(/[^a-z]/g, '')];
-      if (!mark) out.text.push(part); else if (out.marks.indexOf(mark) < 0) out.marks.push(mark);
+      var mark = markFor(part);
+      if (!mark) out.text.push(part); else if (out.marks.indexOf(mark) < 0 && out.marks.length < 3) out.marks.push(mark);
     });
     return out;
   }
@@ -1466,10 +1493,13 @@
       var act = el('div', 'act', m);
       if (it.note) el('span', 'note', act, it.note);
       if (it.app) {
-        var k = shelfKey(it.app), ic = el('span', 'ic', act), src = (logos[it.app.id] && logos[it.app.id].src) || it.app.icon;
-        var mark = APP_MARKS[plain(it.app.title).replace(/[^a-z]/g, '')];
-        ic.style.background = mark ? mark[1] : k ? k[3][0] : it.app.color || '#3E3B44';
-        if (mark) sym(mark[0], ic); else if (src) el('img', '', ic).src = src;
+        var mark = markFor(it.app.title);   // its small mark; the TV's icon is the full logo, words and all
+        if (mark) markTile(mark, 'ic', act);
+        else {
+          var k = shelfKey(it.app), ic = el('span', 'ic', act), src = (logos[it.app.id] && logos[it.app.id].src) || it.app.icon;
+          ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
+          if (src) el('img', '', ic).src = src;
+        }
         act.appendChild(document.createTextNode(it.label));
       } else if (it.remind) {
         bell(act, Prefs.reminded(gameId(g)));
