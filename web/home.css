@@ -1014,6 +1014,11 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .node.open.focus::after { display: none; }
 #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
 #gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
+/* A section's title (Automobilismo, Ginástica, eSports): an accordion, one open at a time; its chevron down when open. */
+#gamespage .node.shead { height: 56px; line-height: 56px; margin-top: 12px; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; color: #A9A5B0; }
+#gamespage .node.shead .chev { position: absolute; right: 18px; top: 17px; width: 22px; height: 22px; -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+#gamespage .node.shead.opened .chev { -webkit-transform: none; transform: none; }
+#gamespage .node.shead.focus { color: #FFFFFF; }
 #gamespage .node.focus .note, #gamespage .node.focus.dead .label, #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
 /* Section titles (as Home Settings'): the tree's eSports, the list's path and its leagues. */
 #gamespage .sect { height: 56px; padding: 18px 24px 0 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
@@ -1445,6 +1450,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gamespage .node.d1.open::after, .light #gamespage .node.d2.open::after { background: #9C7AE6; }
 .light #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #9C7AE6; color: #FFFFFF; }
 .light #gamespage .node.dead .label, .light #gamespage .node.dead .note { color: #76698C; }
+.light #gamespage .node.shead { color: #3A2F4A; }
+.light #gamespage .node.shead.focus { color: #FFFFFF; }
 .light #gamespage .node.focus .note, .light #gamespage .node.focus.dead .label, .light #gamespage .node.focus.dead .note { color: rgba(255, 255, 255, 0.82); }
 .light #gamespage .sect .line { color: #3A2F4A; }
 .light #gamespage .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
