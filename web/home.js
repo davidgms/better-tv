@@ -1858,10 +1858,11 @@
   /** Both teams' names give way alike, so neither is cut to a stub and a favorite's star after them stays. Again as
    *  each logo arrives: a logo still loading takes no room yet. */
   function fitTeams(row) {
-    if (row.className === 'game') { rollTeams(row); return; }   // the home card: long names roll instead
     var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
-    if (names.length < 2) return;   // a race: its name, the CSS ellipsis
-    squeeze(teams, names);
+    if (!teams) return;
+    if (row.className === 'game') rollTeams(row);   // the home card: long names roll instead
+    else if (names.length < 2) return;   // a race: its name, the CSS ellipsis
+    else squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
     // A logo still loading takes no room yet: fitted again when it comes, unless its room is kept (sq)
     for (var i = 0; i < imgs.length; i++) if (!imgs[i].complete && imgs[i].className !== 'sq') imgs[i].addEventListener('load', function () { refitLater(row); });
