@@ -1,0 +1,10 @@
+The streaming services' and channels' marks (made by tools/brand_marks.mjs) come from:
+
+- Simple Icons (https://simpleicons.org), CC0 1.0: appletv, hbomax, nbc, netflix, paramount, dazn, fox, cbs, kick, fubo,
+  sky, f1, nba, mlb, nhl, bilibili, facebook; twitch (tools/svg_symbols.mjs).
+- CoreUI Brands (https://github.com/coreui/coreui-icons), CC0 1.0: hulu.
+- theSVG (https://github.com/glincker/thesvg), MIT: espn, peacock, globo.
+- Streamline Logos (https://www.streamlinehq.com/icons/logos), CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/): primevideo, disney. Made one color and resized.
+
+The marks are the trademarks of their owners and only say where a game is shown.

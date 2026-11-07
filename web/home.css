@@ -985,6 +985,7 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .row .wm .sym { display: block; width: 24px; height: 24px; margin: 6px; color: #FFFFFF; }
 #gamespage .row.w1 .teams, #gamespage .row.w1 .league { margin-right: 84px; }
 #gamespage .row.w2 .teams, #gamespage .row.w2 .league { margin-right: 130px; }
+#gamespage .row.w3 .teams, #gamespage .row.w3 .league { margin-right: 176px; }
 #gamespage .row .league { margin-right: 28px; font-size: 22px; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gamespage .none { padding: 60px 0; text-align: center; font-size: 28px; color: #A9A5B0; }
 /* The tree on the left: sports and esports, a sport's regions, a region's leagues (home.js treeNodes). */
