@@ -838,7 +838,8 @@ var Data = (function () {
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
       out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
-        aId: teams[0].team.id, bId: teams[1].team.id, aLogo: teamLogo(teams[0].team), bLogo: teamLogo(teams[1].team),
+        aId: kind === 'football' ? teams[0].team.id : '', bId: kind === 'football' ? teams[1].team.id : '',   // ids: football's logos
+        aLogo: teamLogo(teams[0].team), bLogo: teamLogo(teams[1].team),
         league: leagueName(ev[i].league), kind: kind || 'football', group: team});
     }
     return out;
@@ -1123,10 +1124,35 @@ var Data = (function () {
           var k = ESPN_KINDS[c.sport], id = /~t:(\d+)/.exec(c.uid || '');
           if (!k || (kind && k !== kind)) return;
           list.push({kind: k, name: c.displayName, logo: espnSmall((c.image && (c.image.defaultDark || c.image['default'])) || ''),
-            logoL: espnSmall((c.image && c.image['default']) || ''), id: id ? id[1] : '', sport: c.sport, league: c.defaultLeagueSlug || ''});
+            logoL: espnSmall((c.image && c.image['default']) || ''), id: id ? id[1] : '', sport: c.sport, league: c.defaultLeagueSlug || '',
+            leagueName: c.subtitle || ''});
         });
       });
       answer(err, list);
+    });
+  }
+
+  /** A sport's main league in the TV's region (the catalog's first there, else its first): its teams for the
+   *  favorites page, in done(err, {name, teams}), kept a week. */
+  function mainTeams(kind, done) {
+    var game = kindOf(kind), mine = regions()[0], league = null;
+    (game.leagues || []).forEach(function (l) { if (!league && !l.tsdb && regionOf(l.id) === mine) league = l; });
+    league = league || (game.leagues || []).filter(function (l) { return !l.tsdb; })[0];
+    if (!game.sport || !league) { done(new Error('none'), null); return; }
+    var kept = stored('teams.' + league.id);
+    if (kept && Date.now() - kept.at < 7 * 86400000) { done(null, kept.data); return; }
+    // The league's table: ESPN's team list sends no CORS header, the table does (and has every team, with its logo).
+    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + league.id + '/standings', {}, function (err, body) {
+      var entries = [];
+      ((body && body.children) || [body || {}]).forEach(function (c) { entries = entries.concat((c.standings && c.standings.entries) || []); });
+      if (err || !entries.length) { done(err || new Error('empty'), null); return; }
+      var data = {name: league.name, teams: entries.map(function (x) {
+        var t = x.team || {}, logo = (t.logos || [])[0];
+        return {kind: kind, name: t.displayName || t.name, id: t.id, logo: logo ? espnSmall(logo.href) : '', logoL: '',
+          sport: game.sport, league: league.id, leagueName: league.name};
+      })};
+      store('teams.' + league.id, {at: Date.now(), data: data});
+      done(null, data);
     });
   }
 
@@ -1177,6 +1203,14 @@ var Data = (function () {
     /** One league's games now, for the games page (on demand): done(err, games); allGames has them too. */
     leagueGames: leagueNow,
     searchTeams: searchTeams,
+    mainTeams: mainTeams,
+    /** How long until Liquipedia can be asked again (its 30 s between pages): the games page counts it down. */
+    wikiWait: function () { return Math.max(0, wikiNext - Date.now()); },
+    /** An esports game's matches, or a sports league's games, loaded already (opened, or followed). */
+    loaded: function (kind, id) {
+      var game = kindOf(kind), key = game.wiki ? 'wiki:' + kind : id;
+      return !!opened[key] || (!!sports && sports.games.some(function (g) { return g.kind === kind && (game.wiki || g.group === id); }));
+    },
     /** A championship turned on or off: its games come now. */
     leaguesChanged: function () { sportsAgain = fetchingSports; if (sports) sports.at = 0; refreshSports(); changed(); },
     settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },

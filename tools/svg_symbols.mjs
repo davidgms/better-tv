@@ -13,6 +13,14 @@ const icons = { wifi_0: svg(0), wifi_1: svg(1), wifi_2: svg(2), wifi_3: svg(3), 
   key_lr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16" width="180" height="96"><path d="M8 0L0 8l8 8zM22 0l8 8-8 8z" fill="#fff"/></svg>`,
   key_back: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168" fill="none" stroke="#fff"
     stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>` };
+// The games page's states and the first-run choice's points (the canvas's own strokes).
+const stroke = (d, w) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="168" height="168" fill="none" stroke="#fff" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+Object.assign(icons, {
+  warning: stroke('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.3"/>'),
+  globe: stroke('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  search_x: stroke('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8.3 8.3l4.4 4.4M12.7 8.3l-4.4 4.4"/>'),
+  pt_plus: stroke('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
+  pt_minus: stroke('<path d="M12 7v6M12 17.5v.5"/>', 2.6) });
 const SIZE = { key_lr: [180, 96] };
 const page = (await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p => p.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
