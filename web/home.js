@@ -1,7 +1,7 @@
 /*
- * The home screen for web-app TVs (LG webOS, Samsung Tizen), with the Android app's design and behavior (HomeView):
+ * The home screen for web-app TVs (LG webOS), with the Android app's design and behavior (HomeView):
  *  - top: the "For You" title and the tabs (Explore, Movies, Shows); icon-only glass buttons at the right (Live TV,
- *    HDMI Inputs, Settings) and the crypto quotes at the end of the tab row;
+ *    HDMI Inputs, Settings);
  *  - three picks for this hour in the selected tab; the background is the focused one's photo, blurred, almost white;
  *  - the glass shelf with the apps; ↓ opens the drawer (inputs, shortcuts, weather, prices); ↑ or Back closes it;
  *  - a night look from sunset to sunrise; a screensaver after a few idle minutes.
@@ -34,7 +34,7 @@
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 32 32');
-    // Old WebKit (Tizen 2) draws an SVG without them at 300×150; the CSS still sets the size everywhere it's shown.
+    // Old WebKit draws an SVG without them at 300×150; the CSS still sets the size everywhere it's shown.
     svg.setAttribute('width', '15');
     svg.setAttribute('height', '15');
     for (var k = 0; k < c.length; k++) {
@@ -57,7 +57,7 @@
 
   /**
    * The 1920 × 1080 stage fills the window (on the TV it already is 1920 × 1080). A TV's window only gets shorter for
-   * the keyboard (Samsung's resizes it while the city or key field has focus): there the stage keeps its width and the
+   * the keyboard (while the city or key field has focus): there the stage keeps its width and the
    * keyboard covers its bottom, as in other apps. Fitted to the short window, it shrank into the top left beside a white
    * band (#399).
    */
@@ -367,7 +367,6 @@
     }
     list = $('buttons').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === list[i].topIndex);
-    setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
     layoutCards();
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
@@ -502,7 +501,7 @@
     return (r.left + r.right) / 2;
   }
 
-  // MARK: - Top: title, tabs, buttons, quotes
+  // MARK: - Top: title, tabs, buttons
 
   var TAB_KIND = [null, 'movie', 'tv'];
 
@@ -546,17 +545,6 @@
     sym('settings', r);
     el('div', 'tip', r, tr('light|Settings'));
     hover(r, Z.TOP, SETTINGS_BUTTON);
-  }
-
-  function renderQuotes() {
-    var q = $('quotes'), coins = Data.activeCoins();
-    q.innerHTML = '';
-    for (var i = 0; i < coins.length; i++) {
-      var item = el('span', 'q', q);
-      if (Data.prices[coins[i]] == null) { skeleton(item, true); continue; }   // not loaded yet
-      coin(coins[i], item);
-      el('span', '', item, Data.compact(Data.prices[coins[i]]));
-    }
   }
 
   // MARK: - Picks and background
@@ -1628,7 +1616,7 @@
     }
     if (!list.length) {
       if (Prefs.favOnly('Page') && !gamesPageQuery) noFavGames(holder);
-      else if (chosen.t === 'all') el('div', 'none', holder, tr('No games found.') + ' ' + tr('More championships: Home Settings → Next games.'));
+      else if (chosen.t === 'all') el('div', 'none', holder, tr('No games found.') + ' ' + tr('More championships: Home Settings › Next games.'));
       else problem(holder, 'globe', tr('No games in the next 3 weeks'), tr('Pick another region or championship.'), false);
       return;
     }
@@ -2385,7 +2373,6 @@
     platter.style.width = (width + 2 * pad) + 'px';
     platter.style.top = (814 + 126 - th) + 'px';
     platter.style.height = (th + 2 * pad) + 'px';
-    $('quotes').style.right = (1920 - left - width) + 'px';
     var tiles = $('tiles');
     tiles.innerHTML = '';
     tileStep = tw + gap;
@@ -2451,7 +2438,7 @@
     drawerInputs = drawerItems.length;
     drawerItems.push({label: tr('All Apps'), symbol: 'apps', run: openApps});
     drawerItems.push({label: tr('Home Settings'), symbol: 'settings', run: openSettings});
-    if (TV.canOpenSettings) drawerItems.push({label: tr('TV Settings'), symbol: 'tv_settings', run: tvSettings});
+    drawerItems.push({label: tr('TV Settings'), symbol: 'tv_settings', run: tvSettings});
     var n = drawerItems.length, gap = 18, groupGap = 56, groups = drawerInputs > 0 && drawerInputs < n ? 2 : 1;
     var tw = Math.min(230, (1760 - Math.max(0, n - groups) * gap - (groups - 1) * groupGap) / Math.max(1, n));
     var xPos = 80;
@@ -2738,7 +2725,7 @@
     }
     // The picks (TMDB) are off on this home screen, and so are their settings.
     rows.push({title: tr('section|TV'), label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }});
-    if (TV.canOpenSettings) rows.push({label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }});
+    rows.push({label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }});
     return rows;
   }
 
@@ -3121,7 +3108,7 @@
     }
     return tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.") + '\n'
       + tr('Free, and it takes two minutes:') + '\n1. ' + tr('Create an account at themoviedb.org.')
-      + '\n2. ' + tr('Open Settings → API and request a developer key.');
+      + '\n2. ' + tr('Open Settings › API and request a developer key.');
   }
 
   function renderKey() {
@@ -3255,7 +3242,7 @@
     else askRemoveKey(true);
   }
 
-  // MARK: - About this TV: what to quote when reporting a problem, without LG's or Samsung's slow menus
+  // MARK: - About this TV: what to quote when reporting a problem, without LG's slow menus
 
   function renderAbout(info) {
     var box = $('about').firstChild;
@@ -3272,7 +3259,7 @@
     }
   }
 
-  /** A long value (Samsung's firmware) gets smaller instead of running over its label, and ends in "…" if even the smallest size is too wide. */
+  /** A long value (the firmware) gets smaller instead of running over its label, and ends in "…" if even the smallest size is too wide. */
   function fitValue(row, label, value) {
     var room = row.clientWidth - label.offsetWidth - 2 * 24 - 24;   // the row's padding, and a gap after the label
     for (var size = 30; value.offsetWidth > room && size > 18; size -= 2) value.style.fontSize = size - 2 + 'px';
@@ -3435,8 +3422,7 @@
 
   // MARK: - Opening things
 
-  /** Nuvio, when the TV has it: picks can open on its page there (Home Settings, Open picks in). LG only for now:
-   *  Samsung's launch passes no data, so Nuvio would open on its Home. */
+  /** Nuvio, when the TV has it: picks can open on its page there (Home Settings, Open picks in). LG only. */
   function nuvio() {
     if (TV.name !== 'webos') return null;
     for (var i = 0; i < apps.length; i++) if (/nuvio/i.test(apps[i].id) || /^nuvio\b/i.test(apps[i].title)) return apps[i];
@@ -3949,13 +3935,13 @@
 
   /**
    * In a text field, the keys type (← → move in the text, Delete erases). OK or the keyboard's Done searches (or saves); Back,
-   * its Cancel or ↑ ↓ leave the field. Samsung's keyboard sends Done as 65376 and Cancel as 65385. True: handled here.
+   * its Cancel or ↑ ↓ leave the field. True: handled here.
    */
   function typing(k) {
     var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.GAMES ? 'gamespage' : st.zone === Z.FAVS ? 'favpage' : '';
     if (!sheet || !typingIn(sheet)) return false;
-    if (k === TV.keys.ok || k === 65376) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.KEY) saveKey(); else closeField(sheet); }
-    else if (k === TV.keys.back || k === 27 || k === 65385) { closeField(sheet); updateFocus(); }
+    if (k === TV.keys.ok) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.KEY) saveKey(); else closeField(sheet); }
+    else if (k === TV.keys.back || k === 27) { closeField(sheet); updateFocus(); }
     else if (k === TV.keys.up || k === TV.keys.down) { closeField(sheet); move(0, k === TV.keys.up ? -1 : 1); }
     return true;   // anything else types into the field
   }
@@ -3966,7 +3952,6 @@
     renderRecent();
     renderStatus();
     renderTop();
-    renderQuotes();
     cards = [];
     renderCards();
     renderShelf();
@@ -4032,7 +4017,6 @@
   Data.onChange(function () {
     renderStatus();
     renderSports();
-    renderQuotes();
     renderCards();
     renderPanels();
     checkNight();
@@ -4055,7 +4039,6 @@
 
   window.addEventListener('resize', fit);
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
-  window.addEventListener('appcontrol', reopened);        // Samsung: the same
   // Changes made on the phone (order, on or off the TV, deleted) reach the banner within PHOTOS_EVERY. One small local
   // request, only while the home screen shows; the banner redraws only when the list changed.
   var PHOTOS_EVERY = 20000;

@@ -12,10 +12,8 @@ No root. Open source. Built with Claude Code.
 </div>
 
 > [!WARNING]
-> **Better TV is only fully tested on LG webOS** (an LG 50QNED80SRA on webOS 25). The Google TV and Samsung versions
-> of Free My TV are not in this repo. The parts of the home screen that Better TV didn't change may still work on
-> other TVs, but nobody tests that here: for Google TV, Android TV or Samsung, use
-> [Free My TV](https://github.com/simbasjungles/free-my-tv).
+> **Better TV supports only LG webOS** (tested on an LG 50QNED80SRA, webOS 25). For Google TV, Android TV, Samsung
+> or other TVs, use [Free My TV](https://github.com/simbasjungles/free-my-tv).
 
 ## What you get
 
