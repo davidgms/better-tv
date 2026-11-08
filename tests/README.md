@@ -8,3 +8,5 @@ No npm dependencies. Both run from the repo root and need Node 22+ (built-in Web
   If port 8090 is taken, the helper uses a free port and the built copy in `out/` is pointed at it.
 - `node tests/data.mjs`: unit tests for the pure helpers in `web/data.js` (Prefs, formatting, weather codes) in a
   node `vm` with stubs; builds the preview first if `out/webos` is missing. Offline, under a second.
+
+CI runs both in a separate `Tests` job (`.github/workflows/check.yml`), with `CHROME=google-chrome`.
