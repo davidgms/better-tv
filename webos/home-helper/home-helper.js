@@ -81,15 +81,21 @@ function toast(text) {
 function remotes() {
   // "N: Name=..." then "H: Handlers=... eventN" for each device
   var list = [], name = '';
-  fs.readFileSync('/proc/bus/input/devices', 'utf8').split('\n').forEach(function (line) {
-    var n = /^N: Name="(.*)"/.exec(line), h = /^H: Handlers=.*\b(event\d+)/.exec(line);
-    if (n) name = n[1];
-    if (h && /^LGE /.test(name)) list.push({ name: name, path: '/dev/input/' + h[1] });
-  });
+  try {
+    fs.readFileSync('/proc/bus/input/devices', 'utf8').split('\n').forEach(function (line) {
+      var n = /^N: Name="(.*)"/.exec(line), h = /^H: Handlers=.*\b(event\d+)/.exec(line);
+      if (n) name = n[1];
+      if (h && /^LGE /.test(name)) list.push({ name: name, path: '/dev/input/' + h[1] });
+    });
+  } catch (e) { log('cannot read the input devices: ' + e.code); }
   return list;
 }
 
+var reading = {};   // device paths being read now
+
 function listen(device, home) {
+  if (reading[device.path]) return;
+  reading[device.path] = true;
   var stream = fs.createReadStream(device.path);
   stream.on('data', function (chunk) {
     for (var at = 0; at + SIZE <= chunk.length; at += SIZE) {
@@ -99,6 +105,7 @@ function listen(device, home) {
     }
   });
   stream.on('error', function (e) { log('cannot read ' + device.path + ' (' + device.name + '): ' + e.code); });
+  stream.on('close', function () { delete reading[device.path]; });   // a remote that came back is picked up by the next scan
 }
 
 /** Masked client text frame (as webos/service/service.js sends them). */
@@ -191,11 +198,17 @@ function watchForeground(onApp) {
 }
 
 function main() {
+  // Nothing may stop the helper (the Home key): log and go on.
+  process.on('uncaughtException', function (e) { log('uncaught: ' + (e && e.stack || e)); });
+  process.on('unhandledRejection', function (e) { log('unhandled: ' + (e && e.stack || e)); });
   if (process.env.BTV_HOME_PID) fs.writeFileSync(process.env.BTV_HOME_PID, String(process.pid));
   // An update replaces this file: start the new one and leave (the Developer Mode user can't stop this process).
   // SIGKILL, not process.exit: exit waits for the reads on /dev/input, which block until a key press, and the old
   // process stays alive holding the photo port (seen on the TV: the new one got EADDRINUSE).
   fs.watchFile(__filename, { interval: 5000 }, function () {
+    // A file that doesn't load would leave no helper at all: keep this one running.
+    var ok = cp.spawnSync(process.execPath, ['--check', __filename], { timeout: 10000 });
+    if (ok.status !== 0) return log('updated, but the new file does not load: staying');
     log('updated: restarting');
     cp.spawn(process.execPath, [__filename], { detached: true, stdio: 'ignore' }).unref();
     process.kill(process.pid, 'SIGKILL');
@@ -204,7 +217,10 @@ function main() {
   var list = remotes();
   log('start pid ' + process.pid + ', arch ' + process.arch + ', delay ' + DELAY + ' ms, devices: ' +
     list.map(function (d) { return d.path + ' ' + d.name; }).join(', '));
-  list.forEach(function (d) { listen(d, function () { h.home(); if (askAgain) askAgain(); }); });
+  function onHome() { h.home(); if (askAgain) askAgain(); }
+  list.forEach(function (d) { listen(d, onHome); });
+  // A remote that reconnects gets a new device: look again now and then (a read of one small file).
+  setInterval(function () { remotes().forEach(function (d) { listen(d, onHome); }); }, 5 * 60000);
   watchForeground(h.foreground);
   // Photos sent from a phone, next to the log (the app's own folder is read-only): webos/home-helper/photos.js.
   // The game reminders, in a file next to the log too: they come from the home screen through the photo server.
@@ -322,10 +338,11 @@ function testPhotos(done) {
   var assert = require('assert'), http = require('http'), os = require('os'), path = require('path');
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-photos-'));
   var free = 600 * 1024 * 1024;
-  var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); });
-  function call(method, url, body, type, cb, origin) {
+  var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); }, null, { image: function (u, cb) { cb(404); } });
+  function call(method, url, body, type, cb, origin, host) {
     var headers = body ? { 'Content-Type': type || 'image/jpeg', 'Content-Length': body.length } : {};
     if (origin) headers.Origin = origin;
+    if (host) headers.Host = host;
     var req = http.request({ host: '127.0.0.1', port: p.server.address().port, method: method, path: url,
       headers: headers }, function (res) {
       var data = '';
@@ -349,6 +366,12 @@ function testPhotos(done) {
           var s = JSON.parse(body);
           assert.deepStrictEqual(s.photos, [name], 'the TV lists it');
           assert.deepStrictEqual(s.info[name], { date: '2018-03-25', place: 'São José, PR' }, 'with its day and place');
+          call('GET', '/api/img?u=%E0%A4%A', null, null, function (code) {
+            assert.strictEqual(code, 400, 'bad %-encoding is answered, not thrown');
+          });
+          call('GET', '/api/status', null, null, function (code) {
+            assert.strictEqual(code, 403, 'a Host that is a name gets nothing');
+          }, null, 'evil.com');
           assert.strictEqual(require('./photos').about('/p?date=2018-3-25&place=%E0'), null, 'a bad date or place is dropped');
           assert.strictEqual(s.used, jpeg.length);
           call('GET', '/api/sys', null, null, function (code, body) {
