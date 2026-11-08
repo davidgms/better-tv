@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Writes web/zones.js: each time zone's main city, with its country and position, from the
-tz database.
+"""Writes web/zones.js: each time zone's main city, with its country and position, from the tz database.
 
     python3 tools/make_zones.py                      # reads /usr/share/zoneinfo (macOS, Linux)
     python3 tools/make_zones.py path/to/zoneinfo
 
-The home screen uses it when it was built without a city (--generic, as in the GitHub release): the TV's time zone ("America/Sao_Paulo") gives the weather's
-city, and its country (BR) the currency and TMDB region.
+The home screen uses it when it was built without a city (--generic, as in the GitHub release): the TV's time zone
+("America/Sao_Paulo") gives the weather's city, and its country (BR) the currency and TMDB region.
 zone.tab and tzdata.zi are in the public domain.
 """
 import json

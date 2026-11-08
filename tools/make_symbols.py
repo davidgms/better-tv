@@ -1,5 +1,7 @@
 """Renders the icons (white PNGs with transparency) from the Material Symbols Rounded font.
-Usage: python3 -I make_symbols.py FONT.ttf CODEPOINTS OUT_DIR [EM_PX]"""
+Usage: python3 -I make_symbols.py FONT.ttf CODEPOINTS OUT_DIR [EM_PX]
+FONT.ttf is the Material Symbols Rounded font and CODEPOINTS its codepoints file, both from Google's
+material-design-icons repo (not in this repo)."""
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont

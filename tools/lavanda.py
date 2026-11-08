@@ -18,7 +18,7 @@ CSS = Path(__file__).resolve().parent.parent / "web" / "home.css"
 START = "/* MARK: - Lavanda (light mode): made by tools/lavanda.py from the rules above. Don't edit by hand. */"
 END = "/* end of Lavanda */"
 
-# dark → light. A color not here stays as it is (the plum of a focused button, the brand colors, white on plum).
+# dark → light. A color not here stays (the plum of a focused button, the brand colors, white on plum).
 COLORS = {
     "#0e0d10": "#E2D3F5", "#1c1428": "#CBB2EC", "#191222": "#E2D3F5",            # page, its shade, a tile's gap
     "#17161a": "#FFFFFF", "#1a191d": "#F5F0FA", "#26242b": "#E6DBF4",            # card, photo placeholders
@@ -30,7 +30,7 @@ COLORS = {
     "#a07ceb": "#9C7AE6", "#5a2e1a": "#F6D2BE",                                  # plum ring, a pressed row
     "#e8b04a": "#9A6200", "#30d158": "#1F8A3B", "#ff453a": "#C8261D",            # warning, prices up and down
     "#ff6b6f": "#C8261D",                                                        # a gauge at 85%, no connection
-    "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#3A2F4A",            # Free My TV's night text
+    "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#3A2F4A",
     "rgba(255,255,255,0.06)": "rgba(60, 30, 90, 0.12)", "rgba(255,255,255,0.07)": "rgba(28, 20, 38, 0.13)",
     "rgba(255,255,255,0.08)": "rgba(60, 30, 90, 0.12)", "rgba(255,255,255,0.14)": "rgba(28, 20, 38, 0.14)",
     "rgba(255,255,255,0.05)": "rgba(28, 20, 38, 0.05)", "rgba(173,164,194,0.14)": "rgba(28, 20, 38, 0.13)",
@@ -49,7 +49,7 @@ SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient")   # dark in both m
 
 # By hand, after the made rules (same selectors, so they win by coming later).
 FIXES = """
-/* "Hoje", the chosen option and the photo shown now: a darker ember, text-strong on lavender. */
+/* Today, the chosen option and the photo shown now: a darker ember. */
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
 .light #banner .dots span.on { background: #B54A14; }
@@ -88,12 +88,12 @@ FIXES = """
 /* The favorites' skeleton cards. */
 .light #favpage .fcard.ghost::before, .light #favpage .fcard.ghost::after { background: #ECE4F8; }
 .light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
-/* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
+/* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* The banner's chip sits on a photo: dark in both modes. */
 .light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
 .light #banner .chip .kc { border-color: #8C8894; }
-/* The gallery: lavender page and scrims, white pills and menu (the designer's values). */
+/* The gallery: lavender page and scrims, white pills and menu. */
 .light #gallery { background: #E2D3F5; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(180deg, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); }
 .light #gallery .scrim.bottom {
