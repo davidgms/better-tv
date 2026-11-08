@@ -1,0 +1,284 @@
+// Front-end scenarios: node tests/front.mjs  (needs Node 22+, python3, Chromium; see tests/README.md)
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync, unlinkSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { tmpdir, homedir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const URL = 'file://' + join(ROOT, 'out/webos/index.html');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const procs = [], dirs = [];
+let server = null, photoDir = '';
+const cleanup = () => {
+  procs.forEach(p => { try { process.kill(-p.pid, 'SIGKILL'); } catch (e) {} });
+  if (server) try { server.close(); } catch (e) {}
+  dirs.forEach(d => { try { rmSync(d, { recursive: true, force: true }); } catch (e) {} });
+};
+
+function chromePath() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const base = join(homedir(), '.cache/ms-playwright');
+  if (existsSync(base)) for (const d of readdirSync(base).sort().reverse()) {
+    const p = join(base, d, 'chrome-linux64/chrome');
+    if (d.startsWith('chromium-') && existsSync(p)) return p;
+  }
+  for (const n of ['google-chrome', 'chromium']) {
+    try { return execFileSync('which', [n]).toString().trim(); } catch (e) {}
+  }
+  throw new Error('no Chromium found: set CHROME');
+}
+const freePort = () => new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+
+// --- CDP ---
+let ws, msgId = 0; const pending = {};
+const send = (method, params = {}) => new Promise((res, rej) => {
+  const id = ++msgId, t = setTimeout(() => rej(new Error('CDP timeout ' + method)), 20000);
+  pending[id] = m => { clearTimeout(t); res(m); };
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const ev = async js => {
+  const r = (await send('Runtime.evaluate', { expression: js, returnByValue: true, awaitPromise: true })).result;
+  if (r.exceptionDetails) throw new Error('page: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text));
+  return r.result.value;
+};
+// Polls js until truthy, or throws after ms.
+async function until(js, what, ms = 8000) {
+  const end = Date.now() + ms; let v;
+  while (Date.now() < end) { try { v = await ev(js); } catch (e) { v = null; } if (v) return v; await sleep(100); }
+  throw new Error('timeout waiting for ' + what);
+}
+const B = 'BetterTV';
+const zone = () => ev(`${B}.state.zone`);
+const key = async (k, settle = 350) => { await ev(`${B}.${k}; 1`); await sleep(settle); };
+const move = (dx, dy, settle) => key(`move(${dx},${dy})`, settle);
+const ok = settle => key('activate()', settle);
+const back = settle => key('back()', settle);
+function eq(a, b, what) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); }
+function yes(v, what) { if (!v) throw new Error('expected: ' + what); }
+const isOpen = id => ev(`/(^| )open( |$)/.test(document.getElementById('${id}').className)`);
+
+// Reloads the page with these prefs and waits for the shelf.
+async function load(prefs = { language: 'pt' }) {
+  await send('Page.navigate', { url: URL });
+  await until(`document.readyState==='complete'`, 'page load');
+  await ev(`localStorage.clear(); localStorage.setItem('btv.prefs', JSON.stringify(${JSON.stringify(prefs)})); 1`);
+  await send('Page.navigate', { url: URL });
+  await until(`window.${B} && document.querySelectorAll('#tiles .tile').length > 0`, 'shelf tiles');
+  await sleep(1500);
+}
+const toBanner = async () => { await ev(`${B}.state.zone='shelf'; ${B}.state.shelf=0; 1`); await move(0, -1, 600); };
+const toTop = async n => { await ev(`${B}.state.zone='top'; ${B}.state.top=${n}; 1`); };
+
+// --- test photos ---
+async function makePhotos(dir, n) {
+  const jpgs = await ev(`(function(){var out=[];for(var i=0;i<${n};i++){var r=[];[[640,360],[480,270]].forEach(function(s){var c=document.createElement('canvas');c.width=s[0];c.height=s[1];
+    var x=c.getContext('2d');x.fillStyle='hsl('+(i*29)+',60%,40%)';x.fillRect(0,0,s[0],s[1]);x.fillStyle='#fff';x.font='80px sans-serif';x.fillText(i+1,40,160);
+    r.push(c.toDataURL('image/jpeg',0.8).split(',')[1]);});out.push(r);}return out;})()`);
+  jpgs.forEach((p, i) => {
+    const name = `20261107-p${String(i + 1).padStart(2, '0')}.jpg`;
+    writeFileSync(join(dir, name), Buffer.from(p[0], 'base64'));
+    writeFileSync(join(dir, name + '.thumb'), Buffer.from(p[1], 'base64'));
+  });
+}
+// Deletes photos past the first `keep`.
+const keepPhotos = keep => readdirSync(photoDir).forEach(f => {
+  const m = f.match(/-p(\d+)\.jpg/);
+  if (m && +m[1] > keep) unlinkSync(join(photoDir, f));
+});
+
+// --- scenarios ---
+const S = [];
+const scenario = (name, fn) => S.push({ name, fn });
+const NPHOTOS = 12;
+const galState = () => ev(`(function(){var g=document.getElementById('gallery');return {zone:${B}.state.zone,open:/(^| )on( |$)/.test(g.className),count:(g.querySelector('.count')||{}).textContent||''}})()`);
+
+scenario('start-up: zone and shelf tiles', async () => {
+  await load();
+  yes(await zone(), 'a zone');
+  yes(await ev(`document.querySelectorAll('#tiles .tile').length`) > 0, 'shelf tiles');
+});
+
+scenario('focus moves: shelf, banner, sports star', async () => {
+  await load();
+  await ev(`${B}.state.zone='shelf'; 1`);
+  await move(0, -1, 600);
+  eq(await zone(), 'banner', 'up from shelf');
+  await move(1, 0, 600);
+  eq([await zone(), await ev(`${B}.state.sport`)], ['sports', 1], 'right to the sports star');
+  await move(-1, 0, 600);
+  eq(await zone(), 'banner', 'left back');
+});
+
+scenario('gallery: open, browse, menu, view, back', async () => {
+  await load();
+  await toBanner();
+  await ok(1500);
+  eq(await zone(), 'gallery', 'gallery zone');
+  await until(`/(^| )on( |$)/.test(document.getElementById('gallery').className)`, 'gallery open');
+  await move(1, 0, 150); await move(1, 0, 1200);
+  const c = (await galState()).count;
+  yes(new RegExp(`3 de ${NPHOTOS}\\b`).test(c), `count "3 de ${NPHOTOS}", got "${c}"`);
+  const menu = () => ev(`/(^| )menu( |$)/.test(document.getElementById('gallery').className)`);
+  await move(0, 1, 700);
+  yes(await menu(), 'down opens the menu');
+  await back(400);
+  yes(!(await menu()) && (await galState()).open, 'Back closes only the menu');
+  await move(0, 1, 700);
+  await ok(1000);
+  yes(!(await menu()) && (await galState()).open, 'OK views the photo and closes the menu');
+  await back(1500);
+  eq(await zone(), 'banner', 'back on banner');
+  eq((await galState()).open, false, 'gallery closed');
+  await ok(1500);
+  yes(/3 de /.test((await galState()).count), 'photo index kept, got ' + (await galState()).count);
+  await back(1500);
+});
+
+scenario('gallery: one photo and no photos', async () => {
+  keepPhotos(1);
+  await load();
+  await toBanner(); await ok(1500);
+  const one = await galState();
+  yes(one.zone === 'gallery' && /1 de 1\b/.test(one.count), 'one photo: ' + JSON.stringify(one));
+  await move(1, 0, 400);
+  yes(/1 de 1\b/.test((await galState()).count), 'right stays on 1 de 1');
+  await back(1500);
+  keepPhotos(0);
+  await load();
+  await toBanner(); await ok(800);
+  yes(!(await galState()).open, 'no gallery without photos');
+});
+
+scenario('Apps exibidos: grab, move, drop, hide', async () => {
+  await load();
+  await toTop(6);
+  await ok(800);
+  eq(await zone(), 'settings', 'settings');
+  yes(await ev(`(function(){var l=document.querySelectorAll('#settings .row');for(var i=0;i<l.length;i++)if(/Apps exibidos/.test(l[i].textContent)){l[i].onmouseover();return 1}return 0})()`), 'row Apps exibidos');
+  await ok(800);
+  eq(await zone(), 'edit', 'edit zone');
+  const rows = () => ev(`[].map.call(document.querySelectorAll('#shelfedit .row'),function(r){return {n:r.firstChild.textContent,held:/held/.test(r.className),on:/ on/.test(r.lastChild.className)}})`);
+  const names = async () => (await rows()).map(r => r.n);
+  const before = await names();
+  yes(before.length > 3, 'rows: ' + before.length);
+  await ok(300);
+  yes((await rows())[0].held, 'OK grabs row 0 (held)');
+  await move(0, 1, 300);
+  const down = await names();
+  eq([down[0], down[1]], [before[1], before[0]], 'down moves the held row');
+  await ok(300);
+  yes(!(await rows()).some(r => r.held), 'OK drops');
+  const cur = async () => (await rows())[await ev(`${B}.state.edit`)];
+  const keys = () => ev(`document.querySelector('#shelfedit .keys').textContent`);
+  yes(/Ocultar/.test(await keys()), 'caption offers Ocultar on a shown row, got ' + await keys());
+  const r0 = await cur();
+  await move(1, 0, 300);
+  const r1 = await cur();
+  yes(r0.on && !r1.on, 'right hides a shown row');
+  yes(/Exibir/.test(await keys()), 'caption offers Exibir on a hidden row, got ' + await keys());
+  await move(-1, 0, 300);
+  yes((await cur()).on, 'left shows it again');
+  await back(600);
+  eq(await zone(), 'settings', 'Back to settings');
+});
+
+scenario('settings sheet: gear opens, Back closes', async () => {
+  await load();
+  await toTop(6);
+  await ok(800);
+  yes(await isOpen('settings'), 'settings open');
+  await back(800);
+  yes(!(await isOpen('settings')), 'settings closed');
+});
+
+scenario('language switch to en', async () => {
+  const t = () => ev(`document.querySelector('#buttons .round.last .tip').textContent`);
+  await load({ language: 'pt' });
+  eq(await t(), 'Ajustes', 'pt');
+  await load({ language: 'en' });
+  eq(await t(), 'Settings', 'en');
+});
+
+scenario('light mode toggle', async () => {
+  await load({ language: 'pt' });
+  yes(!(await ev(`document.body.classList.contains('light')`)), 'dark at start');
+  await toTop(4);
+  await ok(800);
+  yes(await ev(`document.body.classList.contains('light')`), 'body.light');
+});
+
+scenario('games page: opens from sports card, Back closes', async () => {
+  await load({ language: 'pt', sportsLoad: 'demand' });
+  await ev(`document.querySelector('#sports .more').onmouseover(); 1`);
+  await ok(1200);
+  yes(await isOpen('gamespage'), 'games page open');
+  yes(await ev(`!!document.querySelector('#gamespage .tree')`), 'games tree');
+  await back(1000);
+  yes(!(await isOpen('gamespage')), 'games page closed');
+});
+
+scenario('screensaver show/hide', async () => {
+  await load();
+  await ev(`${B}.showSaver(); 1`);
+  await until(`document.getElementById('saver').className !== 'layer'`, 'saver on', 4000);
+  await ev(`${B}.hideSaver(); 1`);
+  await until(`document.getElementById('saver').className === 'layer'`, 'saver off', 4000);
+});
+
+// --- main ---
+async function main() {
+  console.log('building preview');
+  execFileSync('python3', [join(ROOT, 'webos/build.py'), '--preview'], { cwd: ROOT, stdio: 'ignore', timeout: 120000 });
+  yes(existsSync(join(ROOT, 'out/webos/index.html')), 'preview built');
+
+  const profile = mkdtempSync(join(tmpdir(), 'btv-front-')); dirs.push(profile);
+  photoDir = join(profile, 'photos'); mkdirSync(photoDir);
+  const port = await freePort();
+  procs.push(spawn(chromePath(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=' + port, '--user-data-dir=' + join(profile, 'chrome'), '--window-size=1920,1080', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore', detached: true }));
+  let page;
+  for (let i = 0; i < 100 && !page; i++) {
+    try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(p => p.type === 'page'); } catch (e) {}
+    if (!page) await sleep(100);
+  }
+  yes(page, 'chrome page');
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (pending[m.id]) { pending[m.id](m); delete pending[m.id]; } };
+  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+
+  // Stand-in Home helper on 8090 with generated photos.
+  await makePhotos(photoDir, NPHOTOS);
+  const H = join(ROOT, 'webos/home-helper'), req = createRequire(import.meta.url), quiet = () => {};
+  const rem = req(join(H, 'reminders')).reminders(join(profile, 'reminders.json'), quiet, quiet);
+  const lp = req(join(H, 'wiki')).wiki(join(profile, 'logos'), quiet, () => new Promise(() => {}));
+  // The page asks 127.0.0.1:8090; if something else holds it, use a free port and point the built copy there.
+  const hport = (await new Promise(r => createServer().once('error', () => r(false)).listen(8090, function () { this.close(() => r(true)); }))) ? 8090 : await freePort();
+  if (hport !== 8090) {
+    const f = join(ROOT, 'out/webos/home.js');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('127.0.0.1:8090', '127.0.0.1:' + hport));
+  }
+  const helper = req(join(H, 'photos')).photos(photoDir, quiet, cb => cb(null, { total: 4e9, free: 2e9 }), rem, lp);
+  server = helper.server;
+  await new Promise(r => helper.listen(hport, r));
+
+  let failed = 0;
+  for (const s of S) {
+    const t0 = Date.now();
+    try {
+      await Promise.race([s.fn(), sleep(90000).then(() => { throw new Error('scenario timeout'); })]);
+      console.log('PASS', s.name, `(${Date.now() - t0} ms)`);
+    } catch (e) { failed++; console.log('FAIL', s.name, '-', e.message); }
+  }
+  console.log(failed ? `${failed} of ${S.length} FAILED` : `all ${S.length} passed`);
+  return failed;
+}
+
+const t0 = Date.now();
+let code = 1;
+try { code = (await main()) ? 1 : 0; } catch (e) { console.log('FAIL setup -', e.message); }
+console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+cleanup();
+process.exit(code);
