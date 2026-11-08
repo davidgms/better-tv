@@ -121,6 +121,11 @@
     logos[id] = logo;
     clearTimeout(saveLogosTimer);
     saveLogosTimer = setTimeout(function () {
+      if (allApps.length) {   // an uninstalled app's logo goes, or the blob only ever grows
+        var have = {};
+        allApps.forEach(function (x) { have[x.id] = 1; });   // hidden apps keep theirs
+        for (var k in logos) if (!have[k]) delete logos[k];
+      }
       try { localStorage.setItem(LOGOS_KEY, JSON.stringify(logos)); } catch (e) {}
     }, 1000);
   }
@@ -356,7 +361,10 @@
   var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fkind: 0, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.PHOTOS || st.zone === Z.SPORTSET || st.zone === Z.GAMES || st.zone === Z.FAVS; }
+  function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY; }
+  function sheetOpen() { return sheetZone(st.zone); }
+
+  var focusedZone = -1;
 
   function updateFocus() {
     var i, list;
@@ -377,18 +385,26 @@
     list = $('tiles').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.SHELF && st.shelf === i);
     revealShelf();
-    list = document.querySelectorAll('#drawer .key');
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.DRAWER && st.drawer === i);
-    list = document.querySelectorAll('#apps .cell');
-    for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.APPS && st.grid === i);
-    var rows = Math.max(1, Math.ceil(others.length / 5)), r = Math.floor(st.grid / 5), first = Math.max(0, Math.min(rows - 3, r - 1));
-    $('apps').lastChild.style.webkitTransform = $('apps').lastChild.style.transform = 'translateY(' + (-first * 239) + 'px)';
-    focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
-    focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
-    focusRows($('langpick'), st.lang, st.zone === Z.LANG);
-    focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
-    focusRows($('citypick'), st.city, st.zone === Z.CITY);
-    focusRows($('keypick'), st.key, st.zone === Z.KEY);
+    // The sheets and the drawer are touched only while one is open, and once more when it closes (to clear its focus).
+    var was = focusedZone;
+    focusedZone = st.zone;
+    function mine(z) { return st.zone === z || was === z; }
+    if (mine(Z.DRAWER)) {
+      list = document.querySelectorAll('#drawer .key');
+      for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.DRAWER && st.drawer === i);
+    }
+    if (mine(Z.APPS)) {
+      list = document.querySelectorAll('#apps .cell');
+      for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.APPS && st.grid === i);
+      var rows = Math.max(1, Math.ceil(others.length / 5)), r = Math.floor(st.grid / 5), first = Math.max(0, Math.min(rows - 3, r - 1));
+      $('apps').lastChild.style.webkitTransform = $('apps').lastChild.style.transform = 'translateY(' + (-first * 239) + 'px)';
+    }
+    if (mine(Z.SETTINGS)) focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
+    if (mine(Z.EDIT)) focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
+    if (mine(Z.LANG)) focusRows($('langpick'), st.lang, st.zone === Z.LANG);
+    if (mine(Z.SPORTSET)) focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
+    if (mine(Z.CITY)) focusRows($('citypick'), st.city, st.zone === Z.CITY);
+    if (mine(Z.KEY)) focusRows($('keypick'), st.key, st.zone === Z.KEY);
     updateKeys();
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     watchSystem(st.zone === Z.DRAWER);
@@ -630,6 +646,7 @@
   /** The focused pick's photo as the background once the focus has rested on it: a quick run along the row fades once. */
   function followSoon() {
     clearTimeout(bgTimer);
+    if (!cards.length) return;   // no picks, no backdrop to follow: no timer per key
     bgTimer = setTimeout(function () {
       if (cards.length) backdrop(Data.image(cards[Math.min(st.card, cards.length - 1)].backdrop, 'w300'));
     }, BG_FOLLOW_MS);
@@ -700,7 +717,7 @@
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
   function tickClock() {
-    renderClock();
+    if (!document.hidden) renderClock();   // the wake redraws it
     setTimeout(tickClock, 60000 - Date.now() % 60000 + 50);
   }
 
@@ -1301,7 +1318,7 @@
 
   // The tree on the left: Tudo, each sport and esport; a sport opens to its regions (the TV's own first), a region to
   // its leagues. One sport open at a time. chosen: the node whose games show (its path titles the list).
-  var tree = {kind: '', region: '', section: ''}, chosen = {t: 'all', key: 'all'}, leagueLists = {}, leagueState = {};
+  var tree = {kind: '', region: '', section: ''}, chosen = {t: 'all', key: 'all'}, leagueLists = {}, leagueState = {}, leagueAt = {};
   var treeScroll = {off: 0, shown: 0}, listScroll = {off: 0, shown: 0}, waitTimer = 0;
   var REGION_LOAD = 8;   // ponytail: a region loads its first 8 leagues (ESPN: one request each); the rest open one by one
 
@@ -1369,10 +1386,13 @@
   function loadNode(n, again) {
     nodeLeagues(n).forEach(function (id) {
       var key = n.kind + ':' + id;
-      if (leagueState[key] === 'loading' || (!again && (leagueState[key] === 'done' || Data.loaded(n.kind, id)))) return;
+      // Data keeps a league 3 h, so a loaded one older than that asks again (a TV left on for days).
+      var stale = leagueAt[key] && Date.now() - leagueAt[key] > 3 * 3600000;
+      if (leagueState[key] === 'loading' || (!again && !stale && Data.loaded(n.kind, id))) return;
       leagueState[key] = 'loading';
       Data.leagueGames(n.kind, id, function (err) {
         leagueState[key] = err ? 'error' : 'done';
+        if (!err) leagueAt[key] = Date.now();
         redrawSoon();
       });
     });
@@ -1555,7 +1575,8 @@
 
   function renderTree(holder) {
     var f = 0;
-    var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1;
+    var focused = st.zone === Z.GAMES && st.grow === -5 ? st.gtree : -1, counts = {};
+    Data.allGames().forEach(function (g) { counts[g.group] = (counts[g.group] || 0) + 1; });   // once, not per league
     treeNodes().forEach(function (n) {
       if (n.t === 'section') {   // its title and a chevron (down when open)
         var head = el('div', 'node shead' + (n.open ? ' opened' : '') + (f === focused ? ' focus' : ''), holder);
@@ -1565,7 +1586,7 @@
         hover(head, Z.GAMES, -300 - f++);
         return;
       }
-      var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? Data.allGames().filter(function (g) { return g.group === n.id; }).length : -1;
+      var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? counts[n.id] || 0 : -1;
       // A line under Tudo or the chosen league, and under an open sport or region while it's open.
       var open = n.key === chosen.key && (n.t === 'all' || n.t === 'league') ||
         (n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region)));
@@ -1841,6 +1862,7 @@
     }
     var a = it.team === g.a;
     Prefs.setFav(g.kind, it.team, !Prefs.isFav(g.kind, it.team), a ? g.aLogo : g.bLogo, a ? g.aId : g.bId, a ? g.aLogoL : g.bLogoL);
+    Data.leaguesChanged();   // a favorite with an ESPN id brings its own games
     gameMenu.items = gameActions(g);
     renderGamesPage();
     renderSports();
@@ -1948,12 +1970,13 @@
     clearTimeout(favTimer);
     var q = favQuery.trim();
     if (!q) { favSearch = ''; renderFavGrid(); return; }
+    var scope = favScope();
     favTimer = setTimeout(function () {
       favSearch = 'searching';
       favFor = q;
       renderFavGrid();
       Data.searchTeams(q, favScope(), function (err, list) {
-        if (q !== favQuery.trim()) return;   // typed on meanwhile
+        if (q !== favQuery.trim() || scope !== favScope()) return;   // typed or switched meanwhile
         favSearch = err ? 'error' : 'done';
         favFound = list;
         if (st.zone === Z.FAVS) renderFavGrid();
@@ -2064,7 +2087,8 @@
     for (var i = 0; i < cells.length; i++) setClass(cells[i], 'focus', on && st.fpos === i);
     updateKeys();
     var cell = cells[st.fpos], content = page.querySelector('.content');
-    if (!cell || !content) return;
+    if (!content) return;
+    if (!cell) { content.style.webkitTransform = content.style.transform = 'translateY(' + (-favScroll) + 'px)'; return; }   // favScroll is 0 after a new grid
     var top = cell.offsetTop, view = 864;
     if (favRC(st.fpos)[0] === 0) favScroll = 0;   // the first row: its title shows too
     else if (top - 60 < favScroll) favScroll = top - 60;
@@ -2649,6 +2673,7 @@
   }
 
   function closeSheets() {
+    if (st.zone === Z.GALLERY) closeGallery();   // its timers stop and it leaves the screen
     setClass($('apps'), 'open', false);
     setClass($('settings'), 'open', false);
     setClass($('shelfedit'), 'open', false);
@@ -2666,6 +2691,11 @@
     closeField('keypick');
     setClass($('citypick'), 'open', false);
     setClass($('keypick'), 'open', false);
+    keySeq++;   // a check or search still in flight is dropped, and the next Save works
+    citySeq++;
+    clearTimeout(keyTimer);
+    clearTimeout(cityTimer);
+    keyChecking = keyAsking = false;
     st.zone = Z.SHELF;
     updateFocus();
   }
@@ -3670,7 +3700,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.PHOTOS || zone === Z.SPORTSET || zone === Z.GAMES || zone === Z.FAVS))) return;
+      if (saverOn || (sheetOpen() !== sheetZone(zone))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -3746,7 +3776,7 @@
     if (st.zone === Z.SETTINGS) renderSettings();
   }
 
-  var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverPick = null;
+  var saverOn = false, idleAt = Date.now(), saverIndex = 0, saverTimer = 0, saverGen = 0, saverPick = null;
 
   /** "photos" (the picks' photos, as it always was) or "clock": what the screen shows when nobody touches it. */
   function saverMode() { return Prefs.saver(); }
@@ -3806,15 +3836,16 @@
     el('div', 'date', clock);
     el('div', 'title', clock);
     var hint = el('div', 'hint', clock);
-    var front = a;
+    var front = a, fails = 0, gen = ++saverGen;   // gen: a photo still loading when the saver was hidden and shown again is dropped
     function next() {
-      if (!saverOn) return;
+      if (!saverOn || gen !== saverGen) return;
       tickSaverClock(clock);
       var p = photos.length ? photos[saverIndex++ % photos.length] : null;
       if (!p) { saverTimer = setTimeout(next, SAVER_SHOW); return; }
       var url = p.url || Data.image(p.backdrop, 'original'), img = new Image(), back = front === a ? b : a;
       function go() {
-        if (!saverOn) return;
+        if (!saverOn || gen !== saverGen) return;
+        fails = 0;
         // Still and unseen at the start (inline !important: lite TVs force their transitions off with !important)...
         back.style.setProperty('-webkit-transition', 'none', 'important');
         back.style.setProperty('transition', 'none', 'important');
@@ -3839,7 +3870,9 @@
         saverTimer = setTimeout(next, SAVER_SHOW);
       }
       img.onload = function () { if (img.decode) img.decode().then(go, go); else go(); };   // decoded before it shows
-      img.onerror = function () { saverTimer = setTimeout(next, 0); };
+      img.onerror = function () {   // every photo failing waits SAVER_SHOW, not a spin
+        if (gen === saverGen) saverTimer = setTimeout(next, ++fails < photos.length ? 0 : SAVER_SHOW);
+      };
       img.src = url;
     }
     setClass(s, 'on', true);
@@ -3861,6 +3894,7 @@
 
   function hideSaver() {
     saverOn = false;
+    saverGen++;
     setClass($('sports'), 'still', false);
     clearTimeout(saverTimer);
     setClass($('saver'), 'on', false);
@@ -3868,7 +3902,7 @@
 
   // MARK: - The clock screensaver: a clock, the date and the weather, drifting slowly for OLED panels
 
-  var ambientOn = false, ambientTimer = 0;
+  var ambientOn = false;   // ticks with the 30 s interval at the end of the file
 
   function showAmbient() {
     if (ambientOn) return;
@@ -3882,7 +3916,6 @@
     el('div', 'cond', side);
     ambientOn = true;
     setClass(a, 'on', true);
-    ambientTimer = setInterval(tickAmbient, 30000);
     tickAmbient();
   }
 
@@ -3902,7 +3935,6 @@
 
   function hideAmbient() {
     ambientOn = false;
-    clearInterval(ambientTimer);
     setClass($('ambient'), 'on', false);
   }
 
@@ -3972,21 +4004,26 @@
 
   // The last app and input lists, so a cold start draws the shelf at once instead of after the TV lists its apps
   // (about 2 s on webOS 25). The fresh lists replace them right after.
-  var LISTS = 'btv.lists';
+  var LISTS = 'btv.lists', allApps = [];
 
   function useApps(list) {
+    allApps = list;
     apps = list.filter(function (a) { return !hidden(a); });
     Data.setApps(apps);
     pickShelf();
   }
 
+  /** done(changed): false when the TV's lists are the ones already drawn (a wake), so the shelf and drawer stay. */
+  var listsSig = '';
   function loadApps(done) {
     TV.apps(function (list) {
       useApps(list);
       TV.inputs(function (list2) {
         inputs = list2;
-        try { localStorage.setItem(LISTS, JSON.stringify({apps: list, inputs: list2})); } catch (e) {}
-        if (done) done();
+        var sig = JSON.stringify([list, list2]), changed = sig !== listsSig;
+        listsSig = sig;
+        try { if (changed) localStorage.setItem(LISTS, JSON.stringify({apps: list, inputs: list2})); } catch (e) {}
+        if (done) done(changed);
       });
     });
   }
@@ -4034,7 +4071,7 @@
     // LG: with handlesRelaunch the app has to come to the front itself, or opening it again while it runs shows nothing.
     if (window.PalmSystem && window.PalmSystem.activate) window.PalmSystem.activate();
     reset();
-    loadApps(function () { renderShelf(); renderDrawer(); restInDrawer(); Data.refresh(); });
+    loadApps(function (changed) { if (changed) { renderShelf(); renderDrawer(); } restInDrawer(); Data.refresh(); });
   }
 
   window.addEventListener('resize', fit);
@@ -4048,7 +4085,10 @@
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
     idleAt = Date.now();
     loadPhotos();
-    loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); });
+    renderClock();
+    checkNight();
+    applyDim();
+    loadApps(function (changed) { if (changed) { renderShelf(); renderDrawer(); } updateFocus(); Data.refresh(); });
   });
 
   I18N.set(Prefs.language());
@@ -4060,7 +4100,6 @@
   TV.holdScreenSaver(function () { return saverMode() === 'clock' || (saverMode() === 'photos' && saverPhotos().length > 0); },
     function () { if (Date.now() - idleAt >= Prefs.saverAfter() * 60000) startSaver(); });
   fit();
-  renderTop();
   applyDim();
   tickClock();
   if (!lastLists()) {   // the first start: placeholders where the apps go
@@ -4074,7 +4113,6 @@
   // The names are measured to fit (fitTeams): again once Sora is in, or a fallback font's widths stay. load(), not
   // ready: ready can come before the page has even asked for the font.
   if (document.fonts && document.fonts.load) document.fonts.load('600 26px Sora').then(function () { sportsShown = ''; renderSports(); });
-  renderStatus();
   setTimeout(renderStatus, 20500);   // the weather placeholder ends even if the forecast never comes
   TV.network(function (n) {
     var had = !!network;
@@ -4086,12 +4124,13 @@
   });
   loadPhotos();
   sendReminders();   // the helper keeps them too (a file): this puts it in step with ours, one local request
-  loadApps(function () {
-    renderAll();
+  loadApps(function (changed) {
+    if (changed) renderAll();
     restInDrawer();
     Data.refresh();
   });
   setInterval(function () {
+    if (document.hidden) return;   // the wake refreshes everything
     checkNight();
     Data.refresh();
     askWifi();
