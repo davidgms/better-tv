@@ -45,7 +45,7 @@ PROPS = {"color", "background", "background-color", "background-image", "border"
          "border-bottom", "border-left", "border-right", "border-top-color", "border-bottom-color", "box-shadow",
          "fill", "stroke", "outline-color"}
 BODY = {"night", "drawer-open", "has-recent", "no-key", "no-picks"}   # classes on <body>, beside .light
-SKIP = re.compile(r"^(html|\.lite|\.flat)\b|#saver|#dim\b|#ambient")   # dark in both modes: the screensaver, dimming
+SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient")   # dark in both modes: the screensaver, dimming
 
 # By hand, after the made rules (same selectors, so they win by coming later).
 FIXES = """
