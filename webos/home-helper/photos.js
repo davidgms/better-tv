@@ -1,20 +1,11 @@
 'use strict';
-// Better TV's photos: a small web server in the Home helper, so a phone on the same Wi-Fi can send photos to the TV
-// (no computer, no account). The TV's home screen shows a QR code with the address; the phone's page makes each photo
-// at most 3840 px (the TV's 4K screen) before it sends it, so the TV only stores it. The TV keeps RESERVE free for itself.
-// The phone also sends the day the photo was taken and its place, read from the photo: kept next to it as <name>.json.
+// Better TV's photos: a small web server in the Home helper. A phone on the same Wi-Fi sends photos to the TV (no
+// computer, no account). The phone's page makes each one at most 3840 px first, so the TV only stores it. RESERVE
+// stays free for the TV. The phone also sends the day and place of the photo, kept next to it as <name>.json.
 //
-// Routes. From the TV only (127.0.0.1): GET /api/status, GET /api/sys (CPU, RAM and disk in use, the Wi-Fi signal), GET /photos/<name> (and /thumb),
-// POST /api/remind (the game reminders, reminders.js), GET /api/wiki/<wiki>?<query> and GET /api/img?u=<address>
-// (Liquipedia, wiki.js).
-// From the phone, with the token in the address (new at each helper start): GET /u/<token> (the page),
-// GET /u/<token>/status, GET /u/<token>/photos/<name>, POST /u/<token>/photos?date=YYYY-MM-DD&place=<text> (the photo
-// as the body; date and place are optional), GET and POST /u/<token>/photos/<name>/thumb (a small copy for the phone's
-// list, sent by the phone after the photo; the photo itself until then), POST /u/<token>/edit with JSON {order, hide, show, remove} (lists of
-// names, each optional: the new order, photos to keep off or put back on the TV, photos to delete).
-//
-// All photos stay in the folder; order.json next to them keeps their order and the ones the TV doesn't show (hidden).
-// New photos come first and show on the TV.
+// The TV's own routes answer only 127.0.0.1; the phone's are under /u/<token>/, a token new at each helper start.
+// Routes: handle(). order.json keeps the photos' order and the ones the TV doesn't show (hidden); new photos come
+// first and show on the TV.
 var fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), cp = require('child_process');
 var crypto = require('crypto');
 
@@ -185,7 +176,6 @@ function photos(dir, log, disk, remind, lp) {
     });
   }
 
-  /** One change from the phone's page: a new order, photos off or on the TV, photos deleted. */
   /** {list: [{at, text}]}: the home screen's reminders, all of them. */
   function reminderList(req, res, origin) {
     var body = '', big = false;
@@ -199,6 +189,7 @@ function photos(dir, log, disk, remind, lp) {
     });
   }
 
+  /** One change from the phone's page: a new order, photos off or on the TV, photos deleted. */
   function edit(req, res) {
     var body = '', big = false;
     req.setEncoding('utf8');
