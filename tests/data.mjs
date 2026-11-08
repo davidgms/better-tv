@@ -9,8 +9,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROO
 if (!existsSync(join(OUT, 'data.js'))) execFileSync('python3', [join(ROOT, 'webos/build.py'), '--preview'], { cwd: ROOT, stdio: 'ignore' });
 
 // A fresh page-like context; prefs is the 'btv.prefs' content.
-function load(prefs = {}, language = 'en-US') {
-  const store = { 'btv.prefs': JSON.stringify(prefs) };
+function load(prefs = {}, language = 'en-US', extra = {}) {
+  const store = { 'btv.prefs': JSON.stringify(prefs), ...extra };
   const ctx = {
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     XMLHttpRequest: function () { this.open = this.send = this.setRequestHeader = this.abort = () => {}; },   // never answers
@@ -111,6 +111,97 @@ test('Data.image builds a TMDB url', () => {
 test('Data.staleness is empty while fresh', () => eq(run(`Data.staleness(Date.now(), 60000)`), ''));
 test('Data.catalog lists leagues', () => {
   if (!run(`Data.catalog.length`)) throw new Error('empty catalog');
+});
+
+// A page whose XHRs are recorded: reqs[i] = {url, headers, answer(status, body)}; timers run at once, delays kept.
+function net(prefs, extra) {
+  const p = load(prefs, 'en-US', extra), reqs = [], delays = [];
+  p.XMLHttpRequest = function () {
+    const r = { headers: {} };
+    this.open = (m, u) => { r.url = u; };
+    this.setRequestHeader = (k, v) => { r.headers[k] = v; };
+    this.send = () => { reqs.push(r); };
+    r.answer = (status, body) => { this.readyState = 4; this.status = status; this.responseText = typeof body === 'string' ? body : JSON.stringify(body); this.onreadystatechange(); };
+  };
+  p.setTimeout = (f, ms) => { delays.push(ms); f(); return 0; };
+  return { p, reqs, delays };
+}
+const sports2 = p => JSON.parse(p.__store['btv.sports2'] || 'null');
+const champ = { sports: [{ leagues: [{ name: 'Champions League', events: [{ date: new Date(Date.now() + 86400000).toISOString().slice(0, 16) + 'Z', competitors: [{ homeAway: 'home', displayName: 'A' }, { homeAway: 'away', displayName: 'B' }] }] }] }] };
+
+test('sports: a null event in one source does not block the rest', () => {
+  const { p, reqs } = net({ leaguesOn: ['uefa.champions', 'gym.wag'], favTeams: [] });
+  run(`Data.refresh()`, p);
+  const espn = reqs.find(r => /scoreboard/.test(r.url)), gym = reqs.find(r => /meets\.json/.test(r.url));
+  espn.answer(200, { sports: [{ leagues: [{ events: [null] }] }] });
+  eq(sports2(p), null, 'still waiting for gym');
+  gym.answer(200, []);
+  const s = sports2(p);
+  eq(Object.keys(s.failed), ['league:uefa.champions']);
+  eq(typeof s.full, 'number');
+});
+test('sports: a failed source is retried alone and old games stay', () => {
+  const pr = { leaguesOn: ['uefa.champions', 'gym.wag'], favTeams: [], quotes: false }, old = { t: Date.now() + 3600000, a: 'X', b: 'Y', kind: 'football', group: 'uefa.champions', league: 'L' };
+  const stored = { at: Date.now() - 3 * 3600000 + 30 * 60000 - 1000, full: Date.now() - 3600000, failed: { 'league:uefa.champions': true }, games: [old] };
+  const { p, reqs } = net(pr, { 'btv.sports2': JSON.stringify(stored) });
+  run(`Data.refresh()`, p);
+  eq(reqs.length, 1, 'only the failed source');
+  reqs[0].answer(500, '');
+  const s = sports2(p);
+  eq(s.games.length, 1, 'old game kept');
+  eq(s.full, stored.full);
+  eq(Object.keys(s.failed), ['league:uefa.champions']);
+});
+test('weather: an error answer keeps the forecast, and failures back off', () => {
+  const { p, reqs } = net();
+  const wx = () => reqs.filter(r => /open-meteo/.test(r.url));
+  run(`Data.refresh()`, p);
+  eq(wx().length, 1);
+  wx()[0].answer(200, { error: true, reason: 'x' });
+  eq(run(`Data.weather`, p), null);
+  run(`Data.refresh()`, p);
+  eq(wx().length, 1, 'no new request for 5 minutes');
+});
+test('Highlightly 401 is reported as rejected', () => {
+  const { p, reqs } = net();
+  run(`Data.checkHlKey('k', function (r) { RESULT = r; })`, p);
+  reqs[0].answer(401, {});
+  eq(run(`RESULT.rejected`, p), true);
+});
+test('Highlightly: after a 429 no more calls until the key changes', () => {
+  const { p, reqs } = net({ hlKey: 'k' });
+  run(`Data.leagues('volleyball', function () {})`, p);
+  eq(reqs.length, 1);
+  reqs[0].answer(200, { leagues: [] });   // ESPN's list
+  const hl = reqs.find(r => /highlightly/.test(r.url));
+  hl.answer(429, '');
+  run(`Data.leagues('basketball', function () {})`, p);
+  reqs[reqs.length - 1].answer(200, { leagues: [] });
+  eq(reqs.filter(r => /highlightly/.test(r.url)).length, 1, 'blocked');
+  run(`Data.hlKeyChanged()`, p);
+  eq(run(`Data.usesHelper()`, p), false);
+});
+test('TheSportsDB calls are paced 2 s apart', () => {
+  const { p, reqs, delays } = net({ leaguesOn: ['tsdb.4544', 'tsdb.4584', 'tsdb.5619'], favTeams: [] });
+  run(`Data.refresh()`, p);
+  eq(delays.filter(d => d >= 0).slice(0, 3).map(d => d / 100 | 0), [0, 20, 40]);
+});
+test('gym-scores meets.json is fetched once for all the leagues', () => {
+  const { p, reqs } = net({ leaguesOn: ['gym.wag', 'gym.mag', 'gym.rg'], favTeams: [] });
+  run(`Data.refresh()`, p);
+  eq(reqs.filter(r => /meets\.json/.test(r.url)).length, 1);
+});
+test('gym-scores: a throwing waiter does not stop the others', () => {
+  const { p, reqs } = net({ leaguesOn: ['gym.wag', 'gym.mag'], favTeams: [], quotes: false });
+  run(`Data.refresh()`, p);
+  reqs.find(r => /meets\.json/.test(r.url)).answer(200, []);
+  eq(Object.keys(sports2(p).failed || {}), []);
+});
+test('refresh does nothing while the page is hidden', () => {
+  const { p, reqs } = net();
+  p.document.hidden = true;
+  run(`Data.refresh()`, p);
+  eq(reqs.length, 0);
 });
 
 console.log(failed ? `${failed} of ${n} FAILED` : `all ${n} passed`);

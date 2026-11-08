@@ -181,7 +181,7 @@ var Data = (function () {
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || over) return;
       over = true;
-      if (x.status !== 200) { done(new Error(x.status === 401 ? 'TMDB rejected the key' : 'HTTP ' + x.status)); return; }
+      if (x.status !== 200) { done(new Error('HTTP ' + x.status)); return; }
       var json;
       try { json = JSON.parse(x.responseText); } catch (e) { done(e); return; }
       done(null, json);
@@ -206,6 +206,18 @@ var Data = (function () {
     });
   }
 
+  /** done for a get whose answer goes through a parser: a throw (a null item, an error page) becomes done(err). */
+  function parsed(parser, done) {
+    return function (err, body) {
+      var list = null;
+      if (!err) try { list = parser(body); } catch (e) { err = e; }
+      done(err, err ? null : list);
+    };
+  }
+
+  /** A cached time is fresh for ms; one in the future (the TV's clock was wrong) is not. */
+  function fresh(at, ms) { var t = Date.now(); return t >= at && t - at < ms; }
+
   var listeners = [];
   function changed() { for (var i = 0; i < listeners.length; i++) listeners[i](); }
 
@@ -216,11 +228,11 @@ var Data = (function () {
   // asking again, and offline too.
   var QUERY = '&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code'
       + '&hourly=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=6&forecast_hours=48';
-  var weather = null, weatherAt = 0, fetchingWeather = false;
+  var weather = null, weatherAt = 0, fetchingWeather = false, weatherFailedAt = 0;
   (function () {
     var w = stored('weather');
     // Fetched with another query (an older version): shown, and fetched again now.
-    if (w && w.place === place()) { weather = parseWeather(w.body); weatherAt = w.query === QUERY ? w.at : 0; }
+    try { if (w && w.place === place()) { weather = parseWeather(w.body); weatherAt = w.query === QUERY ? w.at : 0; } } catch (e) {}
   })();
 
   /** "2026-10-20T18:31" at the location (Open-Meteo's local time) → epoch ms. */
@@ -257,14 +269,17 @@ var Data = (function () {
 
   function refreshWeather() {
     var now = Date.now();
-    if (fetchingWeather || (now - weatherAt < 30 * 60000 && now >= weatherAt)) return;
+    if (fetchingWeather || fresh(weatherAt, 30 * 60000) || (now >= weatherFailedAt && now - weatherFailedAt < 5 * 60000)) return;
     fetchingWeather = true;
     var at = place();
     getMeteo('api.open-meteo.com/v1/forecast?latitude=' + Prefs.latitude() + '&longitude=' + Prefs.longitude() + QUERY, function (err, body) {
       fetchingWeather = false;
-      if (at !== place()) { refreshWeather(); return; }   // another city was picked meanwhile
-      if (err) return;
-      weather = parseWeather(body);
+      if (at !== place()) { weatherFailedAt = 0; refreshWeather(); return; }   // another city was picked meanwhile
+      var w = null;
+      try { w = err ? null : parseWeather(body); } catch (e) {}   // an error answer (HTTP 200) keeps the last forecast
+      if (!w) { weatherFailedAt = Date.now(); return; }
+      weatherFailedAt = 0;
+      weather = w;
       weatherAt = Date.now();
       store('weather', {place: at, body: body, at: weatherAt, query: QUERY});
       changed();
@@ -311,7 +326,7 @@ var Data = (function () {
     CURRENCY = 'USD';
     QUOTE = 'USDT';
   }
-  var prices = [NaN, NaN, NaN, NaN], changes = [NaN, NaN, NaN, NaN], pricesAt = 0, fetchingPrices = false;
+  var prices = [NaN, NaN, NaN, NaN], changes = [NaN, NaN, NaN, NaN], pricesAt = 0, fetchingPrices = false, pricesFailedAt = 0;
 
   /** Indexes in COINS of the coins that are on (the dollar only in Brazilian reais, where Binance lists it). */
   function activeCoins() {
@@ -342,7 +357,7 @@ var Data = (function () {
 
   function refreshPrices() {
     var coins = activeCoins(), now = Date.now();
-    if (!coins.length || fetchingPrices || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
+    if (!coins.length || fetchingPrices || fresh(pricesAt, 5 * 60000) || (now >= pricesFailedAt && now - pricesFailedAt < 5 * 60000)) return;
     fetchingPrices = true;
     var symbols = coins.map(function (i) { return '%22' + COINS[i] + QUOTE + '%22'; }).join(',');
     var path = '/api/v3/ticker/24hr?type=MINI&symbols=%5B' + symbols + '%5D';
@@ -360,11 +375,12 @@ var Data = (function () {
         if (err || !parsePrices(body)) {
           var refusal = !!err && err.message === 'HTTP 451';
           if (h + 1 < hosts.length && !(err && err.message === 'HTTP 400')) next(refusal ? 2 : h + 1, refused || refusal);
-          else fetchingPrices = false;
+          else { fetchingPrices = false; pricesFailedAt = Date.now(); }
           return;
         }
         fetchingPrices = false;
         pricesAt = Date.now();
+        pricesFailedAt = 0;
         store('prices', {quote: QUOTE, body: body, at: pricesAt});
         changed();
       });
@@ -439,7 +455,7 @@ var Data = (function () {
   /** Asks TMDB whether a key works before it's saved: done(error), with error.rejected when TMDB said no. */
   function checkKey(key, done) {
     tmdb('/configuration', function (err) {
-      if (err && /rejected/.test(err.message)) err.rejected = true;
+      if (err && /HTTP 401/.test(err.message)) err.rejected = true;
       done(err || null);
     }, key);
   }
@@ -707,9 +723,11 @@ var Data = (function () {
   }
 
   function kindOf(kind) { for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].kind === kind) return CATALOG[i]; return {}; }
-  var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed fetch tries again after 30 minutes
-  // {at, games: [{t, a, b (none for a race), aId | aLogo, bId | bLogo, league, kind, group}]}; again: the championships changed meanwhile
+  var SPORTS_EVERY = 3 * 3600000;   // games move rarely; a failed source tries again, alone, after 30 minutes
+  // {at, full (last run of every source), failed ({source: true} to try again), games: [{t, a, b (none for a race), aId | aLogo,
+  // bId | bLogo, league, kind, group}]}; again: the championships changed meanwhile
   var sports = stored('sports2'), fetchingSports = false, sportsAgain = false;
+  if (sports && !Array.isArray(sports.games)) sports = null;   // a stored value from elsewhere or an older version
   // The championships the games card can follow, the ten most watched of each game (Home Settings → Next games picks
   // them). Football from ESPN (its league ids); LoL and Valorant from Liquipedia (its tournament pages, any year).
   var CATALOG = [
@@ -868,7 +886,8 @@ var Data = (function () {
 
   /** A team's next two games (ESPN's schedule, every competition). */
   function teamGames(body, team, kind) {
-    var out = [], ev = (body && body.events) || [];
+    if (!body || !Array.isArray(body.events)) throw new Error('empty');   // an error page: the old games stay
+    var out = [], ev = body.events;
     for (var i = 0; i < ev.length && out.length < 2; i++) {
       var c = ev[i].competitions && ev[i].competitions[0], teams = (c && c.competitors) || [];
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
@@ -893,7 +912,8 @@ var Data = (function () {
 
   /** A football championship's games in the next three weeks, every one (ESPN's scoreboard, about 15 KB gzipped). */
   function leagueGames(body, game, id) {
-    var league = body && body.sports && body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
+    if (!body || !Array.isArray(body.sports)) throw new Error('empty');
+    var league = body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
     var out = [], ev = (league && league.events) || [];
     for (var i = 0; i < ev.length; i++) {
       var teams = ev[i].competitors || [], g = {t: utc(ev[i].date), league: leagueName(league), kind: game.kind, group: id};
@@ -920,9 +940,19 @@ var Data = (function () {
     return m ? 'https://a.espncdn.com/combiner/i?img=' + m[1] + '&w=96&h=96' : url || '';
   }
 
+  // TheSportsDB's free key blocks after about 10 calls in a burst: one every 2 s.
+  var tsdbNext = 0;
+  function tsdbGet(id, done) {
+    if (tsdbNext > Date.now() + 120000) tsdbNext = 0;   // the clock stepped back
+    var wait = Math.max(0, tsdbNext - Date.now());
+    tsdbNext = Date.now() + wait + 2000;
+    setTimeout(function () { get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + id, {}, done); }, wait);
+  }
+
   /** A volleyball league's next game (TheSportsDB's free key: one game per league). */
   function tsdbGames(body, game, id, name) {
-    var out = [], ev = (body && body.events) || [];
+    if (!body || body.events === undefined) throw new Error('empty');   // no games is {events: null}
+    var out = [], ev = body.events || [];
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], t = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(e.strTimestamp || '');
       if (!t || !(e.strHomeTeam || e.strEvent)) continue;
@@ -944,17 +974,19 @@ var Data = (function () {
   /** A league's days from its calendar: done(err, games). */
   function calGames(game, league, done) {
     var key = 'cal.' + league.id, kept = stored(key);
-    if (kept && Date.now() - kept.at < CAL_EVERY) { done(null, kept.games); return; }
+    if (kept && fresh(kept.at, CAL_EVERY)) { done(null, kept.games); return; }
     (league.wikipedia ? wikipediaCal : gymCal)(game, league, function (err, games) {
-      if (!err) store(key, {at: Date.now(), games: games});
-      done(err, games || []);
+      // A calendar that isn't there (gym-scores in January): the old one, asked again in an hour, and it fails no run.
+      if (err) { games = (kept && kept.games) || []; store(key, {at: Date.now() - CAL_EVERY + 3600000, games: games}); }
+      else store(key, {at: Date.now(), games: games});
+      done(null, games);
     });
   }
 
   /** Local midnight of a day ("17", "Oct" or "October", 2026); NaN for a month it doesn't know. */
   function dayAt(d, month, year) {
-    var m = MONTHS.indexOf(String(month).slice(0, 3));
-    return m < 0 ? NaN : new Date(year, m / 4, +d).getTime();
+    var m = String(month).length < 3 ? -1 : MONTHS.indexOf(String(month).slice(0, 3));
+    return m < 0 || m % 4 ? NaN : new Date(year, m / 4, +d).getTime();
   }
 
   /** Over before since: a game 2 hours after its start; a day-only one (allDay) the day after its last day. */
@@ -967,10 +999,9 @@ var Data = (function () {
   function wikipediaCal(game, league, done) {
     var year = new Date().getFullYear(), page = year + '_' + league.wikipedia;
     get('https://en.wikipedia.org/w/api.php?action=parse&page=' + page + '&prop=wikitext&format=json&formatversion=2&origin=*', {},
-      function (err, body) {
-        if (err) { done(err); return; }
+      parsed(function (body) {
         var text = (body && body.parse && body.parse.wikitext) || '', at = text.search(/==\s*(Calendar|Schedule)\s*==/), out = [];
-        if (at < 0) { done(new Error('no calendar')); return; }
+        if (at < 0) throw new Error('no calendar');
         text.slice(at).split(/\n\|\}/)[0].split(/\n\|-/).forEach(function (row) {
           var round = /^\s*!\s*(\d+)/m.exec(row), place = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/.exec(row);
           var day = /(\d{1,2})\s+([A-Z][a-z]+)\s*$|(\d{1,2})\s*\u2013\s*(\d{1,2})\s+([A-Z][a-z]+)|(\d{1,2})\s+([A-Z][a-z]+)\s*\u2013\s*(\d{1,2})\s+([A-Z][a-z]+)|(\d{1,2})\s+([A-Z][a-z]+)/m.exec(row);
@@ -980,15 +1011,13 @@ var Data = (function () {
           if (!soon(t)) return;
           out.push({t: t, a: (place[2] || place[1]).replace(/\s*\(.*\)$/, ''), b: '', league: league.name, kind: game.kind, group: league.id, allDay: true});
         });
-        done(null, out);
-      });
+        return out;
+      }, done));
   }
 
   /** gym-scores' meets of the year with this discipline (WAG, MAG, Rhythmic): from their first day to their last. */
   function gymCal(game, league, done) {
-    var year = new Date().getFullYear();
-    get('https://raw.githubusercontent.com/gym-scores/gym-scores.github.io/HEAD/content/docs/' + year + '/meets.json', {}, function (err, list) {
-      if (err) { done(err); return; }
+    gymMeets(parsed(function (list) {
       var out = [], when = /([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4})/;
       (list || []).forEach(function (m) {
         var d = when.exec(m.Date || ''), e = when.exec(m['End Date'] || '');
@@ -1000,7 +1029,20 @@ var Data = (function () {
         out.push({t: t, until: until, a: clean(m.Event), b: '', league: [league.name, clean(m.Location)].filter(function (x) { return x; }).join(' · '),
           kind: game.kind, group: league.id, allDay: true});
       });
-      done(null, out);
+      return out;
+    }, done));
+  }
+
+  // The year's file is one for every discipline: fetched once for all the leagues asking at the same time.
+  var gymWait = null;
+  function gymMeets(done) {
+    if (gymWait) { gymWait.push(done); return; }
+    gymWait = [done];
+    get('https://raw.githubusercontent.com/gym-scores/gym-scores.github.io/HEAD/content/docs/' + new Date().getFullYear() + '/meets.json', {}, function (err, list) {
+      var waiting = gymWait;
+      gymWait = null;
+      if (!err && !Array.isArray(list)) err = new Error('empty');
+      waiting.forEach(function (cb) { try { cb(err, list); } catch (e) {} });
     });
   }
 
@@ -1043,11 +1085,12 @@ var Data = (function () {
   function wikiGames(game, done) {
     wikiGet(game.wiki, 'action=parse&page=' + (game.portal ? 'Portal:Tournaments' : 'Liquipedia:Matches') + '&prop=text', 30000, function (err, body) {
       var html = body && body.parse && body.parse.text && body.parse.text['*'];
-      done(err, err ? null : (game.portal ? portalGames : esportsGames)(game, html));
+      parsed(function () { return (game.portal ? portalGames : esportsGames)(game, html); }, done)(err);
     });
   }
 
   function esportsGames(game, html) {
+    if (String(html || '').indexOf('match-info') < 0) throw new Error('empty');   // the page changed or failed
     var out = [], items = String(html || '').split('<div class="match-info"').slice(1), lobbies = {};
     for (var i = 0; i < items.length; i++) {
       var it = items[i], t = /data-timestamp="(\d+)"/.exec(it), tour = /match-info-tournament-name"><a [^>]*title="([^"]*)"/.exec(it);
@@ -1084,7 +1127,7 @@ var Data = (function () {
 
   function refreshSports() {
     var now = Date.now();
-    if (fetchingSports || (sports && now - sports.at < SPORTS_EVERY && now >= sports.at)) return;
+    if (fetchingSports || (sports && fresh(sports.at, SPORTS_EVERY))) return;
     fetchingSports = true;
     sportsAgain = false;
     var on = Prefs.leaguesOn(), all = Prefs.sportsLoad() === 'all', espn = [], tsdb = [], cals = [], favs = teamFavs();
@@ -1096,42 +1139,64 @@ var Data = (function () {
     var wikis = CATALOG.filter(function (g) {
       return g.wiki && (all || favKinds.indexOf(g.kind) >= 0 || g.leagues.some(function (l) { return on.indexOf(l.id) >= 0; }));
     });
-    var games = [], left = favs.length + espn.length + tsdb.length + cals.length + wikis.length, failed = false;
-    if (!left) { fetchingSports = false; sports = {at: Date.now(), games: []}; changed(); return; }
-    function one(err, list) {
-      if (err) failed = true; else games = games.concat(list);
-      if (--left) return;
-      fetchingSports = false;
-      if (failed && sports) {   // what came, and the last ones of what didn't (Liquipedia busy, a timeout)
-        var got = {};
-        games.forEach(function (g) { got[g.group] = true; });
-        games = games.concat(sports.games.filter(function (g) { return !got[g.group]; }));
-      }
-      games.sort(function (x, y) { return x.t - y.t; });
-      sports = {at: failed ? Date.now() - SPORTS_EVERY + 30 * 60000 : Date.now(), games: games};
-      store('sports2', sports);
-      changed();
-      if (sportsAgain) { sports.at = 0; refreshSports(); }
-    }
     var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
+    var days = ymd(new Date()) + '-' + ymd(new Date(now + 21 * 86400000));
+    // Every source: its id, the kind and groups of the games it gives, and how to ask (done(err, games)).
+    var src = [];
+    function add(id, kind, groups, ask) { src.push({id: id, kind: kind, groups: groups, ask: ask}); }
     favs.forEach(function (t) {
       var sport = t.sport || kindOf(t.kind).sport || 'soccer', league = t.league || 'all';
-      get('https://site.web.api.espn.com/apis/site/v2/sports/' + sport + '/' + league + '/teams/' + t.id + '/schedule?fixture=true&lang=' + lang, {},
-        function (err, body) { one(err, err ? null : teamGames(body, t.id, t.kind)); });
+      add('team:' + t.id, t.kind || 'football', [t.id], function (done) {
+        get('https://site.web.api.espn.com/apis/site/v2/sports/' + sport + '/' + league + '/teams/' + t.id + '/schedule?fixture=true&lang=' + lang, {},
+          parsed(function (body) { return teamGames(body, t.id, t.kind); }, done));
+      });
     });
-    var days = ymd(new Date()) + '-' + ymd(new Date(now + 21 * 86400000));
     espn.forEach(function (x) {
-      get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=' + x[0].sport + '&league=' + x[1].id + '&dates=' + days + '&lang=' + lang, {},
-        function (err, body) { one(err, err ? null : leagueGames(body, x[0], x[1].id)); });
+      add('league:' + x[1].id, x[0].kind, [x[1].id], function (done) {
+        get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=' + x[0].sport + '&league=' + x[1].id + '&dates=' + days + '&lang=' + lang, {},
+          parsed(function (body) { return leagueGames(body, x[0], x[1].id); }, done));
+      });
     });
     tsdb.forEach(function (x) {
-      get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + x[1].tsdb, {},
-        function (err, body) { one(err, err ? null : tsdbGames(body, x[0], x[1].id, x[1].name)); });
+      add('league:' + x[1].id, x[0].kind, [x[1].id], function (done) {
+        tsdbGet(x[1].tsdb, parsed(function (body) { return tsdbGames(body, x[0], x[1].id, x[1].name); }, done));
+      });
     });
-    cals.forEach(function (x) { calGames(x[0], x[1], one); });
+    cals.forEach(function (x) { add('league:' + x[1].id, x[0].kind, [x[1].id], function (done) { calGames(x[0], x[1], done); }); });
     // Liquipedia's API asks for one page parse per 30 s at most: the wikis in its queue, once per TV every few hours,
     // and only a wiki with a championship on or a favorite team.
-    wikis.forEach(function (game) { wikiGames(game, one); });
+    wikis.forEach(function (game) {
+      add('wiki:' + game.kind, game.kind, game.leagues.map(function (l) { return l.id; }).concat('other'), function (done) { wikiGames(game, done); });
+    });
+    // Within SPORTS_EVERY of the last full run, only the sources that failed come again.
+    var only = sports && sports.failed && fresh(sports.full || 0, SPORTS_EVERY) ? sports.failed : null;
+    var run = only ? src.filter(function (x) { return only[x.id]; }) : src;
+    var games = [], failed = {}, keep = {}, ran = {}, left = run.length;
+    function finish() {
+      fetchingSports = false;
+      var t = Date.now(), bad = false;
+      for (var f in failed) if (failed.hasOwnProperty(f)) bad = true;
+      // The games of a source that failed stay, and (in a run of the failed only) those of the sources not asked now.
+      if (sports) games = games.concat(sports.games.filter(function (g) { var k = g.kind + '|' + g.group; return keep[k] || (only && !ran[k]); }));
+      games.sort(function (x, y) { return x.t - y.t; });
+      var full = only ? sports.full : t;
+      sports = {at: bad ? t - SPORTS_EVERY + 30 * 60000 : full, full: full, games: games, failed: bad ? failed : null};
+      store('sports2', sports);
+      changed();
+      if (sportsAgain) { sports.at = 0; sports.full = 0; refreshSports(); }
+    }
+    if (!left) { finish(); return; }
+    run.forEach(function (x) {
+      x.groups.forEach(function (g) { ran[x.kind + '|' + g] = true; });
+      var back = false;
+      x.ask(function (err, list) {
+        if (back) return;
+        back = true;
+        if (err) { failed[x.id] = true; x.groups.forEach(function (g) { keep[x.kind + '|' + g] = true; }); }
+        else games = games.concat(list);
+        if (!--left) finish();
+      });
+    });
   }
 
   // MARK: - Every league, by region; the games of one league on demand; teams by name
@@ -1178,7 +1243,15 @@ var Data = (function () {
   // (kept a week); a league's games come when it's opened, kept 3 hours on the TV, so a restart asks nothing again.
   var HL = {volleyball: 'https://volleyball.highlightly.net', basketball: 'https://basketball.highlightly.net'};
 
-  function hlGet(kind, path, done) { get(HL[kind] + path, {'x-rapidapi-key': Prefs.hlKey()}, done, 15000); }
+  // A refusal (429: the day's 100 used; 401/403: a wrong key) pauses every Highlightly call: they don't spend the quota again.
+  var hlBlock = stored('hlBlock') || {until: 0, code: 429};
+  function hlGet(kind, path, done) {
+    if (Date.now() < hlBlock.until && hlBlock.until - Date.now() <= 86400000) { done(new Error('HTTP ' + hlBlock.code)); return; }
+    get(HL[kind] + path, {'x-rapidapi-key': Prefs.hlKey()}, function (err, body) {
+      if (err && /HTTP (401|403|429)/.test(err.message)) { hlBlock = {until: Date.now() + (/429/.test(err.message) ? 6 : 24) * 3600000, code: +/\d+$/.exec(err.message)[0]}; store('hlBlock', hlBlock); }
+      done(err, body);
+    }, 15000);
+  }
 
   /** Its leagues for one sport, in pages of 100 (3 or 4 requests, once a week), as ours: done(err, leagues). */
   function hlLeagues(kind, done) {
@@ -1230,7 +1303,7 @@ var Data = (function () {
   /** A Highlightly league's season, in pages of 100 (most fit in one), kept 3 hours: done(err, games). Older copies go. */
   function hlNow(league, game, done) {
     var key = 'hlgames.' + league.id, kept = stored(key), all = [];
-    if (kept && Date.now() - kept.at < 3 * 3600000) { done(null, kept.games); return; }
+    if (kept && fresh(kept.at, 3 * 3600000)) { done(null, kept.games); return; }
     function page(offset) {
       hlGet(game.kind, '/matches?leagueId=' + league.hl + '&season=' + league.season + '&timezone=Etc/UTC&limit=100&offset=' + offset,
         function (err, body) {
@@ -1238,7 +1311,8 @@ var Data = (function () {
           all = all.concat((body && body.data) || []);
           var p = body && body.pagination;
           if (p && p.offset + p.limit < p.totalCount && offset < 200) { page(offset + 100); return; }
-          var games = hlGames(all, game, league.id, league.name);
+          var games;
+          try { games = hlGames(all, game, league.id, league.name); } catch (e) { done(e); return; }
           try {   // the games of leagues not opened for a day go: the TV's storage stays small
             for (var i = localStorage.length - 1; i >= 0; i--) {
               var k = localStorage.key(i), v = k && k.indexOf('btv.hlgames.') === 0 && stored(k.slice(4));
@@ -1263,7 +1337,7 @@ var Data = (function () {
     if (directory[kind]) { done(null, directory[kind]); return; }
     var kept = stored('leagues.' + kind), withHl = !!(HL[kind] && Prefs.hlKey());
     // a key added (or removed) since: the list again, with (or without) Highlightly's
-    if (kept && Date.now() - kept.at < 7 * 86400000 && !!kept.hl === withHl) { done(null, directory[kind] = kept.list); return; }
+    if (kept && fresh(kept.at, 7 * 86400000) && !!kept.hl === withHl) { done(null, directory[kind] = kept.list); return; }
     get('https://site.web.api.espn.com/apis/site/v2/leagues/dropdown?sport=' + game.sport + '&limit=500', {}, function (err, body) {
       if (err) { done(err, mine); return; }
       var seen = {}, list = mine.slice();
@@ -1294,7 +1368,7 @@ var Data = (function () {
   /** A league's games now (ESPN's scoreboard, TheSportsDB, or the wiki's matches for esports), in done(err, games). */
   function leagueNow(kind, id, done) {
     var game = kindOf(kind), key = game.wiki ? 'wiki:' + kind : id, have = opened[key];
-    if (have && Date.now() - have.at < OPEN_EVERY) { done(null, have.games); return; }
+    if (have && fresh(have.at, OPEN_EVERY)) { done(null, have.games); return; }
     function keep(err, games) {
       if (!err) { opened[key] = {at: Date.now(), games: games}; changed(); }
       done(err, games || []);
@@ -1304,15 +1378,13 @@ var Data = (function () {
     if (league.hl) { hlNow(league, game, keep); return; }
     if (league.wikipedia || league.gym) { calGames(game, league, keep); return; }
     if (league.tsdb) {
-      get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + league.tsdb, {}, function (err, body) {
-        keep(err, err ? null : tsdbGames(body, game, id, league.name));
-      });
+      tsdbGet(league.tsdb, parsed(function (body) { return tsdbGames(body, game, id, league.name); }, keep));
       return;
     }
     var now = Date.now(), days = ymd(new Date(now)) + '-' + ymd(new Date(now + 21 * 86400000));
     var lang = I18N.lang.replace(/-.*/, '') + '&region=' + Place.country.toLowerCase();
     get('https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=' + game.sport + '&league=' + id + '&dates=' + days + '&lang=' + lang, {},
-      function (err, body) { keep(err, err ? null : leagueGames(body, game, id)); });
+      parsed(function (body) { return leagueGames(body, game, id); }, keep));
   }
 
   // Liquipedia asks for a page parse every 30 s at most and anything else every 2 s: one queue for all its wikis.
@@ -1373,7 +1445,7 @@ var Data = (function () {
     league = league || (game.leagues || []).filter(function (l) { return !l.tsdb; })[0];
     if (!game.sport || !league) { done(new Error('none'), null); return; }
     var kept = stored('teams.' + league.id);
-    if (kept && Date.now() - kept.at < 7 * 86400000) { done(null, kept.data); return; }
+    if (kept && fresh(kept.at, 7 * 86400000)) { done(null, kept.data); return; }
     // The league's table: ESPN's team list sends no CORS header, the table does (and has every team, with its logo).
     get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + league.id + '/standings', {}, function (err, body) {
       var entries = [];
@@ -1398,7 +1470,7 @@ var Data = (function () {
     appFor: appFor,
     usable: usable,
     services: services,
-    refresh: function () { refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
+    refresh: function () { if (document.hidden) return; refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
     /** The next games to show, of the kinds on (football, lol, valorant), by time; a game shows until 2 h after it starts.
      *  With them all on, each team's next game and two of the Champions League and of each esport; with fewer, more. */
     sports: function (on) {
@@ -1456,11 +1528,11 @@ var Data = (function () {
       return !!opened[key] || (!!sports && sports.games.some(function (g) { return g.kind === kind && (game.wiki || g.group === id); }));
     },
     /** A championship turned on or off: its games come now. */
-    leaguesChanged: function () { sportsAgain = fetchingSports; if (sports) sports.at = 0; refreshSports(); changed(); },
-    settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
+    leaguesChanged: function () { sportsAgain = fetchingSports; if (sports) sports.at = sports.full = 0; refreshSports(); changed(); },
+    settingsChanged: function () { pricesAt = 0; pricesFailedAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */
-    cityChanged: function () { weather = null; weatherAt = 0; refreshWeather(); changed(); },
+    cityChanged: function () { weather = null; weatherAt = 0; weatherFailedAt = 0; refreshWeather(); changed(); },
     get weather() { return weather; },
     get weatherAt() { return weatherAt; },
     prices: prices,
@@ -1472,11 +1544,12 @@ var Data = (function () {
     /** A Highlightly key, tried with one request (Brazil's volleyball leagues): done(null) or done({rejected, message}). */
     checkHlKey: function (key, done) {
       get(HL.volleyball + '/leagues?countryCode=BR', {'x-rapidapi-key': key}, function (err) {
+        if (!err) { hlBlock = {until: 0, code: 429}; store('hlBlock', hlBlock); }
         done(err ? {rejected: /HTTP (401|403)/.test(err.message), message: err.message} : null);
       }, 15000);
     },
     /** A Highlightly key typed or removed: volleyball's and basketball's lists again. */
-    hlKeyChanged: function () { delete directory.volleyball; delete directory.basketball; changed(); },
+    hlKeyChanged: function () { hlBlock = {until: 0, code: 429}; store('hlBlock', hlBlock); delete directory.volleyball; delete directory.basketball; changed(); },
     /** True while the Home helper asks Liquipedia (wiki.js). */
     usesHelper: function () { return !!helperBase; },
     /** A key typed (or removed) on the TV: the picks come again with it, or go. */
