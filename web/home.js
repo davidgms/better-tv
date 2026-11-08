@@ -2968,9 +2968,15 @@
     var code = languageChoices()[st.lang];
     if (pick && code !== pickedLanguage()) {
       Prefs.set('language', code);
-      I18N.set(Prefs.language());
-      renderAll();
-      Data.refresh();   // the picks' titles and genres come in the new language
+      I18N.load(Prefs.language(), function () {
+        I18N.set(Prefs.language());
+        renderAll();
+        Data.refresh();   // the picks' titles and genres come in the new language
+        openSettings();
+        for (var j = 0; j < rowsNow.length; j++) if (rowsNow[j].language) st.row = j;
+        updateFocus();
+      });
+      return;
     }
     openSettings();
     for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].language) st.row = i;
