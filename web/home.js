@@ -1,10 +1,6 @@
 /*
- * The home screen for web-app TVs (LG webOS), with the Android app's design and behavior (HomeView):
- *  - top: the "For You" title and the tabs (Explore, Movies, Shows); icon-only glass buttons at the right (Live TV,
- *    HDMI Inputs, Settings);
- *  - three picks for this hour in the selected tab; the background is the focused one's photo, blurred, almost white;
- *  - the glass shelf with the apps; ↓ opens the drawer (inputs, shortcuts, weather, prices); ↑ or Back closes it;
- *  - a night look from sunset to sunrise; a screensaver after a few idle minutes.
+ * The home screen (LG webOS): the banner of your photos, the recent app, the next games, the shelf of apps, the drawer,
+ * the games page and the screensaver. Plain ES5 for webOS 3 (Chrome 38).
  * The remote's arrows, OK and Back move the focus; a pointer (LG's Magic Remote) focuses what it points at.
  */
 (function () {
@@ -56,10 +52,8 @@
   var stage = $('stage'), body = document.body;
 
   /**
-   * The 1920 × 1080 stage fills the window (on the TV it already is 1920 × 1080). A TV's window only gets shorter for
-   * the keyboard (while the city or key field has focus): there the stage keeps its width and the
-   * keyboard covers its bottom, as in other apps. Fitted to the short window, it shrank into the top left beside a white
-   * band (#399).
+   * Fits the 1920 × 1080 stage to the window. A short window (the keyboard, while a field has focus) keeps the stage's
+   * width: fitted to its height, the stage shrank into the top left beside a white band.
    */
   function fit() {
     var s = TV.name !== 'browser' ? window.innerWidth / 1920 : Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -84,8 +78,7 @@
     ['jellyfin', /jellyfin/i, /jellyfin/i, ['#AA5CC3', '#00A4DC']],
     ['spotify', /spotify/, /spotify/i, ['#1C1C1E', '#000000']]   // its green logo on black, as in the app
   ];
-  // Apps shown at once, as on Android: 8 (today's smallest tiles, 178 wide); the shelf scrolls for the rest. The
-  // built-in list keeps 8 too.
+  // Apps shown at once; the shelf scrolls for the rest.
   var SHELF_VISIBLE = 10, FEW_APPS = 10;
 
   function shelfKey(app) {
@@ -107,9 +100,8 @@
 
   // MARK: - Logos
 
-  // The TV's icons are small squares with their own background (white behind Netflix, black behind Max). Like the
-  // Android app does with the TV art, the logo is lifted off it once: the background goes transparent and the rest is
-  // cropped to the logo, which then fills the tile on the brand's color.
+  // The TV's icons are small squares on their own background (white behind Netflix, black behind Max). The logo is lifted
+  // off it once: the background goes transparent, the rest is cropped to the logo, which fills the tile on the brand's color.
   var STARTED = Date.now();
   var lifted = {};   // icon url -> {src, bg: [r, g, b], ink: luminance histogram} or false (keep the icon as it is)
   // The same, by app id, kept between starts: the TV's icon urls change at each restart, the logos don't.
@@ -413,8 +405,7 @@
 
   // MARK: - Key hints: under a sheet, the keys that do something now (OK, the arrows, Back), each with its word
 
-  /** Fills a .keys bar: ok, lr (left/right), back and ud (up/down) are words ('' for none); count goes at its right end.
-   *  Only when it changes. */
+  /** Fills a .keys bar: ok, lr (left/right), back and ud (up/down) are words ('' for none); count goes at its right end. */
   function showKeys(bar, ok, lr, back, count, ud) {
     var sig = [ok, lr, back, count, ud].join('|');
     if (!bar || bar.sig === sig) return;
@@ -594,11 +585,7 @@
     updateFocus();
   }
 
-  /**
-   * The card with focus (st.card, also while focus is elsewhere) is the wide one, the others narrow; past the third the
-   * row scrolls a card at a time (the holder slides), and the cards at the edges lose their text. Only the holder's
-   * transform and the backdrop's opacity animate: the widths change at once (older TVs).
-   */
+  /** The focused card is the wide one, the others narrow; only the holder's transform and the backdrop's opacity animate (older TVs). */
   function layoutCards() {
     var holder = $('cards'), nodes = holder.children, left = 80, scroll = Math.max(0, st.card - 2) * 360;
     for (var i = 0; i < nodes.length; i++) {
@@ -640,7 +627,6 @@
     img.src = url;
   }
 
-  // As HomeView's bgFollow: the background follows the focused pick.
   var BG_FOLLOW_MS = 500, bgTimer = 0;
 
   /** The focused pick's photo as the background once the focus has rested on it: a quick run along the row fades once. */
@@ -816,16 +802,14 @@
     if (photos.length > 1) bannerTimer = setInterval(show, BANNER_EVERY);
   }
 
-  /**
-   * One banner slide: the blurred fill, the photo, its day and place. The fill is the photo drawn small and blurred on
-   * a 192 × 108 canvas, then stretched: blurred at that size it stays smooth when stretched (a tiny canvas stretched
-   * alone shows its pixels as soft blocks). Drawn once per photo, so the TV doesn't blur anything while it moves.
-   */
   /** What OK does on the focused banner, on a dark chip at its corner (it sits on a photo in both modes). */
   function bannerChip(b, word) {
     showKeys(el('div', 'keys chip', b), word, '', '');
   }
 
+  /** One banner slide: the blurred fill, the photo, its day and place. The fill is the photo drawn small and blurred on a
+   *  192 × 108 canvas, then stretched: blurred at that size it stays smooth (a tiny canvas stretched alone shows blocks).
+   *  Drawn once per photo, so the TV doesn't blur anything while it moves. */
   function slide(b) {
     var s = el('div', 'slide', b), c = el('canvas', 'fill', s);
     c.width = 192;
@@ -872,8 +856,8 @@
     ctx.fillRect(0, 0, c.width, c.height);
   }
 
-  // MARK: - Gallery: the photos full screen, opened from the banner (OK). A strip of small copies at the bottom, all of
-  // them in a side menu (up/down), a slideshow (OK). The parts hide after 5 s with no key; only the photo stays.
+  // MARK: - Gallery: the photos full screen, opened from the banner (OK). A strip of small copies at the bottom, a side
+  // menu (up/down), a slideshow (OK).
   // The small copies are the phone's own (the helper's /thumb, 480 px): no 4K photo is decoded for a thumb, and a big
   // photo only once it stays shown GAL_LOAD ms. ponytail: a photo packed with the app has no small copy, so its thumb
   // is the photo itself; make copies in build.py if someone packs many.
@@ -1009,9 +993,8 @@
   }
 
   /**
-   * The strip: the shown photo 200 × 112 in the middle with the ring, the others 160 × 90 (scale 0.8) 14 px apart, at
-   * most 9 seen. With more photos it wraps around and moves under the ring (about 13 nodes, by their place in the
-   * endless row: gal.pos); with 9 or fewer it is one centred group and the ring moves.
+   * The strip: the shown photo 200 × 112 with the ring, the others 160 × 90 (0.8) 14 px apart, at most 9 seen. More
+   * photos wrap around under the ring (about 13 nodes, by gal.pos); 9 or fewer are one centred group and the ring moves.
    */
   function galStrip() {
     var n = gal.list.length, box = gal.el.strip, few = n <= GAL_SEEN, keep = {}, k, v;
@@ -1316,7 +1299,7 @@
     return day === today ? tr('Today') : day === today + 86400000 ? tr('Tomorrow') : formatDate('format|EEE', day) + ' ' + d.getDate();
   }
 
-  // The tree on the left: Tudo, each sport and esport; a sport opens to its regions (the TV's own first), a region to
+  // The tree on the left: All, each sport and esport; a sport opens to its regions (the TV's own first), a region to
   // its leagues. One sport open at a time. chosen: the node whose games show (its path titles the list).
   var tree = {kind: '', region: '', section: ''}, chosen = {t: 'all', key: 'all'}, leagueLists = {}, leagueState = {}, leagueAt = {};
   var treeScroll = {off: 0, shown: 0}, listScroll = {off: 0, shown: 0}, waitTimer = 0;
@@ -1587,7 +1570,7 @@
         return;
       }
       var count = n.t === 'league' && Data.loaded(n.kind, n.id) ? counts[n.id] || 0 : -1;
-      // A line under Tudo or the chosen league, and under an open sport or region while it's open.
+      // A line under All or the chosen league, and under an open sport or region while it's open.
       var open = n.key === chosen.key && (n.t === 'all' || n.t === 'league') ||
         (n.kind && tree.kind === n.kind && (n.t === 'sport' || (n.t === 'region' && tree.region === n.region)));
       var row = el('div', 'node d' + n.depth + (open ? ' open' : '') + (f === focused ? ' focus' : '') + (count === 0 ? ' dead' : ''), holder);
@@ -1608,7 +1591,7 @@
     var state = nodeState(chosen), path = [];
     holder.innerHTML = '';
     st.grow = Math.min(st.grow, list.length - 1);
-    // The path titles the list ("Basquete · América do Norte"): no "of the" to get right in 26 languages.
+    // The path titles the list ("Basketball · North America"): no "of the" to get right in 26 languages.
     if (chosen.t === 'all') path.push(tr('All games'));
     else {
       path.push(gameName(kindGame(chosen.kind)));
@@ -1755,7 +1738,6 @@
   // MARK: - A game's menu (OK on a game): where to watch it, on this TV's apps; each team, to star or unstar
 
   var gameMenu = null;   // {g: the game, items: [{label, note, app, team, group}]}
-  // The streaming apps' small marks in the menu, by the app's title: the TV's icon is the full logo, words and all.
   // Where to watch: each service's or channel's small mark (assets/symbols, tools/brand_marks.mjs), its tile's color and
   // the mark's (white when not given), by its name in letters and digits only ("ESPN+" espn, "HBO Max" hbomax).
   var MARKS = {twitch: ['twitch', '#9146FF'], youtube: ['youtube', '#FF0000'], appletv: ['appletv', '#000000'],
@@ -1890,7 +1872,7 @@
       } else if (it.remind) {
         bell(act, Prefs.reminded(gameId(g)));
         act.appendChild(document.createTextNode(it.label));
-      } else {   // "Tirar {team} dos favoritos": the name apart, so a long one shortens and the words around it stay
+      } else {   // "Remove {team} from favorites": the name apart, so a long one shortens and the words around it stay
         star(act, Prefs.isFav(g.kind, it.team));
         var part = it.label.split('{team}');
         act.appendChild(document.createTextNode(part[0]));
@@ -2218,9 +2200,7 @@
     focusGames();
   }
 
-  /** id: ESPN's team (its square logo resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
-   *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
-   *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot. */
+  /** A team in a game row: its logo, its name, and a star when it's a favorite. */
   function sportsTeam(box, name, id, logo, fav, light) {
     var t = el('span', 'team', box);
     teamLogo(t, id, logo, light);
@@ -2228,7 +2208,10 @@
     if (fav) star(t, true);
   }
 
-  /** light: Liquipedia's logo for light backgrounds (a dark one has white wordmarks), used in the light mode. */
+  /** id: ESPN's team (its square logo, resized by ESPN to 96 px; the original is 500); logo: Liquipedia's, for esports.
+   *  Liquipedia's team thumbs are 100 px wide (a wordmark is then 32 px tall): ask for 200, and the given one if that
+   *  size is missing. home.css keeps each logo's own shape, as tall as the text, never wider than a slot.
+   *  light: Liquipedia's logo for light backgrounds (a dark one has white wordmarks), used in the light mode. */
   function teamLogo(box, id, logo, light) {
     var big = function (u) { return u && u.replace(/\/\d+px-([^\/]+)$/, '/200px-$1'); };
     var tries = id ? ['https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/' + id + '.png&w=96&h=96']
@@ -2282,8 +2265,8 @@
   }
 
   /** A line too long for its box: its names shorten, the longest first, a letter at a time, down to 6 and an ellipsis,
-   *  so they stay alike and what follows a name still shows: a favorite's star, "dos favoritos" in a game's menu. Past
-   *  that, the line's own CSS ellipsis. ponytail: a layout per letter; fine for the few lines that overflow. */
+   *  so they stay alike and what follows a name (a favorite's star) still shows. Past that, the CSS ellipsis.
+   *  ponytail: a layout per letter; fine for the few lines that overflow. */
   function squeeze(line, names) {
     // Where the content really ends (scrollWidth never says less than the box, and rounds): its last piece's right edge,
     // against the box's inner right edge, with 1 px spare.
@@ -2376,9 +2359,7 @@
 
   function renderShelf() {
     var gap = 20, pad = 36;
-    // The recent app first, 1.75 tiles wide, then a line, then the apps, in 1760 px. The tiles are 15% bigger than ten
-    // that fit (16:9, as on Android, never taller than 126): as many as fit show (9 here), the shelf slides for the rest.
-    // The line stands outside the shelf's glass (pad), so the glass and its left arrow never cover it, in the middle
+    // The line stands outside the shelf's glass (pad), so the glass and its left arrow never cover it: in the middle
     // between the recent app and the first app (38 px each side).
     var wide = recent ? 1.75 : 0, line = recent ? 2 * gap + 2 + pad : 0;
     var tw = Math.min(126 * 16 / 9, 1.15 * (1760 - 9 * 28 - (recent ? 58 + pad : 0)) / (SHELF_VISIBLE + wide)), th = tw * 9 / 16;
@@ -2411,7 +2392,7 @@
       hover(t, Z.SHELF, i);
     }
     // More apps than fit: a small arrow inside the glass's edge on each side that has more, where no tile reaches
-    // even focused (inside the screen's safe area, as on Android).
+    // even focused (inside the screen's safe area).
     platter.innerHTML = '';
     for (var a = 0; a < 2; a++) {
       var arrow = sym('chevron_right', platter);
@@ -2945,8 +2926,7 @@
     updateFocus();
   }
 
-  // MARK: - Language: a list of every catalogue in its own name, as on Android (moving through it doesn't switch the app)
-
+  // MARK: - Language: a list of every catalogue in its own name (moving through it doesn't switch the app)
 
   function languageChoices() {
     // Português and English first (the main ones), then the rest in the catalogues' order.
@@ -3030,7 +3010,7 @@
     if (typingIn(sheet)) fieldOf(sheet).blur();
   }
 
-  // MARK: - City: typed with the TV's keyboard, found by Open-Meteo, as on Android (the weather is for its coordinates)
+  // MARK: - City: typed with the TV's keyboard, found by Open-Meteo (the weather is for its coordinates)
 
   var cityFound = [], cityStatus = '', cityTimer = 0, citySeq = 0;
 
@@ -3464,7 +3444,7 @@
     var via = Prefs.openPicks() === 'nuvio' ? nuvio() : null;
     var app = via || Data.appFor(p.app);
     if (!app) return null;
-    // Nuvio's own link for the title, as on Android (nuvio://tmdb/movie/603); webOS apps get links as contentTarget.
+    // Nuvio's own link for the title (nuvio://tmdb/movie/603); webOS apps get links as contentTarget.
     return {app: app, params: via ? {contentTarget: 'nuvio://tmdb/' + (p.kind === 'tv' ? 'series' : 'movie') + '/' + p.id} : null};
   }
 
@@ -3562,7 +3542,7 @@
   function selectTab(i) {
     if (i === st.tab) return;
     st.tab = i;
-    // A tab opens at its first pick, its row at the start: at once, as on Android, not sliding from the last tab's place.
+    // A tab opens at its first pick, its row at the start: at once, not sliding from the last tab's place.
     st.card = 0;
     var holder = $('cards');
     holder.style.webkitTransition = holder.style.transition = 'none';
@@ -3924,10 +3904,10 @@
     var a = $('ambient'), d = new Date(), w = Prefs.weather() ? Data.weather : null;
     a.querySelector('.clock').textContent = formatDate('format|h:mm', d.getTime());
     a.querySelector('.date').textContent = formatDate('format|EEEE, MMMM d', d.getTime());
-    // The forecast as it is now (a new one comes every 30 minutes), and only with the weather card on, as on Android.
+    // The forecast as it is now (a new one comes every 30 minutes), and only with the weather card on.
     a.querySelector('.temp').textContent = w ? Data.degrees(w.temp) : '';
     a.querySelector('.cond').textContent = w ? Data.condition(w.code, w.isDay) : '';
-    // A clock that never moves burns into an OLED: the drift of Android's clock without photos (40 × 26 px, 10 minutes).
+    // A clock that never moves burns into an OLED: it drifts (40 × 26 px, a 10 minute cycle).
     var phase = 2 * Math.PI * (d.getTime() / 1000 % 600) / 600, shift = a.querySelector('.shift');
     shift.style.webkitTransform = shift.style.transform =
       'translate(' + Math.round(40 * Math.sin(phase)) + 'px,' + Math.round(26 * Math.sin(2 * phase + 0.7)) + 'px)';
@@ -4093,10 +4073,8 @@
 
   I18N.set(Prefs.language());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
-  // LG's screensaver waits whenever ours will show (over a sheet too), not without photos. When LG's would start,
-  // ours starts instead: the TV's own timing.
-  // Ours on (Off lets LG's run): LG's waits, and ours starts at its own time (Wait in Home Settings), so LG asking
-  // early (every 3 min) doesn't start it before then.
+  // LG's screensaver waits whenever ours will show (over a sheet too), not without photos: with Off, LG's runs. Ours
+  // starts at its own time (Wait in Home Settings), so LG asking early (every 3 min) doesn't start it before then.
   TV.holdScreenSaver(function () { return saverMode() === 'clock' || (saverMode() === 'photos' && saverPhotos().length > 0); },
     function () { if (Date.now() - idleAt >= Prefs.saverAfter() * 60000) startSaver(); });
   fit();
