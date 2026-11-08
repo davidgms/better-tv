@@ -199,12 +199,10 @@
 </div>
 
 <script>
-// Better TV: the phone's side of the photos on the TV (webos/home-helper/photos.js serves it).
-// Each photo is made at most MAX px on its long side here, as a JPEG: the TV's screen is 4K (3840 × 2160), so more
-// pixels would never show, only make the TV slower. A THUMB px copy goes with it for this page's list. The day and
-// place are read from the photo before (the JPEG made here drops them) and sent with it.
-//
-// The photos all stay on the TV; each one is on the TV's home screen or off it (kept here only), in the order here.
+// The phone's side of the photos (webos/home-helper/photos.js serves this page). Each photo is made at most MAX px on
+// its long side, as a JPEG: the TV is 4K, more pixels never show and only make the TV slower. A THUMB px copy goes
+// with it for the list. The day and place are read before the JPEG drops them, and sent with it.
+// The photos stay on the TV, which keeps which are on its home screen (the rest are hidden) and their order.
 var MAX = 3840, QUALITY = 0.92, THUMB = 480;
 var HOLD_MS = 450;   // holding this long picks a photo up: let go to select it, move to drag it
 var base = location.pathname.replace(/\/$/, '');

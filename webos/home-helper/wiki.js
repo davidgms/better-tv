@@ -1,13 +1,11 @@
 'use strict';
 // Liquipedia (the esports games and team logos) for the home screen, the way its API terms ask
-// (liquipedia.net/api-terms-of-use): a User-Agent that names the app and where to reach it, gzip, and one queue for
-// every wiki, a page parse every 30 s at most and anything else every 2 s. The TV's browser can't set its User-Agent,
-// and its own (a 2014 Chrome) is one Liquipedia blocks as obsolete: the home screen asks here instead.
+// (liquipedia.net/api-terms-of-use): a User-Agent that names the app, gzip, one queue for every wiki, a page parse
+// every 30 s at most and anything else every 2 s. The TV's browser can't set its User-Agent, and its own (a 2014
+// Chrome) is one Liquipedia blocks as obsolete: the home screen asks here instead.
 // - A 429 (the address blocked) stops every call for BLOCK: asking while blocked keeps the block on.
 // - An answer is kept AGAIN, so a home screen that opens again doesn't ask twice.
-// - A team logo is kept on disk for good (logos/<sha1 of its address>), so each one is fetched once.
-//
-// Routes (photos.js, from the TV only): GET /api/wiki/<wiki>?<query> (the API's answer as is), GET /api/img?u=<address>.
+// - A team logo is kept on disk for good (<sha1 of its address>.<ext>), so each one is fetched once.
 var https = require('https'), zlib = require('zlib'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 var UA = 'BetterTV/' + require('./appinfo.json').version + ' (https://github.com/davidgms/better-tv; LG webOS home screen)';

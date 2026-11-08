@@ -1,12 +1,11 @@
 'use strict';
-// Better TV Home helper (no root). Runs on the TV as the Developer Mode user, and makes Better TV the home screen:
-// - The Home key opens Better TV. The helper only listens: it never grabs the remote, so every key still reaches
-//   the TV. It opens Better TV at once, and again a moment later in case LG Home (started by the same press) lands
-//   on top.
-// - Whenever LG Home comes to the front some other way (Back out of an app), it opens Better TV. When the TV turns
-//   on it opens Better TV too, whatever comes up first: the TV wakes on its last input (Live TV, an HDMI port).
-//   It sees the app in front through the TV's remote control API (127.0.0.1:3000, the one LG's phone app uses): the
-//   TV asks once to allow "Better TV Home helper", and the key it gives back is kept in KEY.
+// Better TV Home helper (no root, as the Developer Mode user), which makes Better TV the home screen:
+// - The Home key opens Better TV, and again after DELAY in case LG Home (started by the same press) lands on top.
+//   The helper only listens, it never grabs the remote: every key still reaches the TV.
+// - When LG Home comes to the front some other way (Back out of an app), or the TV turns on, it opens Better TV,
+//   whatever comes up first (the TV wakes on its last input, Live TV or an HDMI port). It sees the app in front
+//   through the remote control API (127.0.0.1:3000, the one LG's phone app uses). The TV asks once to allow it, and
+//   the key it gives back is kept in KEY.
 // - Home twice quickly stays on LG Home, until a single Home or another app.
 //
 //   node home-helper.js          run it
@@ -71,7 +70,7 @@ function launch() {
     { timeout: 5000 }, function (error, out) { log('launch ' + APP + ': ' + (error ? String(error) : out.trim())); });
 }
 
-/** A toast on the TV, over whatever app is in front: LG's own look and place, our text. */
+/** A toast on the TV, over whatever app is in front (LG's own look and place, our text). */
 function toast(text) {
   cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.notification/createToast',
     JSON.stringify({ sourceId: 'io.bettertv.homehelper', message: text })],
@@ -91,7 +90,7 @@ function remotes() {
   return list;
 }
 
-var reading = {};   // device paths being read now
+var reading = {};
 
 function listen(device, home) {
   if (reading[device.path]) return;
@@ -203,8 +202,8 @@ function main() {
   process.on('unhandledRejection', function (e) { log('unhandled: ' + (e && e.stack || e)); });
   if (process.env.BTV_HOME_PID) fs.writeFileSync(process.env.BTV_HOME_PID, String(process.pid));
   // An update replaces this file: start the new one and leave (the Developer Mode user can't stop this process).
-  // SIGKILL, not process.exit: exit waits for the reads on /dev/input, which block until a key press, and the old
-  // process stays alive holding the photo port (seen on the TV: the new one got EADDRINUSE).
+  // SIGKILL, not process.exit: exit waits for the blocked /dev/input reads, and the old process kept the photo port
+  // (the new one got EADDRINUSE on the TV).
   fs.watchFile(__filename, { interval: 5000 }, function () {
     // A file that doesn't load would leave no helper at all: keep this one running.
     var ok = cp.spawnSync(process.execPath, ['--check', __filename], { timeout: 10000 });
@@ -222,8 +221,7 @@ function main() {
   // A remote that reconnects gets a new device: look again now and then (a read of one small file).
   setInterval(function () { remotes().forEach(function (d) { listen(d, onHome); }); }, 5 * 60000);
   watchForeground(h.foreground);
-  // Photos sent from a phone, next to the log (the app's own folder is read-only): webos/home-helper/photos.js.
-  // The game reminders, in a file next to the log too: they come from the home screen through the photo server.
+  // Photos and game reminders are kept next to the log (the app's own folder is read-only).
   var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
   require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log)).listen();
 }

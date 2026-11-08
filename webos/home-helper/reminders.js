@@ -1,8 +1,7 @@
 'use strict';
-// Game reminders (the games page: OK on a game, "Remind me of this game"): the TV's own toast 10 minutes before the
-// game starts, whatever app is in front. The home screen sends its whole list (POST /api/remind, photos.js) when it
-// starts and when a reminder changes; the list is kept in a file, so a TV restart keeps it. One timer per reminder,
-// none when the list is empty: nothing runs in between.
+// Game reminders: the TV's own toast 10 minutes before the game starts, whatever app is in front. The home screen
+// sends its whole list (POST /api/remind, photos.js) when it starts and when a reminder changes. The list is kept in
+// a file, so a TV restart keeps it. One timer per reminder: nothing runs in between.
 var fs = require('fs');
 
 var BEFORE = 10 * 60000;
