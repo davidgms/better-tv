@@ -28,47 +28,60 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 
 | # | Task | Who | Status |
 |---|---|---|---|
-| A1 | Dead code: functions, CSS rules, strings, assets nothing uses; Free My TV leftovers (picks, Samsung) | agent | todo |
-| A2 | Comments: the ones that repeat the code or run long, per file | agent | todo |
-| A3 | Weight: what the package carries, unused symbols/icons, the fonts | agent | todo |
-| A4 | APIs: every external call, its limits, a live check script | agent + main | todo |
+| A1 | Dead code: functions, CSS rules, strings, assets nothing uses; Free My TV leftovers (picks, Samsung) | agents | done (reports in temp/review/) |
+| A2 | Comments: the ones that repeat the code or run long, per file | agents | found; trimming is X3 |
+| A3 | Weight: what the package carries, unused symbols/icons, the fonts | agent | done (tools.md) |
+| A4 | APIs: every external call, its limits, a live check script | agent + main | done: #52 `tools/api_check.mjs` (8 PASS) |
 | A5 | Platform: webOS versions and their Chromium; is ES5 still the right floor | agent (web) | done: keep ES5 (see below) |
-| A6 | Performance: work at start, timers, polling, listeners, DOM size, costly CSS | agent | todo |
+| A6 | Performance: work at start, timers, polling, listeners, DOM size, costly CSS | agents | done, inside each slice report |
 | A7 | File tree: does each file sit where it belongs | main | todo |
 
 ## Phase 2: feature reviews (correctness)
 
 | # | Feature | Files | Status |
 |---|---|---|---|
-| F1 | Header: clock, greeting, weather and status chips, buttons | home.js, data.js | todo |
-| F2 | Banner and gallery | home.js, photos.js | todo |
-| F3 | Sports card and the games page (tree, rows, search, sources popup) | home.js, data.js | todo |
-| F4 | Favorites page | home.js, data.js | todo |
-| F5 | Shelf, recent app, drawer, All Apps | home.js, tv.js | todo |
-| F6 | Settings sheets (settings, Apps exibidos, language, city, keys, about, My Photos) | home.js | todo |
-| F7 | Screensaver, clock saver, dim | home.js | todo |
-| F8 | Data sources (weather, prices, ESPN, TSDB, Liquipedia, Highlightly, Wikipedia, gym-scores) | data.js | todo |
-| F9 | TV side (Luna, SSAP, launch, keys) | tv.js, zones.js, service/ | todo |
-| F10 | Home helper (Home key, wake, photos, wiki, reminders, upload page) | webos/home-helper/ | todo |
-| F11 | Build, install, tools | webos/*.py, tools/ | todo |
+| F1 | Header: clock, greeting, weather and status chips, buttons | home.js, data.js | reviewed (temp/review/) |
+| F2 | Banner and gallery | home.js, photos.js | reviewed (temp/review/) |
+| F3 | Sports card and the games page (tree, rows, search, sources popup) | home.js, data.js | reviewed (temp/review/) |
+| F4 | Favorites page | home.js, data.js | reviewed (temp/review/) |
+| F5 | Shelf, recent app, drawer, All Apps | home.js, tv.js | reviewed (temp/review/) |
+| F6 | Settings sheets (settings, Apps exibidos, language, city, keys, about, My Photos) | home.js | reviewed (temp/review/) |
+| F7 | Screensaver, clock saver, dim | home.js | reviewed (temp/review/) |
+| F8 | Data sources (weather, prices, ESPN, TSDB, Liquipedia, Highlightly, Wikipedia, gym-scores) | data.js | reviewed (temp/review/) |
+| F9 | TV side (Luna, SSAP, launch, keys) | tv.js, zones.js, service/ | reviewed (temp/review/) |
+| F10 | Home helper (Home key, wake, photos, wiki, reminders, upload page) | webos/home-helper/ | reviewed (temp/review/) |
+| F11 | Build, install, tools | webos/*.py, tools/ | reviewed (temp/review/) |
 
 ## Phase 3: tests
 
 | # | Task | Status |
 |---|---|---|
-| T1 | `tools/test.mjs`: front feature tests on the preview build (headless Chromium, CDP), one scenario per feature | todo |
-| T2 | Data parsers tested offline on saved answers (fixtures) | todo |
+| T1 | `tests/front.mjs`: front scenarios on the preview (headless Chromium, CDP) | done: #53, 12 scenarios after #59 |
+| T2 | `tests/data.mjs`: data.js in a node vm, offline | done: #53, 25 tests after #57 (one run once failed 7/25, not reproducible in 5 runs: watch) |
 | T3 | Run the tests in CI (if ubuntu-latest's Chrome works) | todo |
 
 ## Phase 4: fixes (one PR each)
 
 | # | Task | Status |
 |---|---|---|
-| X1 | Bugs from phase 2 | todo |
-| X2 | Dead code out | todo |
+| X1 | Bugs: helper #55, data #57, home #59 | done |
+| X2 | Dead code: Samsung, #quotes, 16 symbols, 12 icons, config keys #56; day-look CSS #58 | done |
 | X3 | Comments trimmed | todo |
-| X4 | Weight cut | todo |
-| X5 | Performance fixes | todo |
+| X4 | Weight: ipk 1232 -> 1159 KB, home.css 119 -> 102 KB, no Inter for Latin (U+203A); left: i18n.js ships all 26 languages (317 KB), Inter subset | partly |
+| X5 | Performance: in #55, #57, #58, #59 | done; TV measure pending |
+
+## Kept on purpose
+
+- TMDB picks code (cards, tabs, key sheet, data.js picks): the user wants movies back as a feature (`docs/ideas.md`).
+- The drawer's crypto prices card (visible): only the hidden `#quotes` strip went.
+
+## Left to do
+
+- X3 comments trimmed, one file per PR (why-comments stay).
+- X4 rest: load only the chosen language's strings; subset Inter (ru, uk, el, vi).
+- T3 tests in CI (separate job, Node 22, Chrome on ubuntu-latest).
+- Helper: the upload token never expires (rotation needs a design).
+- Phase 5 on the TV, then phase 6.
 
 ## Phase 5: on the TV
 
@@ -83,3 +96,5 @@ colors, UX) for a human designer.
 
 - 2026-11-07: roadmap written; baseline taken.
 - 2026-11-07: 10 reviewers started (home1, home2, home3, css, data, tv, helper, tools, apis, platform); platform done.
+- 2026-11-07: all reports in. User: remove Samsung and #quotes; keep picks (future movies idea, #54). Merged #52-#59;
+  each fix branch got an agent diff review first. TV was off for the install: measure pending.
