@@ -22,3 +22,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: tools/check.sh
+
+  # Unit and browser tests, apart from check so a flaky browser never blocks the main check.
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/data.mjs
+      - run: node tests/front.mjs
+        env:
+          CHROME: google-chrome
