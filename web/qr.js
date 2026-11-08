@@ -95,7 +95,7 @@
 
     function drawFunctions(version, modules, func) {
         var size = modules.length, i, j, dx, dy;
-        for (i = 0; i < size; i++) {   // timing
+        for (i = 0; i < size; i++) {
             set(modules, func, 6, i, i % 2 === 0);
             set(modules, func, i, 6, i % 2 === 0);
         }
@@ -161,7 +161,7 @@
         for (i = 9; i < 15; i++) set(modules, func, 14 - i, 8, bit(bits, i));
         for (i = 0; i < 8; i++) set(modules, func, size - 1 - i, 8, bit(bits, i));
         for (i = 8; i < 15; i++) set(modules, func, 8, size - 15 + i, bit(bits, i));
-        set(modules, func, 8, size - 8, true);   // the dark module
+        set(modules, func, 8, size - 8, true);
     }
 
     function bit(value, i) {
@@ -173,7 +173,7 @@
     // Mode, count, the bytes, terminator and padding: the version's data codewords.
     function codewords(version, data) {
         var out = zeros(dataCodewords(version)), at = [0], i, pad;
-        append(out, at, 4, 4);   // byte mode
+        append(out, at, 4, 4);
         append(out, at, data.length, version < 10 ? 8 : 16);
         for (i = 0; i < data.length; i++) append(out, at, data[i] & 0xFF, 8);
         var capacityBits = out.length * 8;

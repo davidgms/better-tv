@@ -9,10 +9,8 @@ var TV = (function () {
 
   var webos = typeof window.PalmServiceBridge !== 'undefined';
   var calls = [];   // a bridge is collected if nothing holds it before its reply arrives
-  // Low-memory LGs get "lite" (home.css): an LG on webOS TV Lite 10 (MT5889, 1.3 GB, ratio 2) ran the shelf at 23-28 fps, 60 with lite
-  // and 45 with only the shadows off (#318); a 43LR6700PSA on webOS TV Lite 8.5 (1.5 GB, ratio 1) at 45-50, 59 with
-  // lite and 55 with only the shadows off (#383). deviceMemory (webOS 5+) is the nearest power of two, so it
-  // reads 1 up to about 1.5 GB.
+  // Low-memory LGs get "lite" (home.css): their shadows repaint every frame, and the shelf ran at 23-28 fps (60 with
+  // lite). deviceMemory (webOS 5+) is the nearest power of two, so it reads 1 up to about 1.5 GB.
   var lowMemory = navigator.deviceMemory && navigator.deviceMemory <= 1;
   if (webos && lowMemory) document.documentElement.className += ' lite';
 
@@ -61,11 +59,9 @@ var TV = (function () {
         JSON.stringify({subscribe: true, clientName: self}));
   }
 
-  // webOS 6 gives Developer Mode apps only the "public" group, which leaves out listLaunchPoints. There the list comes
-  // from the TV's remote control API on 127.0.0.1:3000 (the one LG's phone app uses), which takes file:// pages.
-  // The TV asks once to allow it; the key it gives back is kept. Newer firmware gives the page its own origin
-  // (file://<app id>-webos), which the API refuses with 1008 "invalid origin": there our JS service (webos/service)
-  // makes the call.
+  // webOS 6 gives Developer Mode apps only the "public" group, which leaves out listLaunchPoints. The remote control
+  // API on 127.0.0.1:3000 (the one LG's phone app uses) lists them instead. The TV asks once and the key it gives back
+  // is kept. Newer firmware refuses the page's origin (1008 "invalid origin"): then webos/service makes the call.
   var SSAP_KEY = 'btv.ssapKey', SSAP_REFUSED = 'btv.ssapRefused';
 
   /** One call to the remote control API; done(result) with null on failure. */
@@ -250,11 +246,9 @@ var TV = (function () {
       }
       luna('luna://com.webos.applicationManager/listLaunchPoints', {}, function (res) {
         if (res) { done(list(res)); return; }
-        // Denied to Developer Mode apps (webOS 6 and newer): once the TV has allowed the remote control API, it lists
-        // every app with its icon; until then, the known apps the TV says it has, while the TV asks once (an answer
-        // only counts from the next load on, and a "no" isn't asked again).
-        // webOS 3 has neither getAppLoadStatus nor a remote control API that takes file:// pages ("invalid origin"):
-        // there the list comes from the computer (webos/apps.py), built into the LG package.
+        // Denied to Developer Mode apps (webOS 6+): once the remote control API is allowed, it lists every app with its
+        // icon. Until then, the known apps the TV says it has; the TV asks once, and an answer counts from the next load.
+        // webOS 3 has no getAppLoadStatus and no file:// remote control API: its list is built into the package (apps.py).
         var built = (window.CONFIG && CONFIG.installedApps) || [];
         if (built.length) {
           done(built.filter(function (a) { return a.id !== self && !HIDDEN.test(a.id); }));

@@ -1,17 +1,12 @@
 /*
- * What the home screen shows, kept in localStorage so it opens with numbers:
- *  - the picks: what's trending this week and recent releases, only from the streaming apps on this TV (TMDB, with
- *    the person's own free key from config.properties), 3 per hour (up to 6 in Home Settings);
- *  - weather, sunrise and sunset (Open-Meteo, every 30 min) and optional crypto prices (Binance, every 5 min).
- * Settings changed on the TV (Prefs) win over config.properties, as on Android. Built without a city (--generic), the
- * TV's time zone gives the city, and its country the currency and the region (zones.js).
+ * What the home screen shows, kept in localStorage so it opens with numbers: weather, sunrise and sunset (Open-Meteo,
+ * every 30 min), crypto prices (Binance, every 5 min) and the games (sports below).
+ * Settings made on the TV (Prefs) win over config.properties. Built without a city (--generic), the TV's time zone
+ * gives the city, and its country the currency and the region (zones.js).
  */
 var CONFIG = window.CONFIG || {};
 
-/**
- * Weekday and month names for formatDate on TVs without Intl (strings.js), here where translate.py finds them.
- * "months" is the form next to a day ("28 октября"), as the catalogues' patterns use it.
- */
+/** Weekday and month names for formatDate on TVs without Intl (strings.js). Here, where translate.py finds them. */
 I18N.dateNames = function (kind) {
   if (kind === 'months') {
     return [tr('monthday|January'), tr('monthday|February'), tr('monthday|March'), tr('monthday|April'),
@@ -95,7 +90,6 @@ var Prefs = (function () {
     /** Cartoons and anime out of the picks (Home Settings), or config.properties' hide_animation. */
     hideAnimation: function () { return pick('hideAnimation', CONFIG.hideAnimation === true) === true; },
     shelf: function () { return pick('shelf', null); },
-    /** The games card's filters: the kinds of games it shows. */
     /** The championships the games card follows (Data.catalog ids). */
     leaguesOn: function () { return pick('leaguesOn', ['uefa.champions', 'worlds', 'cblol', 'vctchampions', 'vctamericas']); },
     /** The shelf_apps of the build that last set the shelf, so a new one wins once over the TV's choice. */
@@ -119,9 +113,8 @@ var Prefs = (function () {
       if (off) list.push(key);
       this.set('servicesOff', list);
     },
-    /** Favorite teams: [{k: "kind:name", the name plain (esports and league games have no ESPN id), kind, name, logo,
-     *  id (ESPN's), sport and league (ESPN's, from the search)}], kept with their name and logo for the favorites page
-     *  when they have no game soon. A favorite with an ESPN id brings its own games (its schedule). At first three. */
+    /** Favorite teams: [{k: 'kind:plain name', kind, name, logo, id (ESPN's), sport, league}]. An ESPN id brings the
+     *  team's own schedule; esports favorites have none. */
     favTeams: function () {
       return pick('favTeams', [{k: 'football:palmeiras', kind: 'football', name: 'Palmeiras', logo: '', id: '2029'},
         {k: 'football:athletico-pr', kind: 'football', name: 'Athletico-PR', logo: '', id: '3458'},
@@ -190,11 +183,7 @@ var Data = (function () {
     x.send();
   }
 
-  /**
-   * Open-Meteo, over plain http where https fails: its certificate chains to Let's Encrypt's ISRG root, which 2015 and
-   * 2016 TVs (Tizen 2.3 and 2.4) don't trust. Only the city's coordinates and the forecast go in the clear. Each call
-   * tries https first, so a newer TV whose request once timed out doesn't stay on http.
-   */
+  /** Open-Meteo over https, then plain http only where a TV doesn't trust the certificate chain (old Tizen TVs). */
   function getMeteo(path, done) {
     get('https://' + path, {}, function (err, body) {
       // A certificate the TV doesn't trust ends as a network error: status 0, or onerror.
@@ -317,7 +306,7 @@ var Data = (function () {
     CURRENCY = 'USD';
     QUOTE = 'USDT';
   }
-  /** A pair with no trade for a day: Binance halted it and keeps answering with the frozen last price (AUD since 2026-10-06). */
+  /** A pair with no trade for a day: Binance halted it and answers with the frozen last price (AUD, 2026-10). */
   function halted(list) {
     for (var i = 0; list && i < list.length; i++) if (list[i].closeTime > 0 && Date.now() - list[i].closeTime > 864e5) return true;
     return false;
@@ -361,9 +350,8 @@ var Data = (function () {
     fetchingPrices = true;
     var symbols = coins.map(function (i) { return '%22' + COINS[i] + QUOTE + '%22'; }).join(',');
     var path = '/api/v3/ticker/24hr?type=MINI&symbols=%5B' + symbols + '%5D';
-    // Binance.com refuses the US (HTTP 451); Binance.US answers the same call in dollars. data-api.binance.vision is
-    // Binance's own address for public market data, with Binance.com's pairs on another domain and certificate chain:
-    // it answers where a network blocks or intercepts api.binance.com (#375). A refusal skips it.
+    // Binance.com refuses the US (HTTP 451) and Binance.US answers in dollars. data-api.binance.vision serves the same
+    // public data where a network blocks or intercepts api.binance.com (#375).
     var hosts = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api.binance.us'];
     (function next(h, refused) {
       get(hosts[h] + path, {}, function (err, body) {
@@ -389,7 +377,7 @@ var Data = (function () {
 
   // MARK: - Picks (TMDB)
 
-  // Better TV has no picks (photos and the recent app stand in their place): no key, so TMDB is never asked.
+  // No picks on Better TV: the key stays empty, so TMDB is never asked.
   var KEY = '';
   var REGION = Place.country;
   var API = 'https://api.tmdb.org/3';   // TMDB's own mirror of api.themoviedb.org: some ISPs block the other name (#327)
@@ -415,14 +403,12 @@ var Data = (function () {
   /** A service whose app is on the TV and that the person hasn't switched off in Home Settings (Picks from). */
   function usable(key) { return !!appFor(key) && !Prefs.serviceOff(key); }
 
-  /** The streaming services whose app is on this TV, as {key, name}, for Home Settings. */
   function services() {
     var out = [];
     for (var s = 0; s < SERVICES.length; s++) if (appFor(SERVICES[s][1])) out.push({key: SERVICES[s][1], name: SERVICES[s][4]});
     return out;
   }
 
-  /** The installed app for a service key, or null. */
   function appFor(key) {
     for (var s = 0; s < SERVICES.length; s++) {
       if (SERVICES[s][1] !== key) continue;
@@ -500,7 +486,7 @@ var Data = (function () {
     return out;
   }
 
-  /** TMDB's language, as on Android: Latin American Spanish unless the TV is in Spain, and Germany's German. */
+  /** TMDB's language: Latin American Spanish unless the TV is in Spain. */
   function lang() {
     if (I18N.lang === 'es') return /-ES\b/i.test(navigator.language || '') ? 'es-ES' : 'es-MX';
     if (I18N.lang === 'de') return 'de-DE';   // TMDB's de-AT and de-CH have few translations of their own
@@ -706,8 +692,7 @@ var Data = (function () {
   // MARK: - Formatting
 
   function fmt(v, digits) {
-    // Old WebKit (Tizen 2) has no Intl: toLocaleString ignores its options and prints every digit, without failing.
-    // English separators there; a per-language table if someone asks.
+    // Old WebKit (Tizen 2) has no Intl: English separators there.
     if (typeof Intl === 'undefined') return v.toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     try { return v.toLocaleString(I18N.locale(), {minimumFractionDigits: digits, maximumFractionDigits: digits}); } catch (e) { return v.toFixed(digits); }
   }
@@ -716,8 +701,7 @@ var Data = (function () {
 
   // MARK: - Sports: the next games of a few football teams (ESPN) and of a few LoL and Valorant leagues (Liquipedia)
 
-  /** The favorite teams whose games come from their own ESPN schedule (an id; football ones from before the search
-   *  have no sport: soccer). Esports favorites come with their wiki's matches. */
+  /** The favorite teams with their own ESPN schedule (an id). Esports favorites come with their wiki's matches. */
   function teamFavs() {
     return Prefs.favTeams().filter(function (t) { return t.id && !kindOf(t.kind).wiki; });
   }
@@ -934,7 +918,7 @@ var Data = (function () {
     return out;
   }
 
-  /** ESPN's 500 px logo, resized by ESPN to 64 px. */
+  /** ESPN's 500 px logo, asked at 96 px. */
   function espnSmall(url) {
     var m = /^https?:\/\/a\.espncdn\.com(\/[^?]+)$/.exec(url || '');
     return m ? 'https://a.espncdn.com/combiner/i?img=' + m[1] + '&w=96&h=96' : url || '';
@@ -966,9 +950,8 @@ var Data = (function () {
     return out;
   }
 
-  // Calendars with the day only, no hour (allDay): a Wikipedia season page's table (Stock Car's, edited as the season
-  // goes) and gym-scores' meets (gym-scores.github.io, MIT, updated every few weeks: artistic and rhythmic gymnastics).
-  // Each kept 12 hours.
+  // Calendars with the day only (allDay): a Wikipedia season page's table, and gym-scores' meets (MIT, updated every
+  // few weeks). Each kept 12 hours.
   var CAL_EVERY = 12 * 3600000, MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec';
 
   /** A league's days from its calendar: done(err, games). */
@@ -1049,8 +1032,6 @@ var Data = (function () {
   /** "20261105": a day for ESPN's scoreboard. */
   function ymd(d) { return String(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()); }
 
-  /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML), only of the leagues followed: each opponent's
-   *  full name and its logo for dark backgrounds (Liquipedia's own image, 100 px), and the series length (Bo3, Bo5). */
   // Qualifiers and open cups of a big tournament: many small games nobody follows.
   var SMALL = /Qualifier|\/Open( \d+)?(\/|$)|Open Cup|Last Chance/;
 
@@ -1089,6 +1070,8 @@ var Data = (function () {
     });
   }
 
+  /** A wiki's upcoming matches (Liquipedia:Matches, about 400 KB of HTML): each opponent's name and logo (Liquipedia's
+   *  100 px image, for dark backgrounds) and the series length (Bo3, Bo5). Leagues not followed are kept as 'other'. */
   function esportsGames(game, html) {
     if (String(html || '').indexOf('match-info') < 0) throw new Error('empty');   // the page changed or failed
     var out = [], items = String(html || '').split('<div class="match-info"').slice(1), lobbies = {};
@@ -1238,9 +1221,8 @@ var Data = (function () {
 
   var directory = {};   // kind → [{id, name, logo, region, tsdb?, hl?}], ESPN's list with the catalog's own leagues
 
-  // Highlightly (highlightly.net): the volleyball and basketball leagues of every country, with a free key (100 requests a
-  // day for each sport): Brazil's Superliga and NBB, South America, FIBA, the Nations League. Its list joins ESPN's
-  // (kept a week); a league's games come when it's opened, kept 3 hours on the TV, so a restart asks nothing again.
+  // Highlightly (highlightly.net): volleyball and basketball leagues of every country, on a free key of 100 requests a
+  // day per sport. Its list joins ESPN's (kept a week); a league's games come when it's opened and are kept 3 hours.
   var HL = {volleyball: 'https://volleyball.highlightly.net', basketball: 'https://basketball.highlightly.net'};
 
   // A refusal (429: the day's 100 used; 401/403: a wrong key) pauses every Highlightly call: they don't spend the quota again.
@@ -1348,7 +1330,7 @@ var Data = (function () {
         list.push({id: l.slug, name: l.name || l.shortName || l.slug, logo: logo ? espnSmall(logo.href) : '', region: regionOf(l.slug), tsdb: ''});
       });
       if (!withHl) { store('leagues.' + kind, {at: Date.now(), list: directory[kind] = list}); done(null, list); return; }
-      // ESPN's basketball outside the US has no games (the NBB, 0 in November) or Highlightly has it too: Highlightly's
+      // ESPN's basketball outside the US has no games (the NBB: 0 in November), and Highlightly lists those leagues
       if (kind === 'basketball') list = list.filter(function (l) { return l.region === 'northamerica'; });
       directory[kind] = list;
       hlLeagues(kind, function (err2, more) {
@@ -1471,7 +1453,7 @@ var Data = (function () {
     usable: usable,
     services: services,
     refresh: function () { if (document.hidden) return; refreshWeather(); refreshPrices(); refreshRecs(); refreshSports(); },
-    /** The next games to show, of the kinds on (football, lol, valorant), by time; a game shows until 2 h after it starts.
+    /** The next games to show, of the kinds on, by time; a game shows until 2 h after it starts.
      *  With them all on, each team's next game and two of the Champions League and of each esport; with fewer, more. */
     sports: function (on) {
       var games = (sports && sports.games) || [], since = Date.now() - 2 * 3600000, out = [], seen = {}, count = {};
