@@ -34,6 +34,7 @@ function photos(dir, log, disk, remind, lp) {
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { log('photos folder ' + dir + ': ' + e.code); }
 
   var STATE = path.join(dir, 'order.json');
+  var files = null, kept = {};   // list()'s last reading; info() per photo (its .json is written once)
 
   /** {order: [names], hidden: [names]} as last saved (names of deleted photos may still be in it: list() skips them). */
   function state() {
@@ -54,11 +55,17 @@ function photos(dir, log, disk, remind, lp) {
     var out = [], at = {};
     state().order.forEach(function (name, i) { at[name] = i; });
     try {
-      fs.readdirSync(dir).forEach(function (name) {
-        if (!NAME.test(name)) return;
-        try { out.push({ name: name, size: fs.statSync(path.join(dir, name)).size }); } catch (e) {}
-      });
-    } catch (e) {}
+      // The folder's mtime changes with each photo in or out: until then the sizes are the ones seen (status is asked every few seconds).
+      var mt = fs.statSync(dir).mtimeMs;
+      if (!files || files.at !== mt) {
+        files = { at: mt, list: [] };
+        fs.readdirSync(dir).forEach(function (name) {
+          if (!NAME.test(name)) return;
+          try { files.list.push({ name: name, size: fs.statSync(path.join(dir, name)).size }); } catch (e) {}
+        });
+      }
+      out = files.list.slice();
+    } catch (e) { files = null; }
     return out.sort(function (a, b) {
       var x = a.name in at, y = b.name in at;
       if (x !== y) return x ? 1 : -1;
@@ -71,7 +78,10 @@ function photos(dir, log, disk, remind, lp) {
   function info(items) {
     var out = {};
     items.forEach(function (p) {
-      try { out[p.name] = JSON.parse(fs.readFileSync(path.join(dir, p.name + '.json'), 'utf8')); } catch (e) {}
+      if (!(p.name in kept)) {
+        try { kept[p.name] = JSON.parse(fs.readFileSync(path.join(dir, p.name + '.json'), 'utf8')); } catch (e) { kept[p.name] = null; }
+      }
+      if (kept[p.name]) out[p.name] = kept[p.name];
     });
     return out;
   }
@@ -146,6 +156,7 @@ function photos(dir, log, disk, remind, lp) {
         fs.rename(part, file, function (e) {
           if (e) return fail(500, 'write');
           settle();
+          files = null; delete kept[name];
           var meta = about(req.url);
           if (meta) try { fs.writeFileSync(file + '.json', JSON.stringify(meta)); } catch (e) {}
           if (disk.reset) disk.reset();
@@ -202,7 +213,9 @@ function photos(dir, log, disk, remind, lp) {
         try { fs.unlinkSync(path.join(dir, name)); log('photo out: ' + name); } catch (e) {}
         try { fs.unlinkSync(path.join(dir, name + '.json')); } catch (e) {}
         try { fs.unlinkSync(path.join(dir, name + '.thumb')); } catch (e) {}
+        delete kept[name];
       });
+      files = null;
       var all = list().map(function (p) { return p.name; });
       if (order.length) {
         // The phone's order first; a photo it didn't know of (sent from another phone meanwhile) keeps its place after.
@@ -240,6 +253,8 @@ function photos(dir, log, disk, remind, lp) {
   }
 
   function handle(req, res) {
+    // Only an IP literal or localhost as Host: a page rebound to this address by DNS has its own name there.
+    if (!/^((\d+\.){3}\d+|localhost)(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'host' });
     var url = req.url.split('?')[0], local = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
     var m;
     // The list and the upload address only for the TV's own home screen (a file:// page, origin "null" or file://...):
@@ -274,7 +289,9 @@ function photos(dir, log, disk, remind, lp) {
     }
     if (local && lp && req.method === 'GET' && url === '/api/img') {   // an <img>: no origin to check, nothing read back
       var u = /[?&]u=([^&]*)/.exec(req.url);
-      return lp.image(u ? decodeURIComponent(u[1]) : '', function (code, body, type) {
+      var addr = '';
+      try { addr = u ? decodeURIComponent(u[1]) : ''; } catch (e) { return json(res, 400, { error: 'address' }); }   // bad %-encoding
+      return lp.image(addr, function (code, body, type) {
         if (code !== 200) return json(res, code, { error: 'logo ' + code });
         res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'max-age=31536000' });
         res.end(body);
@@ -312,7 +329,15 @@ function photos(dir, log, disk, remind, lp) {
 
   var server = http.createServer(handle);
   server.requestTimeout = 60000;   // a phone that stops sending mid-photo doesn't hold a socket and a file forever
-  server.maxConnections = 8;
+  server.headersTimeout = 10000;
+  // A cap on the LAN's sockets only (maxConnections counted the TV's own too: 8 idle phones' sockets starved the home screen).
+  var lan = 0;
+  server.on('connection', function (sock) {
+    if (/^(::ffff:)?127\.0\.0\.1$|^::1$/.test(sock.remoteAddress || '')) return;
+    if (lan >= 8) return sock.destroy();
+    lan++;
+    sock.on('close', function () { lan--; });
+  });
   return {
     server: server,
     token: token,
