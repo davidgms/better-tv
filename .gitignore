@@ -19,3 +19,6 @@ tools/.i18n-cache.json
 temp/
 photos.local/
 webos/home-helper/*.log
+
+# Agent worktrees
+.claude/worktrees/
