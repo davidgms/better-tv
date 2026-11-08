@@ -137,6 +137,29 @@ scenario('gallery: open, browse, menu, view, back', async () => {
   await back(1500);
 });
 
+scenario('gallery: closed by a relaunch', async () => {
+  await load();
+  await toBanner(); await ok(1500);
+  eq(await zone(), 'gallery', 'gallery zone');
+  await ev(`document.dispatchEvent(new Event('webOSRelaunch')); 1`);
+  await sleep(600);
+  const g = await galState();
+  yes(!g.open && g.zone !== 'gallery', 'gallery closed and left: ' + JSON.stringify(g));
+});
+
+scenario('screensaver: photos that all fail do not spin', async () => {
+  await load();
+  await ev(`window.__n = 0; window.Image = function () {
+    var i = document.createElement('img');
+    Object.defineProperty(i, 'src', {set: function () { window.__n++; setTimeout(function () { if (i.onerror) i.onerror(); }, 0); }});
+    return i;
+  }; ${B}.showSaver(); 1`);
+  await sleep(1500);
+  const n = await ev(`window.__n`);
+  await ev(`${B}.hideSaver(); 1`);
+  yes(n <= NPHOTOS + 2, 'a bounded number of tries, got ' + n);
+});
+
 scenario('gallery: one photo and no photos', async () => {
   keepPhotos(1);
   await load();
