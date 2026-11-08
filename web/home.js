@@ -121,9 +121,9 @@
     logos[id] = logo;
     clearTimeout(saveLogosTimer);
     saveLogosTimer = setTimeout(function () {
-      if (apps.length) {   // an uninstalled app's logo goes, or the blob only ever grows
+      if (allApps.length) {   // an uninstalled app's logo goes, or the blob only ever grows
         var have = {};
-        apps.forEach(function (x) { have[x.id] = 1; });
+        allApps.forEach(function (x) { have[x.id] = 1; });   // hidden apps keep theirs
         for (var k in logos) if (!have[k]) delete logos[k];
       }
       try { localStorage.setItem(LOGOS_KEY, JSON.stringify(logos)); } catch (e) {}
@@ -1854,7 +1854,7 @@
     if (it.remind) {
       var on = !Prefs.reminded(gameId(g));
       Prefs.setReminder({id: gameId(g), at: g.t, text: trf('{game} starts in 10 min', {game: g.b ? g.a + ' × ' + g.b : g.a})}, on);
-      sendReminders(function (ok) { if (!ok) toast(tr('Reminders need Better TV Helper.')); });
+      sendReminders(function (ok) { if (!ok && on) toast(tr('Reminders need Better TV Helper.')); });
       gameMenu.items = gameActions(g);
       renderGamesPage();
       renderSports();
@@ -4004,9 +4004,10 @@
 
   // The last app and input lists, so a cold start draws the shelf at once instead of after the TV lists its apps
   // (about 2 s on webOS 25). The fresh lists replace them right after.
-  var LISTS = 'btv.lists';
+  var LISTS = 'btv.lists', allApps = [];
 
   function useApps(list) {
+    allApps = list;
     apps = list.filter(function (a) { return !hidden(a); });
     Data.setApps(apps);
     pickShelf();
@@ -4085,6 +4086,8 @@
     idleAt = Date.now();
     loadPhotos();
     renderClock();
+    checkNight();
+    applyDim();
     loadApps(function (changed) { if (changed) { renderShelf(); renderDrawer(); } updateFocus(); Data.refresh(); });
   });
 
