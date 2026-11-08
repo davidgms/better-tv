@@ -1,9 +1,8 @@
 /*
- * The home screen on a 1920 × 1080 stage, with the Android app's measurements (HomeView): the title and tabs at the top
- * left, icon-only glass buttons at the top right, three picks, and the glass shelf at the bottom; ↓ on the shelf opens
- * the drawer (inputs, shortcuts, weather, prices). Dark (body.night, always), with a light mode on top (Lavanda).
- * No CSS variables, grid or backdrop-filter: older LG TVs (webOS 3 and 4) don't have them, and blur is too heavy for
- * their GPUs. Only transform and opacity animate.
+ * The home screen on a 1920 × 1080 stage: the title and tabs top left, icon-only glass buttons top right, three picks,
+ * the glass shelf at the bottom; ↓ on the shelf opens the drawer. Dark (body.night, always), light mode on top (Lavanda).
+ * No CSS variables, grid or backdrop-filter: webOS 3 and 4 lack them, and blur is too heavy for their GPUs.
+ * Only transform and opacity animate.
  */
 @font-face {
   font-family: 'Inter';
@@ -39,7 +38,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 
-/* Symbols: Material Symbols as white PNGs, tinted by the background color. */
+/* Material Symbols as white PNGs, used as masks: the color is currentColor. */
 .sym {
   display: inline-block;
   -webkit-mask-size: contain;
@@ -148,7 +147,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .night .round.focus .tip { color: #F5F5F7; }
 
-/* MARK: - Picks: the card with focus is wide, the others narrow (posters); it grows 5%, rises and its edge lights up. */
+/* MARK: - Picks: the focused card is wide, the others narrow (posters); it grows 5% and rises. */
 
 #cards {
   position: absolute;
@@ -178,7 +177,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   -webkit-transition: box-shadow 0.22s;
   transition: box-shadow 0.22s;
 }
-/* As Backdrop.card(…, 0): taller than the card, a poster keeps its title and the wide card its photo's top. */
+/* A card taller than its box: a poster keeps its title, the wide card its photo's top. */
 .card .layer {
   position: absolute;
   left: 0;
@@ -470,14 +469,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 #saver { background: #000; opacity: 0; visibility: hidden; -webkit-transition: opacity 1.2s, visibility 0s 1.2s; transition: opacity 1.2s, visibility 0s 1.2s; }
 #saver.on { opacity: 1; visibility: visible; -webkit-transition-delay: 0s; transition-delay: 0s; }
-/* 240 px wider than the screen: the room the camera glides over (home.js showSaver). Its glide lasts SAVER_SHOW plus two
-   fades, so it is still moving while the next photo fades in over it. */
+/* 240 px wider than the screen: the room the glide needs, still moving while the next photo fades in (home.js showSaver). */
 #saver .photo { position: absolute; left: 0; top: 0; width: 2160px; height: 1080px; background-size: cover; background-position: center; opacity: 0; will-change: transform, opacity; -webkit-transition: opacity 2.4s, -webkit-transform 14.8s linear; transition: opacity 2.4s, transform 14.8s linear; }
 /* Lite TVs (1 GB) turn transitions off: this one is two GPU layers, cheap there too. */
 .lite #saver .photo { -webkit-transition: opacity 2.4s, -webkit-transform 14.8s linear !important; transition: opacity 2.4s, transform 14.8s linear !important; }
 .lite #saver { -webkit-transition: opacity 1.2s, visibility 0s 1.2s !important; transition: opacity 1.2s, visibility 0s 1.2s !important; }
 .lite #saver.on { -webkit-transition-delay: 0s !important; transition-delay: 0s !important; }
-/* The person's own photos: only the photos. */
+/* The banner's slides: the person's own photos. */
 #saver.mine .shade, #saver.mine .clock { display: none; }
 /* A tall photo: whole, on its own blurred colors (as in the banner), slowly zooming. A wide one: it fills the screen. */
 #saver .photo .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
@@ -522,7 +520,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* The Magic Remote's pointer: no text selection, no outlines. */
 * { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 
-/* Tizen 2 and 1 GB TVs (see tv.js): no shadows or animations; their GPUs can't keep up while the focus moves. */
+/* Lite TVs (1 GB, see tv.js): no shadows or animations; their GPUs can't keep up while the focus moves. */
 .lite * { box-shadow: none !important; -webkit-transition: none !important; transition: none !important; }
 
 /* MARK: - This home screen: dark only, the clock up top, your photos and your last app in the middle. */
@@ -543,13 +541,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #banner .slide.go {
   -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
 }
-/* Kept even in lite (1 GB TVs turn off every other animation): two layers sliding once every 8 s, moved by the GPU
-   without a repaint, cost such a TV nothing, unlike the focus animations and shadows lite is for. */
+/* Kept on lite: two layers sliding once every 8 s, moved by the GPU without a repaint, so they cost a 1 GB TV nothing. */
 .lite #banner .slide.go {
   -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
   transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
 }
-/* The settings accordion too: once per switch press, a few rows moved by transform and opacity (no repaint). */
+/* The settings accordion: once per switch press, rows moved by transform and opacity (no repaint). */
 .lite #settings .rows > * {
   -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
   transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s !important;
@@ -584,7 +581,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 #shelfsep { position: absolute; width: 2px; border-radius: 1px; }
 
-/* Sports: the next games, beside the photos. */
 #sports { left: 1167px; width: 677px; padding: 34px 40px; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #sports .head { font-size: 26px; font-weight: 600; margin-bottom: 18px; }
 #sports .empty { margin-top: 160px; text-align: center; font-size: 28px; }
@@ -618,17 +614,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #photopick .hint { text-align: center; }
 #photopick .hint.meter { font-feature-settings: 'tnum'; }
 
-/* MARK: - Graphite: the Better TV look (docs/design.md, version E). Plum-gray graphite carries the screen; two dark
-   accents carry meaning, never decoration. Ember (orange): the focus ring on apps and rows, what is on or chosen, and
-   today. Plum (purple): a system button with focus, and the meters. Flat surfaces that get lighter as they rise, a
-   faint edge, small corners (8 px on a tile or a button), and one dark plum shade toward the bottom of the screen.
-   Lite TVs (1 GB) turn every box-shadow off, so each focus is a real border or a fill.
-
-   bg #0E0D10 → #1C1428 at the bottom · card #17161A · raised #201E24 · dialog #28262D · focused row #34303D
-   text #EDEBF0 · muted #A9A5B0 · hint #97939F (4.9:1 on a dialog) · edge rgba(255,255,255,0.06)
-   ember #E86A2C (focus ring, 5.9:1 on bg) · ember on #C8561E (switch, chosen tab) · ember light #F08A4B (today, 7:1)
-   plum #4A2F7A (button focus fill, white text 10:1) · plum ring #A07CEB (6:1 on bg) · plum pressed #33205A
-   meter #8A62D8 */
+/* MARK: - Graphite: the Better TV look (palette and contrast ratios in docs/design.md). Ember (orange) marks focus, what
+   is on or chosen, and today; plum (purple) a system button with focus, and the meters. Lite TVs (1 GB) turn every
+   box-shadow off, so each focus is a real border or a fill. */
 
 @font-face {
   font-family: 'Sora';
@@ -684,13 +672,12 @@ html, body, #sky { background: #0E0D10; }
 #sports .when b.today, #gamespage .row .when b.today { color: #F08A4B; }
 #sports .when span, #sports .teams i, #sports .league { color: #A9A5B0; }
 #sports .league { font-size: 22px; }
-/* The button to the games page, top right. */
 #sports .more { position: absolute; right: 34px; top: 26px; width: 52px; height: 52px; border-radius: 6px; background: #201E24; color: #A9A5B0; -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
 #sports .more .sym { position: absolute; left: 14px; top: 14px; width: 24px; height: 24px; }
 #sports .more.focus { background: #4A2F7A; color: #FFFFFF; -webkit-transform: scale(1.05); transform: scale(1.05); }
 
-/* The apps: no bar behind them, no shadows (they don't show on graphite, and cost the TV a repaint); focused, a tile
-   grows 10% inside an ember ring with a thin dark gap, so the ring shows on an orange logo too. */
+/* The apps: no bar, no shadows (a repaint on the TV); focused, a tile grows 10% inside an ember ring with a dark gap, so
+   the ring shows on an orange logo. */
 .night #platter { background: transparent; box-shadow: none; }
 .night #platter .more { color: #A9A5B0; }
 .tile { border-radius: 8px; }
@@ -707,8 +694,7 @@ html, body, #sky { background: #0E0D10; }
 #recent .tag { font-size: 22px; color: #A9A5B0; }
 #shelfsep { background: #2F2C35; }
 
-/* The drawer, as its own page: the header stays, the photos, the games and the apps go, and the drawer fills the
-   screen below the header: inputs and shortcuts, the weather, the TV's CPU and RAM. */
+/* The drawer as its own page: the header stays; the photos, games and apps go. */
 .drawer-open #home { -webkit-transform: none; transform: none; }
 .drawer-open #top { opacity: 1; }
 #banner, #sports, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
@@ -757,8 +743,7 @@ html, body, #sky { background: #0E0D10; }
 .cell .label { color: #A9A5B0; }
 .cell.focus .label { color: #EDEBF0; }
 
-/* The settings sheets: 1000 px wide, nine rows, a dialog a step above the cards. The focused row lightens inside an
-   ember ring; a switch that is on is ember. */
+/* The settings sheets: a dialog a step above the cards. The focused row lightens inside an ember ring; a switch that is on is ember. */
 #settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
   left: 460px; top: 90px; width: 1000px; border-radius: 12px;
   background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
@@ -774,8 +759,8 @@ html, body, #sky { background: #0E0D10; }
 .box .row .value { color: #EDEBF0; }
 .box .row .value .chev { color: #97939F; }
 .box .row.dim { color: #97939F; }
-/* Home Settings' sections: a small muted title with a line after it, skipped by the focus. The rows of a switch
-   (Weather, Quotes) open and close in an accordion: the rows below slide, its rows fade (home.js accordion). */
+/* Home Settings' sections: a muted title with a line after it, skipped by the focus. A switch's rows (Weather, Quotes)
+   open and close as an accordion (home.js). */
 #settings .sect { height: 56px; padding: 18px 24px 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
 #settings .sect.first { height: 44px; padding-top: 6px; }
 #settings .sect .line { overflow: hidden; white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; line-height: 30px; color: #A9A5B0; }
@@ -788,7 +773,7 @@ html, body, #sky { background: #0E0D10; }
 #settings .rows > .going { opacity: 0; -webkit-transition: opacity 0.12s; transition: opacity 0.12s; }
 .box .hint { color: #97939F; }
 .box .hint.warn { color: #E8B04A; }
-/* Key hints: a keycap (OK, the arrows, Back) and its word for each key that does something now (home.js showKeys). */
+/* Key hints: a keycap and its word, for each key that does something now (home.js showKeys). */
 .keys { position: relative; height: 36px; padding: 14px 18px 0; white-space: nowrap; font-size: 22px; font-weight: 500; line-height: 36px; color: #EDEBF0; }
 .hint + .keys { padding-top: 12px; }
 .keys .prompt { display: inline-block; vertical-align: top; height: 36px; margin-right: 34px; }
@@ -830,7 +815,7 @@ html, body, #sky { background: #0E0D10; }
 #toast { top: 156px; border-radius: 8px; color: #EDEBF0; background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 #saver .clock { border-radius: 12px; background: rgba(14, 13, 16, 0.62); box-shadow: none; }
 
-/* The games page: full screen, two dropdowns and a search on top, then the games (8 at once, 104 px each). */
+/* The games page: full screen, two dropdowns and a search on top, then the games. */
 #gamespage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
 #gamespage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #EDEBF0; }
 #gamespage .pick, #gamespage .search { position: absolute; top: 0; height: 64px; line-height: 58px; border-radius: 7px; background: #201E24; color: #EDEBF0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; }
@@ -895,7 +880,7 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .node.open.focus::after { display: none; }
 #gamespage .node.focus { background: #4A2F7A; box-shadow: inset 0 0 0 3px #A07CEB; color: #FFFFFF; }
 #gamespage .node.dead .label, #gamespage .node.dead .note { color: #6F6B77; }   /* no game in the 3 weeks */
-/* A section's title (Automobilismo, Ginástica, eSports): an accordion, one open at a time; its chevron down when open. */
+/* A section's title: an accordion, one open at a time; its chevron down when open. */
 #gamespage .node.shead { height: 56px; line-height: 56px; margin-top: 12px; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; color: #A9A5B0; }
 #gamespage .node.shead .chev { position: absolute; right: 18px; top: 17px; width: 22px; height: 22px; -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
 #gamespage .node.shead.opened .chev { -webkit-transform: none; transform: none; }
@@ -951,17 +936,14 @@ html, body, #sky { background: #0E0D10; }
 #gamespage .opt.on { color: #F08A4B; }
 #gamespage .opt.focus { background: #34303D; border-color: #E86A2C; }
 
-/* Pressed: OK went down (home.js pressed). For a moment the focus sinks back, or its row warms, so the press is seen
-   before an app takes a second to open. */
+/* Pressed (home.js pressed): the focus sinks back for a moment, so the press is seen before an app takes a second to open. */
 .night .tile.focus.press, #recent.focus.press, .key.focus.press, .round.focus.press, #sports .more.focus.press, .cell.focus.press .face {
   -webkit-transform: scale(1); transform: scale(1);
 }
 .night .round.focus.press, .night .key.focus.press, #sports .more.focus.press { background: #33205A; }
 .box .row.focus.press, #gamespage .row.focus.press, #gamespage .pick.focus.press, #gamespage .opt.focus.press { background: #5A2E1A; }
 
-/* MARK: - Favorites: a star after a favorite team's name, and a game's menu on the games page (OK on a game). The
-   menu is a dialog under its game: where to watch, then each team's star. Its edge is a border, so it shows on lite TVs
-   (no shadows) too. */
+/* MARK: - Favorites: a star after a team's name, and a game's menu (OK on a game). Its edge is a border, so lite TVs show it too. */
 .team .star { width: 22px; height: 22px; margin-left: 12px; vertical-align: -2px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
 #sports .team .star { width: 20px; height: 20px; }
 #gamespage .gmenu {
@@ -1002,8 +984,7 @@ html, body, #sky { background: #0E0D10; }
 /* The key's sheet opens over the games page too (Highlightly's, from the ?). */
 #keypick { z-index: 4; }
 
-/* The star filter (the games card, the games page): off, a chip with an outline star; on, dark ember with an ember edge
-   and a filled star. Focused, a system button: plum inside the plum ring (on, it keeps its ember fill). */
+/* The star filter: off, an outline-star chip; on, dark ember with a filled star. Focused, plum inside the plum ring (on, it keeps its ember fill). */
 .favbtn {
   position: absolute; top: 0; width: 64px; height: 64px; border-radius: 8px; background: #201E24; border: 2px solid transparent;
   -webkit-box-sizing: border-box; box-sizing: border-box;
@@ -1033,8 +1014,7 @@ html, body, #sky { background: #0E0D10; }
 .nofav .tip { margin-top: 30px; color: #97939F; }
 #gamespage .nofav { padding-top: 120px; }
 
-/* The favorite teams page: the games on the left (the one picked dark ember), the teams in a grid of 5, each with its
-   logo, its name and its star; focused, a team lightens inside the ember ring and grows 5%. */
+/* The favorite teams page: games on the left, teams in a grid of 5; focused, a team lightens inside the ember ring and grows 5%. */
 #favpage { background: -webkit-linear-gradient(top, #0E0D10 40%, #1C1428); background: linear-gradient(#0E0D10 40%, #1C1428); }
 #favpage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }
 #favpage .title { position: absolute; left: 0; top: 0; font-size: 44px; font-weight: 700; color: #EDEBF0; }
@@ -1452,7 +1432,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gallery .menu .n { color: #3A2F4A; }
 .light #gallery .cell { background-color: #E6DBF4; }
 .light #gallery .cell .now { background: rgba(14, 13, 16, 0.82); color: #D9581C; }
-/* "Hoje", the chosen option and the photo shown now: a darker ember, text-strong on lavender. */
+/* Today, the chosen option and the photo shown now: a darker ember. */
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
 .light #banner .dots span.on { background: #B54A14; }
@@ -1491,12 +1471,12 @@ body.light, .light #sky { background: #E2D3F5; }
 /* The favorites' skeleton cards. */
 .light #favpage .fcard.ghost::before, .light #favpage .fcard.ghost::after { background: #ECE4F8; }
 .light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
-/* The Wi-Fi button's dot is ringed with the white of the button (plum when focused, as made). */
+/* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* The banner's chip sits on a photo: dark in both modes. */
 .light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
 .light #banner .chip .kc { border-color: #8C8894; }
-/* The gallery: lavender page and scrims, white pills and menu (the designer's values). */
+/* The gallery: lavender page and scrims, white pills and menu. */
 .light #gallery { background: #E2D3F5; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(180deg, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); }
 .light #gallery .scrim.bottom {

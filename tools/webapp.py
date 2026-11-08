@@ -72,7 +72,7 @@ def read_config(path):
 
 
 def coins():
-    """The coins' logos from the Android app's vector drawables, as SVG paths (BTC, ETH, SOL, USDT)."""
+    """The coin logos (assets/coins) as SVG paths, in BTC, ETH, SOL, USDT order."""
     out = []
     for name in ('btc', 'eth', 'sol', 'usdt'):
         with open(os.path.join(ROOT, 'assets', 'coins', 'coin_%s.xml' % name), encoding='utf-8') as f:
