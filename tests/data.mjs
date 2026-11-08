@@ -191,6 +191,12 @@ test('gym-scores meets.json is fetched once for all the leagues', () => {
   run(`Data.refresh()`, p);
   eq(reqs.filter(r => /meets\.json/.test(r.url)).length, 1);
 });
+test('gym-scores: a throwing waiter does not stop the others', () => {
+  const { p, reqs } = net({ leaguesOn: ['gym.wag', 'gym.mag'], favTeams: [], quotes: false });
+  run(`Data.refresh()`, p);
+  reqs.find(r => /meets\.json/.test(r.url)).answer(200, []);
+  eq(Object.keys(sports2(p).failed || {}), []);
+});
 test('refresh does nothing while the page is hidden', () => {
   const { p, reqs } = net();
   p.document.hidden = true;

@@ -943,6 +943,7 @@ var Data = (function () {
   // TheSportsDB's free key blocks after about 10 calls in a burst: one every 2 s.
   var tsdbNext = 0;
   function tsdbGet(id, done) {
+    if (tsdbNext > Date.now() + 120000) tsdbNext = 0;   // the clock stepped back
     var wait = Math.max(0, tsdbNext - Date.now());
     tsdbNext = Date.now() + wait + 2000;
     setTimeout(function () { get('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=' + id, {}, done); }, wait);
@@ -1041,7 +1042,7 @@ var Data = (function () {
       var waiting = gymWait;
       gymWait = null;
       if (!err && !Array.isArray(list)) err = new Error('empty');
-      waiting.forEach(function (cb) { cb(err, list); });
+      waiting.forEach(function (cb) { try { cb(err, list); } catch (e) {} });
     });
   }
 
@@ -1243,11 +1244,11 @@ var Data = (function () {
   var HL = {volleyball: 'https://volleyball.highlightly.net', basketball: 'https://basketball.highlightly.net'};
 
   // A refusal (429: the day's 100 used; 401/403: a wrong key) pauses every Highlightly call: they don't spend the quota again.
-  var hlBlock = +stored('hlBlock') || 0;
+  var hlBlock = stored('hlBlock') || {until: 0, code: 429};
   function hlGet(kind, path, done) {
-    if (Date.now() < hlBlock && hlBlock - Date.now() <= 86400000) { done(new Error('HTTP 429')); return; }
+    if (Date.now() < hlBlock.until && hlBlock.until - Date.now() <= 86400000) { done(new Error('HTTP ' + hlBlock.code)); return; }
     get(HL[kind] + path, {'x-rapidapi-key': Prefs.hlKey()}, function (err, body) {
-      if (err && /HTTP (401|403|429)/.test(err.message)) { hlBlock = Date.now() + (/429/.test(err.message) ? 6 : 24) * 3600000; store('hlBlock', hlBlock); }
+      if (err && /HTTP (401|403|429)/.test(err.message)) { hlBlock = {until: Date.now() + (/429/.test(err.message) ? 6 : 24) * 3600000, code: +/\d+$/.exec(err.message)[0]}; store('hlBlock', hlBlock); }
       done(err, body);
     }, 15000);
   }
@@ -1543,12 +1544,12 @@ var Data = (function () {
     /** A Highlightly key, tried with one request (Brazil's volleyball leagues): done(null) or done({rejected, message}). */
     checkHlKey: function (key, done) {
       get(HL.volleyball + '/leagues?countryCode=BR', {'x-rapidapi-key': key}, function (err) {
-        if (!err) { hlBlock = 0; store('hlBlock', 0); }
+        if (!err) { hlBlock = {until: 0, code: 429}; store('hlBlock', hlBlock); }
         done(err ? {rejected: /HTTP (401|403)/.test(err.message), message: err.message} : null);
       }, 15000);
     },
     /** A Highlightly key typed or removed: volleyball's and basketball's lists again. */
-    hlKeyChanged: function () { hlBlock = 0; store('hlBlock', 0); delete directory.volleyball; delete directory.basketball; changed(); },
+    hlKeyChanged: function () { hlBlock = {until: 0, code: 429}; store('hlBlock', hlBlock); delete directory.volleyball; delete directory.basketball; changed(); },
     /** True while the Home helper asks Liquipedia (wiki.js). */
     usesHelper: function () { return !!helperBase; },
     /** A key typed (or removed) on the TV: the picks come again with it, or go. */
