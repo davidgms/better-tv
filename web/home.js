@@ -2235,6 +2235,7 @@
         }
       } else if (n.t === 'region') favTree.region = favTree.region === n.region ? '' : n.region;
       else if (n.t === 'league') loadLeagueTeams(n);
+      else if (n.t === 'game') favTree.kind = favTree.region = '';   // as on the games page: one sport open at a time
     }
     if (favScope() !== scope) { favSearch = ''; favFound = []; }   // the old scope's results never show under the new one
     renderFavs(before);
