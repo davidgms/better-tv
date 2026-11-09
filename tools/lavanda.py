@@ -80,7 +80,6 @@ FIXES = """
 /* Controls right on the page are white like the cards; raised ones inside a white card stay lavender. */
 .light.night .round, .light #status .chip, .light #gamespage .pick:not(.focus), .light #gamespage .search:not(.focus),
 .light #gamespage .favbtn:not(.on):not(.focus), .light #favpage .search:not(.focus),
-.light #favpage .kind:not(.on):not(.focus) { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 /* An input with no signal: white at 38% over the page, a fainter edge. */
 .light.night .key.off:not(.focus) { background: #EDE4F9; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.05); }
 /* The games page: the skeleton's blocks. */

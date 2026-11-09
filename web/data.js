@@ -1419,26 +1419,25 @@ var Data = (function () {
     });
   }
 
-  /** A sport's main league in the TV's region (the catalog's first there, else its first): its teams for the
-   *  favorites page, in done(err, {name, teams}), kept a week. */
-  function mainTeams(kind, done) {
-    var game = kindOf(kind), mine = regions()[0], league = null;
-    (game.leagues || []).forEach(function (l) { if (!league && !l.tsdb && regionOf(l.id) === mine) league = l; });
-    league = league || (game.leagues || []).filter(function (l) { return !l.tsdb; })[0];
-    if (!game.sport || !league) { done(new Error('none'), null); return; }
-    var kept = stored('teams.' + league.id);
+  /** A league's teams for the favorites page, in done(err, {divisions: [{name, teams}]}), A to Z in each division
+   *  (a conference, a group; ESPN's names, in Portuguese when it has them), kept a week. Asked only when it's chosen. */
+  function teams(kind, leagueId, done) {
+    var game = kindOf(kind), kept = stored('teams2.' + leagueId);
     if (kept && fresh(kept.at, 7 * 86400000)) { done(null, kept.data); return; }
     // The league's table: ESPN's team list sends no CORS header, the table does (and has every team, with its logo).
-    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + league.id + '/standings', {}, function (err, body) {
-      var entries = [];
-      ((body && body.children) || [body || {}]).forEach(function (c) { entries = entries.concat((c.standings && c.standings.entries) || []); });
-      if (err || !entries.length) { done(err || new Error('empty'), null); return; }
-      var data = {name: league.name, teams: entries.map(function (x) {
-        var t = x.team || {}, logo = (t.logos || [])[0];
-        return {kind: kind, name: t.displayName || t.name, id: t.id, logo: logo ? espnSmall(logo.href) : '', logoL: '',
-          sport: game.sport, league: league.id, leagueName: league.name};
-      })};
-      store('teams.' + league.id, {at: Date.now(), data: data});
+    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + leagueId + '/standings?lang=pt&region=br', {}, function (err, body) {
+      if (err) { done(err, null); return; }
+      var divisions = ((body && body.children) || []).map(function (c) {
+        var list = ((c.standings && c.standings.entries) || []).map(function (x) {
+          var t = x.team || {}, logo = (t.logos || [])[0];
+          return {kind: kind, name: t.displayName || t.name, id: t.id, logo: logo ? espnSmall(logo.href) : '', logoL: '',
+            sport: game.sport, league: leagueId};
+        });
+        list.sort(function (x, y) { return x.name.localeCompare(y.name); });
+        return {name: c.name || '', teams: list};
+      }).filter(function (d) { return d.teams.length; });
+      var data = {divisions: divisions};   // none: a knockout cup (no table)
+      store('teams2.' + leagueId, {at: Date.now(), data: data});
       done(null, data);
     });
   }
@@ -1490,7 +1489,7 @@ var Data = (function () {
     /** One league's games now, for the games page (on demand): done(err, games); allGames has them too. */
     leagueGames: leagueNow,
     searchTeams: searchTeams,
-    mainTeams: mainTeams,
+    teams: teams,
     /** The Home helper's address when it fetches Liquipedia ('' when it doesn't; undefined: no answer from it, so
      *  what's known stays, or nothing is known: then straight to Liquipedia). Calls held until then go now. */
     helper: function (url) {
