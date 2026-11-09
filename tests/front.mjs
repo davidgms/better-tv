@@ -244,8 +244,35 @@ scenario('games page: opens from sports card, Back closes', async () => {
   await ok(1200);
   yes(await isOpen('gamespage'), 'games page open');
   yes(await ev(`!!document.querySelector('#gamespage .tree')`), 'games tree');
+  yes(/Voltar/.test(await ev(`document.querySelector('#gamespage .box > .keys').textContent`)), 'keys row');
   await back(1000);
   yes(!(await isOpen('gamespage')), 'games page closed');
+});
+
+scenario('favorites page: tree, esports group, keys row', async () => {
+  await load({ language: 'pt' });
+  await toTop(6);
+  await ok(800);
+  await ev(`(function(){var r=[].filter.call(document.querySelectorAll('#settings .row'),function(x){return /favorit/i.test(x.textContent)})[0];r.onmouseover();r.onclick();return 1})()`);
+  await sleep(800);
+  yes(await isOpen('favpage'), 'favorites page open');
+  const keys = () => ev(`document.querySelector('#favpage .box > .keys').textContent`);
+  const nodes = () => ev(`[].map.call(document.querySelectorAll('#favpage .tree .node'),function(x){return x.getAttribute('data-key')})`);
+  eq((await nodes())[0], 'mine', 'Seus favoritos first');
+  yes(/Desfavoritar/.test(await keys()), 'a favorite card: Desfavoritar');
+  await move(-1, 0, 300);
+  yes(/Ver/.test(await keys()), 'the tree: Ver');
+  const head = (await nodes()).indexOf('sect:esports');
+  await ev(`${B}.state.fpos = ${-100 - head}; 1`);
+  await move(0, 0, 100);
+  await ok(600);
+  yes((await nodes()).length > head + 1, 'eSports opens');
+  yes(/Fechar/.test(await keys()), 'open group: Fechar');
+  await back(600);
+  eq((await nodes()).length, head + 1, 'Back closes eSports');
+  eq(await ev(`${B}.state.fpos`), -100 - head, 'focus on its title');
+  await back(800);
+  yes(!(await isOpen('favpage')), 'second Back closes the page');
 });
 
 scenario('screensaver show/hide', async () => {

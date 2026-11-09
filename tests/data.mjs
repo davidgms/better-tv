@@ -184,7 +184,8 @@ test('Highlightly: after a 429 no more calls until the key changes', () => {
 test('TheSportsDB calls are paced 2 s apart', () => {
   const { p, reqs, delays } = net({ leaguesOn: ['tsdb.4544', 'tsdb.4584', 'tsdb.5619'], favTeams: [] });
   run(`Data.refresh()`, p);
-  eq(delays.filter(d => d >= 0).slice(0, 3).map(d => d / 100 | 0), [0, 20, 40]);
+  // rounded: a millisecond spent between two calls turns 2000 into 1999
+  eq(delays.filter(d => d >= 0).slice(0, 3).map(d => Math.round(d / 100)), [0, 20, 40]);
 });
 test('gym-scores meets.json is fetched once for all the leagues', () => {
   const { p, reqs } = net({ leaguesOn: ['gym.wag', 'gym.mag', 'gym.rg'], favTeams: [] });
