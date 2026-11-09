@@ -79,7 +79,6 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 
 - X4 rest: subset Inter (ru, uk, el, vi).
 - Helper: the upload token never expires (rotation needs a design).
-- Phase 6.
 
 ## Phase 5: on the TV
 
@@ -104,6 +103,8 @@ normal; the helper restarted itself on the update and opened Better TV on Home.
 The designer session writes the full design-pattern document (states, buttons, components, features, feedback,
 colors, UX) for a human designer.
 
+Done 2026-11-09 by the designer session: https://claude.ai/artifact/XpjANtf8eRtuQmUZKWdg24 (a Claude Doc).
+
 ## Log
 
 - 2026-11-07: roadmap written; baseline taken.
@@ -113,3 +114,4 @@ colors, UX) for a human designer.
 - 2026-11-09: #66 one i18n catalogue per language, after an agent review (4 risks in the language switch, fixed). CI
   Chrome once took over 10 s to start: the front tests now wait 30 s. TV off: phase 5 still pending.
 - 2026-11-09: phase 5 on the TV done (table above). Phase 6 request sent to the designer session.
+- 2026-11-09: phase 6 done: the design guide is a Claude Doc (link in phase 6).
