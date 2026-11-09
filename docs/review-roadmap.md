@@ -79,11 +79,25 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 
 - X4 rest: subset Inter (ru, uk, el, vi).
 - Helper: the upload token never expires (rotation needs a design).
-- Phase 5 on the TV, then phase 6.
+- Phase 6.
 
 ## Phase 5: on the TV
 
 Install, measure against the baseline, screenshot each screen, restore the TV.
+
+Done 2026-11-09 (app at #67, helper 0.7.2, TV at 192.168.18.213):
+
+| What | Baseline | After |
+|---|---|---|
+| `BetterTV-webos.ipk` | 1203 KB | 1157 KB |
+| JS heap on the home | 10 MB | 9.5 MB |
+| DOM nodes | 321 | 318 |
+| Catalogues parsed at start | 26 (317 KB) | 1 (pt, 12 KB) |
+| Idle CPU, 20 s, WebAppMgr | 828 + 367 jiffies | 156 + 124 jiffies (noisy, one sample) |
+| Cold start (launch to first tiles) | - | 661 ms; first paint 276 ms, DOMContentLoaded 1066 ms |
+
+Loading another catalogue on the TV (`I18N.load('de')`) took 34 ms. Home, Settings and the home after Back looked
+normal; the helper restarted itself on the update and opened Better TV on Home.
 
 ## Phase 6: hand-off
 
@@ -98,3 +112,4 @@ colors, UX) for a human designer.
   each fix branch got an agent diff review first. TV was off for the install: measure pending.
 - 2026-11-09: #66 one i18n catalogue per language, after an agent review (4 risks in the language switch, fixed). CI
   Chrome once took over 10 s to start: the front tests now wait 30 s. TV off: phase 5 still pending.
+- 2026-11-09: phase 5 on the TV done (table above). Phase 6 request sent to the designer session.
