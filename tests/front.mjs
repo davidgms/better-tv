@@ -267,7 +267,7 @@ async function main() {
   const port = await freePort();
   procs.push(spawn(chromePath(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=' + port, '--user-data-dir=' + join(profile, 'chrome'), '--window-size=1920,1080', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore', detached: true }));
   let page;
-  for (let i = 0; i < 100 && !page; i++) {
+  for (let i = 0; i < 300 && !page; i++) {   // 30 s: a cold CI runner once took over 10 s
     try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(p => p.type === 'page'); } catch (e) {}
     if (!page) await sleep(100);
   }

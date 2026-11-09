@@ -58,7 +58,7 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 |---|---|---|
 | T1 | `tests/front.mjs`: front scenarios on the preview (headless Chromium, CDP) | done: #53, 12 scenarios after #59 |
 | T2 | `tests/data.mjs`: data.js in a node vm, offline | done: #53, 25 tests after #57 (one run once failed 7/25, not reproducible in 5 runs: watch) |
-| T3 | Run the tests in CI (if ubuntu-latest's Chrome works) | todo |
+| T3 | Run the tests in CI (if ubuntu-latest's Chrome works) | done: #65 (Tests job) |
 
 ## Phase 4: fixes (one PR each)
 
@@ -66,8 +66,8 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 |---|---|---|
 | X1 | Bugs: helper #55, data #57, home #59 | done |
 | X2 | Dead code: Samsung, #quotes, 16 symbols, 12 icons, config keys #56; day-look CSS #58 | done |
-| X3 | Comments trimmed | todo |
-| X4 | Weight: ipk 1232 -> 1159 KB, home.css 119 -> 102 KB, no Inter for Latin (U+203A); left: i18n.js ships all 26 languages (317 KB), Inter subset | partly |
+| X3 | Comments trimmed | done: #61 to #64 |
+| X4 | Weight: ipk 1232 -> 1159 KB, home.css 119 -> 102 KB, no Inter for Latin (U+203A); one catalogue per language #66 (the TV parses about 12 KB, not 317 KB); left: Inter subset | partly |
 | X5 | Performance: in #55, #57, #58, #59 | done; TV measure pending |
 
 ## Kept on purpose
@@ -77,9 +77,7 @@ Status: `todo`, `doing`, `done` (with the PR), `cut` (with why).
 
 ## Left to do
 
-- X3 comments trimmed, one file per PR (why-comments stay).
-- X4 rest: load only the chosen language's strings; subset Inter (ru, uk, el, vi).
-- T3 tests in CI (separate job, Node 22, Chrome on ubuntu-latest).
+- X4 rest: subset Inter (ru, uk, el, vi).
 - Helper: the upload token never expires (rotation needs a design).
 - Phase 5 on the TV, then phase 6.
 
@@ -98,3 +96,5 @@ colors, UX) for a human designer.
 - 2026-11-07: 10 reviewers started (home1, home2, home3, css, data, tv, helper, tools, apis, platform); platform done.
 - 2026-11-07: all reports in. User: remove Samsung and #quotes; keep picks (future movies idea, #54). Merged #52-#59;
   each fix branch got an agent diff review first. TV was off for the install: measure pending.
+- 2026-11-09: #66 one i18n catalogue per language, after an agent review (4 risks in the language switch, fixed). CI
+  Chrome once took over 10 s to start: the front tests now wait 30 s. TV off: phase 5 still pending.
