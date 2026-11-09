@@ -1,6 +1,6 @@
 /*
  * On-screen text in the viewer's language, from the Android app's catalogues (app/assets/i18n/<lang>.json, packed into
- * i18n.js by tools/webapp.py), keyed by the English text in the code: tr('Live TV'). A key "context|Text" is "Text" where
+ * i18n/<lang>.js by tools/webapp.py, one file per language), keyed by the English text in the code: tr('Live TV'). A key "context|Text" is "Text" where
  * a language needs another word. Text built at runtime is a pattern with named placeholders: trf('{n} min ago', {n: 12});
  * a count is plural('plural|one:{n} season|other:{n} seasons', 3); a date or time is formatDate('format|h:mm a', at).
  * tools/translate.py keeps the catalogues in step with this code and the Android app's.
@@ -9,7 +9,7 @@
 var I18N = (function () {
   'use strict';
 
-  var CATALOGUES = window.I18N_CATALOGUES || {};
+  var CATALOGUES = window.I18N_CATALOGUES || {}, LANGS = window.I18N_LANGS || [];
   var lang = 'en', catalogue = {}, locale = 'en-US', pluralRules = null;
   var has = Object.prototype.hasOwnProperty;
 
@@ -195,9 +195,7 @@ var I18N = (function () {
 
   /** "en" and every language with a catalogue, sorted by code. */
   function languages() {
-    var all = ['en'];
-    for (var code in CATALOGUES) if (has.call(CATALOGUES, code)) all.push(code);
-    return all.sort();
+    return ['en'].concat(LANGS).sort();
   }
 
   /** The language's own name: "Português", "Deutsch", "日本語". */
@@ -220,7 +218,7 @@ var I18N = (function () {
     var tv = (navigator.language || 'en').replace('_', '-');
     // Taiwan, Hong Kong and Macau write Traditional Chinese: never the Simplified catalogue there (unless the TV
     // itself is set to Simplified, zh-Hans-HK).
-    if (base(tv) === 'zh' && !/-Hans\b/i.test(tv) && /-(Hant|TW|HK|MO)\b/i.test(tv)) return CATALOGUES['zh-TW'] ? 'zh-TW' : 'en';
+    if (base(tv) === 'zh' && !/-Hans\b/i.test(tv) && /-(Hant|TW|HK|MO)\b/i.test(tv)) return LANGS.indexOf('zh-TW') >= 0 ? 'zh-TW' : 'en';
     return match(base(tv)) || 'en';
   }
 
@@ -247,7 +245,24 @@ var I18N = (function () {
     return REGIONS[code] ? code + '-' + REGIONS[code] : code;
   }
 
+  /** The catalogue file this setting needs, "" for English or one already loaded. */
+  function needed(setting) {
+    var code = resolve(setting);
+    return code === 'en' || CATALOGUES[code] ? '' : 'i18n/' + code + '.js';
+  }
+
   return {
+    /** The script to load before set(): at startup it is written into the page (blocks, so set() finds it). */
+    needed: needed,
+    /** Loads the setting's catalogue (not the others), then done(): for a switch in Home Settings. */
+    load: function (setting, done) {
+      var src = needed(setting);
+      if (!src) { done(); return; }
+      var s = document.createElement('script');
+      s.onload = s.onerror = function () { s.onload = s.onerror = null; done(); };   // failed: English, as before
+      s.src = src;
+      document.head.appendChild(s);
+    },
     /** After the language changes in Home Settings (and once at startup). */
     set: function (setting) {
       lang = resolve(setting);

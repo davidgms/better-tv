@@ -221,8 +221,13 @@ scenario('language switch to en', async () => {
   const t = () => ev(`document.querySelector('#buttons .round.last .tip').textContent`);
   await load({ language: 'pt' });
   eq(await t(), 'Ajustes', 'pt');
+  eq(await ev(`Object.keys(I18N_CATALOGUES)`), ['pt'], 'only the chosen catalogue loads');
   await load({ language: 'en' });
   eq(await t(), 'Settings', 'en');
+  eq(await ev(`Object.keys(I18N_CATALOGUES)`), [], 'English loads none');
+  await ev(`I18N.load('de', function () { I18N.set('de'); window.__de = 1; }); 1`);
+  await until(`window.__de === 1`, 'de catalogue');
+  eq(await ev(`tr('Home Settings')`), 'Start-Einstellungen', 'switch loads de at once');
 });
 
 scenario('light mode toggle', async () => {
