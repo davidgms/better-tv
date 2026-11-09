@@ -2966,18 +2966,23 @@
   function closeLanguages(pick) {
     setClass($('langpick'), 'open', false);
     var code = languageChoices()[st.lang];
-    if (pick && code !== pickedLanguage()) {
-      Prefs.set('language', code);
-      I18N.load(Prefs.language(), function () {
-        I18N.set(Prefs.language());
+    if (pick) {
+      var change = code !== pickedLanguage();
+      Prefs.set('language', code);   // even unchanged: a later pick cancels a catalogue still loading
+      // The catalogue file loads first. Settings opens now, so a slow or failed load never strands the focus.
+      if (change) I18N.load(code, function () {
+        if (Prefs.language() !== code) return;   // another language was picked meanwhile
+        I18N.set(code);
         renderAll();
         Data.refresh();   // the picks' titles and genres come in the new language
-        openSettings();
-        for (var j = 0; j < rowsNow.length; j++) if (rowsNow[j].language) st.row = j;
-        updateFocus();
+        if (st.zone === Z.SETTINGS) languageRow();
       });
-      return;
     }
+    languageRow();
+  }
+
+  /** Home Settings, on the Language row. */
+  function languageRow() {
     openSettings();
     for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].language) st.row = i;
     updateFocus();
