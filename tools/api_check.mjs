@@ -56,7 +56,7 @@ const checks = [
   // data.js leagues (a small sport instead of football's 580 KB)
   {id: 'espn-dropdown', url: `${ESPN}/apis/site/v2/leagues/dropdown?sport=basketball&limit=50`,
     check: j => ({miss: need(j, 'leagues.0.slug', 'leagues.0.name', 'leagues.0.logos.0.href'), empty: Array.isArray(j.leagues) && !j.leagues.length})},
-  // data.js mainTeams
+  // data.js teams
   {id: 'espn-standings', url: `${ESPN}/apis/v2/sports/basketball/nba/standings`,
     check: j => {
       const e = get(j, 'children.0.standings.entries');

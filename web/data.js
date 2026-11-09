@@ -1420,12 +1420,12 @@ var Data = (function () {
   }
 
   /** A league's teams for the favorites page, in done(err, {divisions: [{name, teams}]}), A to Z in each division
-   *  (a conference, a group; ESPN's names, in Portuguese when it has them), kept a week. Asked only when it's chosen. */
+   *  (a conference, a group; ESPN's names, in the TV's language when it has them), kept a week. Asked only when it's chosen. */
   function teams(kind, leagueId, done) {
-    var game = kindOf(kind), kept = stored('teams2.' + leagueId);
+    var game = kindOf(kind), lang = I18N.lang.replace(/-.*/, ''), kept = stored('teams2.' + lang + '.' + leagueId);
     if (kept && fresh(kept.at, 7 * 86400000)) { done(null, kept.data); return; }
     // The league's table: ESPN's team list sends no CORS header, the table does (and has every team, with its logo).
-    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + leagueId + '/standings?lang=pt&region=br', {}, function (err, body) {
+    get('https://site.web.api.espn.com/apis/v2/sports/' + game.sport + '/' + leagueId + '/standings?lang=' + lang + '&region=' + Place.country.toLowerCase(), {}, function (err, body) {
       if (err) { done(err, null); return; }
       var divisions = ((body && body.children) || []).map(function (c) {
         var list = ((c.standings && c.standings.entries) || []).map(function (x) {
@@ -1433,11 +1433,12 @@ var Data = (function () {
           return {kind: kind, name: t.displayName || t.name, id: t.id, logo: logo ? espnSmall(logo.href) : '', logoL: '',
             sport: game.sport, league: leagueId};
         });
+        list = list.filter(function (t) { return t.name; });
         list.sort(function (x, y) { return x.name.localeCompare(y.name); });
         return {name: c.name || '', teams: list};
       }).filter(function (d) { return d.teams.length; });
-      var data = {divisions: divisions};   // none: a knockout cup (no table)
-      store('teams2.' + leagueId, {at: Date.now(), data: data});
+      var data = {divisions: divisions};   // none: a knockout cup (no table); not kept, it may be a bad answer
+      if (divisions.length) store('teams2.' + lang + '.' + leagueId, {at: Date.now(), data: data});
       done(null, data);
     });
   }

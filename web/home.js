@@ -445,7 +445,7 @@
       if (st.sgame < 0) showKeys(bar('sportspick'), tr('key|Open'), tr('key|Switch tab'), tr('key|Close'));
       else showKeys(bar('sportspick'), Prefs.leaguesOn().indexOf(r.id) >= 0 ? tr('key|Turn off') : tr('key|Turn on'), '', tr('key|Back'));
     } else if (z === Z.FAVS) {
-      var t = favCells[st.fpos], nd = st.fpos <= -100 ? favNodes()[-100 - st.fpos] : null;
+      var t = favCells[st.fpos], nd = st.fpos <= -100 ? favNodesNow[-100 - st.fpos] : null;
       showKeys(bar('favpage'), typingIn('favpage') ? tr('key|Done') : st.fpos === -1 ? tr('key|Type') : st.fpos === -2 ? tr('Try again') :
         nd ? (nd.leaf ? tr('key|View') : favIsOpen(nd) ? tr('key|Close') : tr('key|Open')) :
         t && favOf(t) ? tr('key|Unfavorite') : tr('key|Favorite'), '', tr('key|Back'));
@@ -1399,10 +1399,10 @@
 
   /** A sport's leagues by region, once (ESPN's list, kept a week by Data). */
   function loadList(kind, then) {
-    if (leagueLists[kind]) { then(); return; }
+    if (leagueLists[kind] && leagueState['list:' + kind] !== 'error') { then(); return; }
     leagueState['list:' + kind] = 'loading';
     Data.leagues(kind, function (err, list) {
-      leagueState['list:' + kind] = '';
+      leagueState['list:' + kind] = err ? 'error' : '';   // the catalog's leagues for now; ESPN's again next time
       leagueLists[kind] = list || [];
       then();
     });
@@ -1931,7 +1931,7 @@
   // teams ({divisions}) by id, favLeagueState: 'loading' or 'error' by id.
   var favTree = {kind: '', region: '', esports: false}, favChosen = {t: 'mine', key: 'mine'};
   var favLeague = {}, favLeagueState = {}, favTreeScroll = {off: 0, shown: 0}, favRedrawTimer = 0;
-  var FAV_SPORTS = ['football', 'basketball', 'volleyball', 'amfootball'];
+  var FAV_SPORTS = ['football', 'basketball', 'volleyball', 'amfootball'], favNodesNow = [];
 
   /** A league with a table at ESPN (TheSportsDB's and Highlightly's have none, so no team list). */
   function hasTable(l) { return !l.tsdb && !l.hl; }
@@ -1968,7 +1968,7 @@
   }
 
   function favNodeAt(key) {
-    var nodes = favNodes();
+    var nodes = favNodesNow;
     for (var i = 0; i < nodes.length; i++) if (nodes[i].key === key) return i;
     return -1;
   }
@@ -2033,7 +2033,9 @@
   /** The page again after an answer, once the tree's slide is over. */
   function favRedrawSoon() {
     clearTimeout(favRedrawTimer);
-    favRedrawTimer = setTimeout(function () { if (st.zone === Z.FAVS) renderFavs(); }, Math.max(120, slideEnd - Date.now()));
+    favRedrawTimer = setTimeout(function () {
+      if (slideEnd > Date.now()) favRedrawSoon(); else if (st.zone === Z.FAVS) renderFavs();
+    }, Math.max(120, slideEnd - Date.now()));
   }
 
   /** before: the tree's rows' places before a change, for its slide. A focus on the tree stays on its row. */
@@ -2041,6 +2043,7 @@
     var box = $('favpage').firstChild, old = fieldOf('favpage'), inField = typingIn('favpage');
     var was = st.fpos <= -100 && box.querySelector('.tree .node.focus');
     var keep = was && was.getAttribute('data-key');
+    clearTimeout(favRedrawTimer);
     box.innerHTML = '';
     el('div', 'title', box, tr('Favorite teams'));
     var search = el('div', 'search', box);
@@ -2053,7 +2056,7 @@
     field.setAttribute('spellcheck', 'false');
     field.oninput = function () { favQuery = field.value; favType(); };
     hover(search, Z.FAVS, -1);
-    var tree = el('div', 'tree', el('div', 'treeview', box)), nodes = favNodes();
+    var tree = el('div', 'tree', el('div', 'treeview', box)), nodes = favNodesNow = favNodes();
     nodes.forEach(function (n, f) {
       var row;
       if (n.t === 'section') {   // its title and a chevron (down when open)
@@ -2131,7 +2134,7 @@
     } else {   // a sport, a region, an esport: your favorites there, then where its teams are
       var mine = mineOf(n.kind);
       if (mine.length) groups.push({title: trf('Your favorites · {n}', {n: mine.length}), teams: mine});
-      after = n.t === 'game' ? function () { favProblem(content, 'search', trf('Search a {game} team', {game: n.label}), tr('Esports teams come from the search, up top.')); }
+      after = n.t === 'game' || n.leaf ? function () { favProblem(content, 'search', trf('Search a {game} team', {game: n.label}), n.t === 'game' ? tr('Esports teams come from the search, up top.') : tr('Search the team by name, up top.')); }
         : function () { el('div', 'hint', content, tr('Pick a league on the left to see its teams.')); };
     }
     favCells = [];
@@ -2199,7 +2202,7 @@
 
   /** The tree (-100...) on the left, the teams (0...) on the right, the search (-1) on top, Try again (-2) in an error. */
   function moveFavs(dx, dy) {
-    var n = favCells.length, count = favNodes().length;
+    var n = favCells.length, count = favNodesNow.length;
     if (st.fpos === -1) {   // the search
       if (dy > 0) st.fpos = n ? 0 : favChosenAt();
       else if (dx < 0) st.fpos = favChosenAt();
@@ -2220,19 +2223,22 @@
   /** OK on a tree row: a sport or a region opens (or closes) and is chosen; eSports opens or closes; your favorites,
    *  a league or an esport is chosen. The search follows the new scope. */
   function chooseFav(n) {
-    var before = treeTops('favpage');
-    if (n.t === 'section') favTree.esports = !favTree.esports;
+    var before = treeTops('favpage'), scope = favScope();
+    if (n.t === 'section') favEsports(!favTree.esports);
     else {
       favChosen = n;
-      if (n.t === 'sport') {
+      if (n.t === 'sport' && !n.leaf) {   // a sport with no league left (none has a table) only shows your favorites
         favTree.region = '';
         favTree.kind = favTree.kind === n.kind ? '' : n.kind;
-        if (favTree.kind && !leagueLists[n.kind]) loadList(n.kind, function () { if (st.zone === Z.FAVS) renderFavs(treeTops('favpage')); });
+        if (favTree.kind && (!leagueLists[n.kind] || leagueState['list:' + n.kind] === 'error')) {
+          loadList(n.kind, function () { if (st.zone === Z.FAVS) renderFavs(treeTops('favpage')); });
+        }
       } else if (n.t === 'region') favTree.region = favTree.region === n.region ? '' : n.region;
       else if (n.t === 'league') loadLeagueTeams(n);
     }
+    if (favScope() !== scope) { favSearch = ''; favFound = []; }   // the old scope's results never show under the new one
     renderFavs(before);
-    if (favQuery.trim() && n.t !== 'section') favType();
+    if (favQuery.trim() && favScope() !== scope) favType();
   }
 
   /** OK: on the tree, its row; on the search, the TV's keyboard; Try again; on a team, its star flips where it is (the
@@ -2240,7 +2246,7 @@
   function activateFavs() {
     if (st.fpos === -1) { openField('favpage'); return; }
     if (st.fpos === -2) { loadLeagueTeams(favChosen, true); st.fpos = favChosenAt(); renderFavs(); return; }
-    if (st.fpos <= -100) { var node = favNodes()[-100 - st.fpos]; if (node) chooseFav(node); return; }
+    if (st.fpos <= -100) { var node = favNodesNow[-100 - st.fpos]; if (node) chooseFav(node); return; }
     var t = favCells[st.fpos], cell = $('favpage').querySelectorAll('.fcard')[st.fpos];
     if (!t || !cell) return;
     var had = favOf(t), on = !had;
@@ -2254,10 +2260,18 @@
   /** Back: eSports open closes, the focus on its title; else back to Home Settings, on its Favorite teams row. */
   function backFavs() {
     if (!favTree.esports) { closeFavs(); return; }
-    var before = treeTops('favpage');
-    favTree.esports = false;
+    var before = treeTops('favpage'), scope = favScope();
+    favEsports(false);
     st.fpos = -100 - favNodeAt('sect:esports');
+    if (favScope() !== scope) { favSearch = ''; favFound = []; }
     renderFavs(before);
+    if (favQuery.trim() && favScope() !== scope) favType();
+  }
+
+  /** eSports opens or closes; closed with an esport chosen, your favorites are chosen (no row would show it). */
+  function favEsports(open) {
+    favTree.esports = open;
+    if (!open && favChosen.t === 'game') favChosen = {t: 'mine', key: 'mine'};
   }
 
   function openFavs() {
