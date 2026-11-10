@@ -186,7 +186,9 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await move(0, 1, 200);
   await move(0, 1, 300);
   eq(await ev(`document.querySelector('#settings .ptitle').textContent`), 'Seções', 'the pane shows Seções');
-  yes(await ev(`document.querySelectorAll('#settings .pane .sect').length`) >= 4, 'Seções groups its rows under titles');
+  eq(await ev(`[].map.call(document.querySelectorAll('#settings .pane .row.btn'),function(r){return r.childNodes[1].textContent})`),
+    ['Apps', 'Fotos', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
+  eq(await ev(`document.querySelectorAll('#settings .box > .title .sym').length`), 0, 'the title has no icon');
   await move(1, 0, 300);
   eq(await st(), ['settings', 2, true, 0], 'right goes into the rows');
   yes(/Voltar/.test(await keys()), 'inside: Voltar');
@@ -208,13 +210,38 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await move(0, 1, 200);
   await move(0, 1, 300);   // Seções
   await ok(300);
-  const games = await ev(`[].map.call(document.querySelectorAll('#settings .pane .row'),function(r){return r.textContent}).findIndex(function(t){return /Escolher campeonatos/.test(t)})`);
-  for (let i = 0; i < games; i++) await move(0, 1, 150);
+  const title = () => ev(`document.querySelector('#settings .ptitle').textContent`);
+  await move(0, 1, 150);
+  await move(0, 1, 150);
+  await ok(400);
+  eq(await title(), 'Próximos jogos', 'the Próximos jogos button opens its rows, titled');
+  eq(await st(), ['settings', 2, true, 0], 'on its first row');
   await ok(600);
-  eq(await zone(), 'sportset', 'Escolher campeonatos opens');
+  eq(await zone(), 'sportset', 'Escolher campeonatos opens, a level deeper');
   await back(600);
-  eq(await st(), ['settings', 2, true, games], 'Back from Escolher campeonatos: on its row');
+  eq(await st(), ['settings', 2, true, 0], 'Back from Escolher campeonatos: on its row');
   yes(/Escolher campeonatos/.test(await focused()), 'focus on Escolher campeonatos, got ' + await focused());
+  eq(await ev(`${B}.state.sub`), 'games', 'still in Próximos jogos');
+  await back(400);
+  eq(await ev(`${B}.state.sub`), '', 'Back: to the Seções buttons');
+  eq(await st(), ['settings', 2, true, 2], 'on the Próximos jogos button');
+  await move(0, 1, 150);
+  await ok(400);
+  eq(await title(), 'Clima', 'Clima opens its rows');
+  yes(/Mostrar o clima/.test(await focused()), 'its switch first, got ' + await focused());
+  await move(-1, 0, 400);
+  eq(await st(), ['settings', 2, true, 3], 'left on the switch: back on the Clima button');
+  await back(300);
+  await move(0, -1, 150);
+  await move(0, -1, 300);   // Geral
+  await ok(300);
+  await move(0, 1, 300);   // Modo: a ‹ › row
+  const words = (await keys()).match(/Mudar/g) || [];
+  eq(words.length, 2, 'a cycler: OK Mudar and ◀▶ Mudar, got ' + await keys());
+  const mode = await ev(`Prefs.light()`);
+  await ok(300);
+  eq(await ev(`Prefs.light()`), !mode, 'OK changes it too');
+  await ok(300);
   await back(300);
   await back(800);
   yes(!(await isOpen('settings')), 'Back on the sections closes Ajustes');
@@ -331,6 +358,10 @@ scenario('favorites page: tree, esports group, keys row', async () => {
   await ok(800);
   await move(0, 1, 200);
   await move(0, 1, 300);   // Seções
+  await ok(300);
+  await move(0, 1, 150);
+  await move(0, 1, 150);
+  await ok(400);   // Próximos jogos
   await ev(`(function(){var r=[].filter.call(document.querySelectorAll('#settings .pane .row'),function(x){return /favorit/i.test(x.textContent)})[0];r.onmouseover();r.onclick();return 1})()`);
   await sleep(800);
   yes(await isOpen('favpage'), 'favorites page open');

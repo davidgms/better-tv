@@ -350,7 +350,7 @@
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {sect: 0, pane: false, epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY; }
@@ -433,21 +433,28 @@
     if (z === Z.SETTINGS && !st.pane) {
       showKeys(bar('settings'), tr('key|Open'), '', tr('key|Close'));
     } else if (z === Z.SETTINGS && (r = rowsNow[st.row])) {
-      var picks = cycler(r);   // ‹ value ›
-      showKeys(bar('settings'), picks ? '' : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
+      var picks = cycler(r);   // ‹ value ›: OK and left/right both change it
+      showKeys(bar('settings'), picks ? tr('key|Change') : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
         picks ? tr('key|Change') : '', tr('key|Back'));
     } else if (z === Z.EDIT && editApps[st.edit]) {
       // A shown app: OK, its menu (Remove, Reorder); a hidden one: OK adds it. Held: the 4 arrows move it, OK puts it down.
-      if (st.held) showKeys(bar('shelfedit'), tr('key|Done'), '', '', '', '', tr('key|Move'));
+      if (st.held) showKeys(bar('shelfedit'), tr('key|Done'), '', tr('key|Done'), '', '', tr('key|Move'));   // Back puts it down too
       else if (st.epop >= 0) showKeys(bar('shelfedit'), tr('key|Choose'), '', tr('key|Close'));
       else showKeys(bar('shelfedit'), st.edit < editShown ? tr('key|Options') : tr('key|Add'), '', tr('key|Back'));
     } else if (z === Z.LANG) {
       showKeys(bar('langpick'), tr('key|Choose'), '', tr('Cancel'), (st.lang + 1) + ' / ' + languageChoices().length);
     } else if (z === Z.CITY) {
-      showKeys(bar('citypick'), st.city === 0 ? tr('key|Type') : st.city === 1 ? tr('Search') : tr('key|Choose'), '', tr('Cancel'));
+      showKeys(bar('citypick'), st.city === 1 || typingIn('citypick') ? tr('Search') : st.city === 0 ? tr('key|Type') : tr('key|Choose'), '', tr('Cancel'));
     } else if (z === Z.SPORTSET && (r = gamesRows()[st.srow])) {
-      if (st.sgame < 0) showKeys(bar('sportspick'), tr('key|Open'), tr('key|Switch tab'), tr('key|Close'));
+      if (st.sgame < 0) showKeys(bar('sportspick'), tr('key|Open'), tr('key|Switch tab'), tr('key|Back'));   // Back: to Ajustes
       else showKeys(bar('sportspick'), Prefs.leaguesOn().indexOf(r.id) >= 0 ? tr('key|Turn off') : tr('key|Turn on'), '', tr('key|Back'));
+    } else if (z === Z.KEY) {
+      showKeys(bar('keypick'), typingIn('keypick') ? tr('Save') : keyAsking || st.key ? tr('key|Choose') : tr('key|Type'), '',
+        keyAsking ? tr('Cancel') : tr('key|Back'));
+    } else if (z === Z.ABOUT) {
+      showKeys(bar('about'), '', '', tr('key|Back'));
+    } else if (z === Z.PHOTOS) {
+      showKeys(bar('photopick'), '', '', tr('key|Back'));
     } else if (z === Z.FAVS) {
       var t = favCells[st.fpos], nd = st.fpos <= -100 ? favNodesNow[-100 - st.fpos] : null;
       showKeys(bar('favpage'), typingIn('favpage') ? tr('key|Done') : st.fpos === -1 ? tr('key|Type') : st.fpos === -2 ? tr('Try again') :
@@ -1051,7 +1058,7 @@
   function galKeys() {
     if (gal.list.length < 2) showKeys(gal.el.keys, '', '', tr('key|Close'));
     else showKeys(gal.el.keys, gal.play ? tr('key|Pause') : tr('Slideshow'), tr('key|Browse'), tr('key|Close'), '', tr('All photos'));
-    showKeys(gal.el.mkeys, tr('key|View'), '', tr('key|Close'), '', tr('key|Scroll'));
+    showKeys(gal.el.mkeys, tr('key|View'), '', tr('key|Close'), '', '', tr('key|Browse'));
   }
 
   /** A key: the parts show, and hide again after GAL_HIDE with no key (not with the menu open). True: they were hidden. */
@@ -2859,8 +2866,8 @@
     return {general: tr('section|General'), display: tr('section|Display'), sections: tr('Sections'), tv: tr('section|TV')}[key];
   }
 
-  /** The rows of a section. In Seções, each home section's first row carries its title (title); the rows that only
-   *  matter while a switch is on carry its name (kid) and are left out while it's off. */
+  /** The rows of a section (in Seções, its buttons, or the rows of the one open: st.sub). The rows that only matter while
+   *  a switch is on carry its name (kid) and are left out while it's off. */
   function settingRows(sect) {
     var unit = Prefs.temperature(), rows = [], i;
     if (sect === 'general') {
@@ -2895,36 +2902,72 @@
         {label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }}
       ];
     }
-    rows = [   // Seções: every part of the home screen that can be set up
-      {title: tr('section|Apps'), label: tr('Shelf'), value: String(shelf.length), opens: true, shelf: true,
+    if (st.sub === 'games') {
+      return [
+        {label: tr('Choose championships'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
+        {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
+        {label: tr('Load games'), value: Prefs.sportsLoad() === 'all' ? tr('load|Everything') : tr('load|On demand'),
+          step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }}
+      ];
+    }
+    var coins = Data.currency === 'BRL' ? 4 : 3;
+    if (st.sub === 'weather') {
+      rows = [{label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
+        step: function () { switchKids('weather', 'weather', 3); renderPanels(); renderStatus(); }}];
+      if (Prefs.weather()) {
+        rows.push({kid: 'weather', label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
+          step: function (d) { if (d >= 0) openCities(); }});
+        rows.push({kid: 'weather', label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
+          step: function (d) { cycle('forecast', ['hours', 'days'], Prefs.forecast(), d); renderPanels(); }});
+        rows.push({kid: 'weather', label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
+          step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }});
+      }
+      return rows;
+    }
+    if (st.sub === 'quotes') {
+      rows = [{label: tr('Quotes widget'), toggle: Prefs.quotes(), opensKids: 'quotes',
+        step: function () { switchKids('quotes', 'quotes', coins); Data.settingsChanged(); }}];
+      var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
+      for (i = 0; Prefs.quotes() && i < coins; i++) {
+        (function (i) {
+          rows.push({kid: 'quotes', label: names[i], toggle: Prefs.coin(i),
+            step: function () { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); }});
+        })(i);
+      }
+      return rows;
+    }
+    var on = 0;
+    for (i = 0; i < coins; i++) if (Prefs.coin(i)) on++;
+    // Seções: a button per part of the home screen; Apps and Fotos open their own view, the others their rows
+    return [
+      {icon: 'apps', label: tr('section|Apps'), value: String(shelf.length), opens: true, shelf: true,
         step: function (d) { if (d >= 0) openShelfEdit(); }},
-      {title: tr('Photos'), label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
-      {title: tr('Next games'), label: tr('Choose championships'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
-      {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
-      {label: tr('Load games'), value: Prefs.sportsLoad() === 'all' ? tr('load|Everything') : tr('load|On demand'),
-        step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }},
-      {title: tr('Weather'), label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
-        step: function () { switchKids('weather', 'weather', 3); renderPanels(); renderStatus(); }}
+      {icon: 'slideshow', label: tr('Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {icon: 'calendar', label: tr('Next games'), value: String(Prefs.favTeams().length), opens: true, sub: 'games',
+        step: function (d) { if (d >= 0) openSub('games'); }},
+      {icon: 'partly_cloudy_day', label: tr('Weather'), value: Prefs.weather() ? Prefs.city() || '—' : tr('Off'), opens: true, sub: 'weather',
+        step: function (d) { if (d >= 0) openSub('weather'); }},
+      {icon: 'coin', label: tr('Crypto'), value: Prefs.quotes() ? String(on) : tr('Off'), opens: true, sub: 'quotes',
+        step: function (d) { if (d >= 0) openSub('quotes'); }}
     ];
-    if (Prefs.weather()) {
-      rows.push({kid: 'weather', label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
-        step: function (d) { if (d >= 0) openCities(); }});
-      rows.push({kid: 'weather', label: tr('Forecast'), value: Prefs.forecast() === 'days' ? tr('Next days') : tr('Next hours'),
-        step: function (d) { cycle('forecast', ['hours', 'days'], Prefs.forecast(), d); renderPanels(); }});
-      rows.push({kid: 'weather', label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
-        step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); renderStatus(); }});
-    }
-    rows.push({title: tr('Crypto'), label: tr('Quotes widget'), toggle: Prefs.quotes(), opensKids: 'quotes',
-      step: function () { switchKids('quotes', 'quotes', Data.currency === 'BRL' ? 4 : 3); Data.settingsChanged(); }});
-    var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
-    var count = Prefs.quotes() ? (Data.currency === 'BRL' ? 4 : 3) : 0;
-    for (i = 0; i < count; i++) {
-      (function (i) {
-        rows.push({kid: 'quotes', label: names[i], toggle: Prefs.coin(i),
-          step: function () { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); }});
-      })(i);
-    }
-    return rows;
+  }
+
+  /** A Seções button's rows (Próximos jogos, Clima, Cotações) in the pane, its name as the pane's title. */
+  function openSub(key) {
+    st.sub = key;
+    st.row = 0;
+    settingsOff = settingsShown = 0;
+    renderSettings();
+  }
+
+  /** Back (or left) from them: on the Seções button that opened them. */
+  function closeSub() {
+    var key = st.sub;
+    st.sub = '';
+    settingsOff = settingsShown = 0;
+    renderSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].sub === key) st.row = i;
+    updateFocus();
   }
 
   /** A row whose value changes with left/right (‹ value ›). */
@@ -2962,9 +3005,7 @@
       }
     }
     box.innerHTML = '';
-    var title = el('div', 'title', box);
-    sym('settings', title);
-    title.appendChild(document.createTextNode(tr('Home Settings')));
+    el('div', 'title', box, tr('Home Settings'));
     var secs = el('div', 'secs', box);
     SETTINGS_SECTIONS.forEach(function (sc, k) {
       var row = el('div', 'row', secs);
@@ -2974,13 +3015,14 @@
     });
     el('div', 'divider', box);
     var pane = el('div', 'pane', box);
-    el('div', 'ptitle', pane, sectionName(SETTINGS_SECTIONS[st.sect].key));
+    el('div', 'ptitle', pane, st.sub ? {games: tr('Next games'), weather: tr('Weather'), quotes: tr('Crypto')}[st.sub] : sectionName(SETTINGS_SECTIONS[st.sect].key));
     var list = el('div', 'list', pane), holder = el('div', 'rows', list);
     rowsNow = settingRows(SETTINGS_SECTIONS[st.sect].key);
     for (var i = 0; i < rowsNow.length; i++) {
       var r = rowsNow[i];
       if (r.title) el('span', '', el('div', 'line', el('div', 'sect' + (i ? '' : ' first'), holder)), r.title);
-      var row = el('div', 'row' + (r.kid ? ' kid-' + r.kid : ''), holder, r.label);
+      var row = el('div', 'row' + (r.kid ? ' kid-' + r.kid : '') + (r.icon ? ' btn' : ''), holder, r.label);
+      if (r.icon) row.insertBefore(sym(r.icon, row), row.firstChild);
       if (r.toggle !== undefined) setClass(el('div', 'toggle', row), 'on', r.toggle);
       else {
         var v = el('span', 'value', row);
@@ -3033,6 +3075,7 @@
     st.zone = Z.SETTINGS;
     st.sect = 0;
     st.pane = false;
+    st.sub = '';
     st.row = 0;
     settingsOff = settingsShown = 0;
     setClass($('settings'), 'sub', false);
@@ -3368,6 +3411,7 @@
     if (keyAsking) {
       hover(el('div', 'row', holder, tr('Cancel')), Z.KEY, 0);
       hover(el('div', 'row', holder, tr('Remove')), Z.KEY, 1);
+      el('div', 'keys', box);
       updateFocus();
       return;
     }
@@ -3381,6 +3425,7 @@
     if (keyOnTV()) hover(el('div', 'row', holder, tr('Remove the key')), Z.KEY, 2);
     if (keyStatus) setClass(el('div', 'hint', box, keyStatus), 'warn', keyWarn);
     el('div', 'hint steps', box, keySteps());
+    el('div', 'keys', box);
     if (inField) openField('keypick');
     updateFocus();
   }
@@ -3502,6 +3547,8 @@
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
       fitValue(row, label, el('span', 'value', row, info ? rows[i][1] || tr('Unavailable') : '…'));
     }
+    el('div', 'keys', box);
+    updateKeys();
   }
 
   /** A long value (the firmware) gets smaller instead of running over its label, and ends in "…" if even the smallest size is too wide. */
@@ -3569,6 +3616,8 @@
       el('div', 'hint meter', box, trf('Photos: {used} · TV free space: {free}', {used: sizeText(s.used), free: sizeText(s.free)}));
       if (s.full) el('div', 'hint warn', box, tr('The TV is almost out of space: delete photos on your phone to add more.'));
     }
+    el('div', 'keys', box);
+    updateKeys();
   }
 
   function openPhotos() {
@@ -3666,10 +3715,13 @@
         act.appendChild(document.createTextNode(x[1]));
         hover(act, Z.EDIT, -200 - i);
       });
-      var list = box.querySelector('.list'), r = tile.getBoundingClientRect(), b = box.getBoundingClientRect(), l = list.getBoundingClientRect();
-      var top = r.bottom - b.top + 12;
-      if (r.bottom + 12 + m.offsetHeight > l.bottom) top = r.top - b.top - 12 - m.offsetHeight;
-      m.style.left = (r.left + m.offsetWidth > l.right ? r.right - m.offsetWidth : r.left) - b.left + 'px';
+      // In layout px (not the screen's: the sheet may still be scaling in): the tile's place in its group, the grid's scroll.
+      var list = box.querySelector('.list'), at = st.edit < editShown ? st.edit : st.edit - editShown;
+      var x = list.offsetLeft + 8 + (at % EDIT_COLS) * (EDIT_W + EDIT_GAP);
+      var y = list.offsetTop + tile.parentNode.parentNode.offsetTop + Math.floor(at / EDIT_COLS) * (EDIT_H + EDIT_GAP) - editOff;
+      var top = y + EDIT_H + 12;
+      if (top + m.offsetHeight > list.offsetTop + list.offsetHeight) top = y - 12 - m.offsetHeight;
+      m.style.left = (x + m.offsetWidth > list.offsetLeft + list.offsetWidth ? x + EDIT_W - m.offsetWidth : x) + 'px';
       m.style.top = top + 'px';
     }
     updateFocus();
@@ -3877,9 +3929,6 @@
       case Z.KEY:
         activateKey();
         return;
-      case Z.ABOUT:
-        closeAbout();
-        return;
     }
   }
 
@@ -3967,12 +4016,12 @@
         if (!st.pane) {   // the sections: up/down shows another one's rows, right goes into them
           var to = Math.max(0, Math.min(SETTINGS_SECTIONS.length - 1, st.sect + dy));
           if (dx > 0) { st.pane = true; st.row = 0; }
-          else if (to !== st.sect) { st.sect = to; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); return; }
+          else if (to !== st.sect) { st.sect = to; st.sub = ''; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); return; }
         } else if (dy) st.row = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy));
         else if (dx && rowsNow[st.row]) {
           var r = rowsNow[st.row];
           if (cycler(r)) { r.step(dx); if (st.zone === Z.SETTINGS) renderSettings(); }
-          else if (dx < 0) st.pane = false;   // back to the sections
+          else if (dx < 0) { if (st.sub) { closeSub(); return; } st.pane = false; }   // up a level
           else if (r.value === '›' || r.opens) { r.step(1); if (st.zone === Z.SETTINGS) renderSettings(); }
         }
         break;
@@ -4004,6 +4053,7 @@
       settingsReturn('shelf');
       return;
     }
+    if (st.zone === Z.SETTINGS && st.sub) { closeSub(); return; }   // to the Seções button
     if (st.zone === Z.SETTINGS && st.pane) { st.pane = false; updateFocus(); return; }   // back to the sections
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
     if (st.zone === Z.SPORTSET) { backGames(); return; }
@@ -4054,7 +4104,7 @@
         return;
       }
       else if (zone === Z.FAVS) { st.fpos = index; focusFavs(); return; }
-      else if (zone === Z.SETTINGS) { if (index <= -100) { if (st.pane || st.sect !== -100 - index) { st.pane = false; st.sect = -100 - index; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); } } else { st.pane = true; st.row = index; } }
+      else if (zone === Z.SETTINGS) { if (index <= -100) { if (st.pane || st.sect !== -100 - index) { st.pane = false; st.sect = -100 - index; st.sub = ''; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); } } else { st.pane = true; st.row = index; } }
       else if (zone === Z.EDIT) { if (index <= -200) { if (st.epop >= 0) st.epop = -200 - index; } else if (!st.held && st.epop < 0) st.edit = index; }
       else if (zone === Z.LANG) st.lang = index;
       else if (zone === Z.CITY) st.city = index;

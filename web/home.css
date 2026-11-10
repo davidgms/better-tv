@@ -779,6 +779,10 @@ html, body, #sky { background: #0E0D10; }
 #settings .secs .row .sym { width: 34px; height: 34px; vertical-align: -6px; margin-right: 18px; color: #A9A5B0; }
 #settings .secs .row.owner { background: #34303D; }
 #settings .secs .row.focus .sym, #settings .secs .row.owner .sym { color: #EDEBF0; }
+/* Seções' buttons: the section's icon, its name, a muted summary of what is set. */
+#settings .pane .row.btn > .sym { width: 34px; height: 34px; vertical-align: -6px; margin-right: 18px; color: #A9A5B0; }
+#settings .pane .row.btn.focus > .sym { color: #EDEBF0; }
+#settings .pane .row.btn .value { color: #A9A5B0; }
 #settings .divider { position: absolute; left: 500px; top: 102px; bottom: 76px; width: 1px; background: #3A3740; }
 #settings .pane { position: absolute; left: 531px; top: 102px; width: 919px; bottom: 76px; }
 #settings .pane .list { height: 665px; }
@@ -1323,6 +1327,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #settings .secs .row .sym { color: #3A2F4A; }
 .light #settings .secs .row.owner { background: #ECE2F8; }
 .light #settings .secs .row.focus .sym, .light #settings .secs .row.owner .sym { color: #1C1426; }
+.light #settings .pane .row.btn > .sym { color: #3A2F4A; }
+.light #settings .pane .row.btn.focus > .sym { color: #1C1426; }
+.light #settings .pane .row.btn .value { color: #3A2F4A; }
 .light #settings .divider { background: rgba(28, 20, 38, 0.13); }
 .light #settings .ptitle, .light #shelfedit.sheet.inpane .box > .title, .light #langpick.sheet.inpane .box > .title, .light #citypick.sheet.inpane .box > .title, .light #about.sheet.inpane .box > .title, .light #photopick.sheet.inpane .box > .title, .light #sportspick.sheet.inpane .box > .title { border-bottom: 1px solid rgba(28, 20, 38, 0.13); color: #3A2F4A; }
 .light #shelfedit.sheet.inpane, .light #langpick.sheet.inpane, .light #citypick.sheet.inpane, .light #about.sheet.inpane, .light #photopick.sheet.inpane, .light #sportspick.sheet.inpane { background: transparent; }
