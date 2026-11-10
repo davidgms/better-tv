@@ -350,7 +350,7 @@
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY; }
@@ -391,8 +391,8 @@
       var rows = Math.max(1, Math.ceil(others.length / 5)), r = Math.floor(st.grid / 5), first = Math.max(0, Math.min(rows - 3, r - 1));
       $('apps').lastChild.style.webkitTransform = $('apps').lastChild.style.transform = 'translateY(' + (-first * 239) + 'px)';
     }
-    if (mine(Z.SETTINGS)) focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
-    if (mine(Z.EDIT)) focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
+    if (mine(Z.SETTINGS)) focusSettings(st.zone === Z.SETTINGS);
+    if (mine(Z.EDIT)) focusEdit(st.zone === Z.EDIT);
     if (mine(Z.LANG)) focusRows($('langpick'), st.lang, st.zone === Z.LANG);
     if (mine(Z.SPORTSET)) focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
     if (mine(Z.CITY)) focusRows($('citypick'), st.city, st.zone === Z.CITY);
@@ -405,12 +405,14 @@
 
   // MARK: - Key hints: under a sheet, the keys that do something now (OK, the arrows, Back), each with its word
 
-  /** Fills a .keys bar: ok, lr (left/right), back and ud (up/down) are words ('' for none); count goes at its right end. */
-  function showKeys(bar, ok, lr, back, count, ud) {
-    var sig = [ok, lr, back, count, ud].join('|');
+  /** Fills a .keys bar: ok, lr (left/right), back, ud (up/down) and all (the 4 arrows) are words ('' for none); count goes
+   *  at its right end. */
+  function showKeys(bar, ok, lr, back, count, ud, all) {
+    var sig = [ok, lr, back, count, ud, all].join('|');
     if (!bar || bar.sig === sig) return;
     bar.sig = sig;
     bar.innerHTML = '';
+    if (all) sym('key_arrows', prompt(bar, 'all', all).firstChild);   // the 4 arrows, first: what moves the app
     if (ok) prompt(bar, '', ok).firstChild.textContent = 'OK';
     if (lr) sym('key_lr', prompt(bar, 'lr', lr).firstChild);
     if (ud) sym('key_ud', prompt(bar, 'ud', ud).firstChild);
@@ -428,15 +430,17 @@
   /** The open sheet's bar, for what its focus can do. */
   function updateKeys() {
     var z = st.zone, bar = function (id) { return $(id).querySelector('.keys'); }, r;
-    if (z === Z.SETTINGS && (r = rowsNow[st.row])) {
-      var picks = r.toggle === undefined && r.value !== '›' && !r.opens;   // ‹ value ›
+    if (z === Z.SETTINGS && !st.pane) {
+      showKeys(bar('settings'), tr('key|Open'), '', tr('key|Close'));
+    } else if (z === Z.SETTINGS && (r = rowsNow[st.row])) {
+      var picks = cycler(r);   // ‹ value ›
       showKeys(bar('settings'), picks ? '' : r.toggle !== undefined ? (r.toggle ? tr('key|Turn off') : tr('key|Turn on')) : tr('key|Open'),
-        picks ? tr('key|Change') : '', tr('key|Close'));
-    } else if (z === Z.EDIT && editRows[st.edit] !== undefined) {
-      // Shown: OK grabs it to move, left/right hides it. Held: up/down moves it, OK (or Back) puts it down. Hidden: OK shows it.
-      if (st.held) showKeys(bar('shelfedit'), tr('key|Done'), '', '', '', tr('key|Move'));
-      else if (editRows[st.edit]) showKeys(bar('shelfedit'), tr('key|Move'), tr('Take off the shelf'), tr('key|Close'));
-      else showKeys(bar('shelfedit'), tr('Add to the shelf'), '', tr('key|Close'));
+        picks ? tr('key|Change') : '', tr('key|Back'));
+    } else if (z === Z.EDIT && editApps[st.edit]) {
+      // A shown app: OK, its menu (Remove, Reorder); a hidden one: OK adds it. Held: the 4 arrows move it, OK puts it down.
+      if (st.held) showKeys(bar('shelfedit'), tr('key|Done'), '', '', '', '', tr('key|Move'));
+      else if (st.epop >= 0) showKeys(bar('shelfedit'), tr('key|Choose'), '', tr('key|Close'));
+      else showKeys(bar('shelfedit'), st.edit < editShown ? tr('key|Options') : tr('key|Add'), '', tr('key|Back'));
     } else if (z === Z.LANG) {
       showKeys(bar('langpick'), tr('key|Choose'), '', tr('Cancel'), (st.lang + 1) + ' / ' + languageChoices().length);
     } else if (z === Z.CITY) {
@@ -465,7 +469,7 @@
     var holder = sheet.querySelector('.rows');
     if (!holder) return;
     if (sheet.id === 'settings') { scrollSettings(holder, rows[index]); return; }
-    var visible = 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));
+    var visible = hasClass(sheet, 'inpane') ? 8 : 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));   // 8 in Settings' pane
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 78) + 'px)';
   }
 
@@ -2298,9 +2302,7 @@
   function closeFavs() {
     closeField('favpage');
     setClass($('favpage'), 'open', false);
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].favs) st.row = i;
-    updateFocus();
+    settingsReturn('favs');
   }
 
   function openGamesPage() {
@@ -2849,39 +2851,62 @@
 
   // MARK: - Home Settings
 
-  /** The rows of Home Settings, in sections: a section's first row carries its title (title), the rows that only
+  /** Home Settings' sections, on the left: each one's rows show on the right (a preview while the focus is on the
+   *  left; OK or right goes into them). */
+  var SETTINGS_SECTIONS = [{key: 'general', sym: 'settings'}, {key: 'display', sym: 'tv'}, {key: 'sections', sym: 'sections'},
+    {key: 'tv', sym: 'tv_settings'}];
+
+  function sectionName(key) {
+    return {general: tr('section|General'), display: tr('section|Display'), sections: tr('Sections'), tv: tr('section|TV')}[key];
+  }
+
+  /** The rows of a section. In Seções, each home section's first row carries its title (title); the rows that only
    *  matter while a switch is on carry its name (kid) and are left out while it's off. */
-  function settingRows() {
-    var unit = Prefs.temperature();
-    var auto = tr('Automatic'), picked = pickedLanguage();
-    var rows = [
-      {title: tr('section|General'), label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true,
-        language: true, step: function (d) { if (d >= 0) openLanguages(); }},
-      {label: tr('Mode'), value: Prefs.light() ? tr('mode|Light') : tr('mode|Dark'),
-        step: function () { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }},
-      {label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); }},
-      {title: tr('section|Display'), label: tr('Dim'), value: dimName(),
-        step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
-      {label: tr('Screensaver'), value: saverMode() === 'off' ? tr('Off') : saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
-        opensKids: 'saver', step: function (d) {
-          var was = saverMode();
-          cycle('saver', ['off', 'photos', 'clock'], was, d);
-          if ((was === 'off') !== (saverMode() === 'off')) settingsAnim = {kids: 'saver', on: saverMode() !== 'off', count: 1};
-        }}
-    ];
-    if (saverMode() !== 'off') {
-      rows.push({kid: 'saver', label: tr('saver|Wait'), value: trf('{n} min', {n: Prefs.saverAfter()}),
-        step: function (d) { cycle('saverAfter', [5, 10, 15, 30], Prefs.saverAfter(), d); }});
+  function settingRows(sect) {
+    var unit = Prefs.temperature(), rows = [], i;
+    if (sect === 'general') {
+      var auto = tr('Automatic'), picked = pickedLanguage();
+      return [
+        {label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true,
+          language: true, step: function (d) { if (d >= 0) openLanguages(); }},
+        {label: tr('Mode'), value: Prefs.light() ? tr('mode|Light') : tr('mode|Dark'),
+          step: function () { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }}
+      ];
     }
-    rows = rows.concat([
-      {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+    if (sect === 'display') {
+      rows = [
+        {label: tr('Dim'), value: dimName(),
+          step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
+        {label: tr('Screensaver'), value: saverMode() === 'off' ? tr('Off') : saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
+          opensKids: 'saver', step: function (d) {
+            var was = saverMode();
+            cycle('saver', ['off', 'photos', 'clock'], was, d);
+            if ((was === 'off') !== (saverMode() === 'off')) settingsAnim = {kids: 'saver', on: saverMode() !== 'off', count: 1};
+          }}
+      ];
+      if (saverMode() !== 'off') {
+        rows.push({kid: 'saver', label: tr('saver|Wait'), value: trf('{n} min', {n: Prefs.saverAfter()}),
+          step: function (d) { cycle('saverAfter', [5, 10, 15, 30], Prefs.saverAfter(), d); }});
+      }
+      return rows;
+    }
+    if (sect === 'tv') {
+      return [
+        {label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }},
+        {label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }}
+      ];
+    }
+    rows = [   // Seções: every part of the home screen that can be set up
+      {title: tr('section|Apps'), label: tr('Shelf'), value: String(shelf.length), opens: true, shelf: true,
+        step: function (d) { if (d >= 0) openShelfEdit(); }},
+      {title: tr('Photos'), label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
       {title: tr('Next games'), label: tr('Choose championships'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
       {label: tr('Load games'), value: Prefs.sportsLoad() === 'all' ? tr('load|Everything') : tr('load|On demand'),
         step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }},
       {title: tr('Weather'), label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
         step: function () { switchKids('weather', 'weather', 3); renderPanels(); renderStatus(); }}
-    ]);
+    ];
     if (Prefs.weather()) {
       rows.push({kid: 'weather', label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
         step: function (d) { if (d >= 0) openCities(); }});
@@ -2894,17 +2919,17 @@
       step: function () { switchKids('quotes', 'quotes', Data.currency === 'BRL' ? 4 : 3); Data.settingsChanged(); }});
     var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
     var count = Prefs.quotes() ? (Data.currency === 'BRL' ? 4 : 3) : 0;
-    for (var i = 0; i < count; i++) {
+    for (i = 0; i < count; i++) {
       (function (i) {
         rows.push({kid: 'quotes', label: names[i], toggle: Prefs.coin(i),
           step: function () { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); }});
       })(i);
     }
-    // The picks (TMDB) are off on this home screen, and so are their settings.
-    rows.push({title: tr('section|TV'), label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); }});
-    rows.push({label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); }});
     return rows;
   }
+
+  /** A row whose value changes with left/right (‹ value ›). */
+  function cycler(r) { return r.toggle === undefined && r.value !== '›' && !r.opens; }
 
   /** A switch that opens rows: flips it, and the next render opens or closes them (count: how many). */
   function switchKids(pref, kids, count) {
@@ -2941,8 +2966,18 @@
     var title = el('div', 'title', box);
     sym('settings', title);
     title.appendChild(document.createTextNode(tr('Home Settings')));
-    var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    rowsNow = settingRows();
+    var secs = el('div', 'secs', box);
+    SETTINGS_SECTIONS.forEach(function (sc, k) {
+      var row = el('div', 'row', secs);
+      sym(sc.sym, row);
+      row.appendChild(document.createTextNode(sectionName(sc.key)));
+      hover(row, Z.SETTINGS, -100 - k);
+    });
+    el('div', 'divider', box);
+    var pane = el('div', 'pane', box);
+    el('div', 'ptitle', pane, sectionName(SETTINGS_SECTIONS[st.sect].key));
+    var list = el('div', 'list', pane), holder = el('div', 'rows', list);
+    rowsNow = settingRows(SETTINGS_SECTIONS[st.sect].key);
     for (var i = 0; i < rowsNow.length; i++) {
       var r = rowsNow[i];
       if (r.title) el('span', '', el('div', 'line', el('div', 'sect' + (i ? '' : ' first'), holder)), r.title);
@@ -2956,7 +2991,6 @@
       }
       hover(row, Z.SETTINGS, i);
     }
-    list.style.height = Math.min(702, holder.offsetHeight) + 'px';   // 9 rows at most; titles count in px
     holder.style.webkitTransition = holder.style.transition = 'none';   // the new list starts where the old one was
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-settingsOff) + 'px)';
     el('div', 'keys', box);
@@ -2998,11 +3032,45 @@
 
   function openSettings() {
     st.zone = Z.SETTINGS;
+    st.sect = 0;
+    st.pane = false;
     st.row = 0;
     settingsOff = settingsShown = 0;
+    setClass($('settings'), 'sub', false);
     renderSettings();
     setClass($('settings'), 'open', true);
     updateFocus();
+  }
+
+  /** A sheet opened from Home Settings (flag: its row's) closed: back in the same section, on that row. */
+  function settingsReturn(flag) {
+    st.zone = Z.SETTINGS;
+    st.pane = true;
+    setClass($('settings'), 'sub', false);
+    renderSettings();
+    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i][flag]) st.row = i;
+    setClass($('settings'), 'open', true);
+    updateFocus();
+  }
+
+  /** A sheet Home Settings opens: in its right pane (the sections stay on the left), or alone from anywhere else. */
+  function toPane(id) {
+    var inside = st.zone === Z.SETTINGS;
+    setClass($(id), 'inpane', inside);
+    setClass($('settings'), 'sub', inside);
+    if (!inside) setClass($('settings'), 'open', false);
+  }
+
+  /** The focus: on a section (left), or on a row of the chosen one (right, its section keeps a fill without the ring). */
+  function focusSettings(on) {
+    var box = $('settings'), secs = box.querySelectorAll('.secs .row'), rows = box.querySelectorAll('.pane .row');
+    for (var k = 0; k < secs.length; k++) {
+      setClass(secs[k], 'focus', on && !st.pane && k === st.sect);
+      setClass(secs[k], 'owner', k === st.sect && !(on && !st.pane));
+    }
+    for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && st.pane && i === st.row);
+    var holder = box.querySelector('.pane .rows');
+    if (holder) scrollSettings(holder, st.pane ? rows[st.row] : null);
   }
 
   // MARK: - Next games: the games and their ten championships, in two tabs (sports, esports), each one on or off
@@ -3056,7 +3124,7 @@
   }
 
   function openGames() {
-    setClass($('settings'), 'open', false);
+    toPane('sportspick');
     st.zone = Z.SPORTSET;
     st.sgame = -1;
     st.srow = 0;
@@ -3087,9 +3155,7 @@
       return;
     }
     setClass($('sportspick'), 'open', false);
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].games) st.row = i;
-    updateFocus();
+    settingsReturn('games');
   }
 
   // MARK: - Language: a list of every catalogue in its own name (moving through it doesn't switch the app)
@@ -3120,7 +3186,7 @@
   }
 
   function openLanguages() {
-    setClass($('settings'), 'open', false);
+    toPane('langpick');
     st.zone = Z.LANG;
     st.lang = Math.max(0, languageChoices().indexOf(pickedLanguage()));
     renderLanguages();
@@ -3148,11 +3214,7 @@
   }
 
   /** Home Settings, on the Language row. */
-  function languageRow() {
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].language) st.row = i;
-    updateFocus();
-  }
+  function languageRow() { settingsReturn('language'); }
 
   // MARK: - Text fields: typed with the TV's keyboard (the city, the TMDB key)
 
@@ -3216,7 +3278,7 @@
   }
 
   function openCities() {
-    setClass($('settings'), 'open', false);
+    toPane('citypick');
     st.zone = Z.CITY;
     st.city = 0;
     cityFound = [];
@@ -3268,9 +3330,7 @@
       Prefs.setCity(place.city, place.lat, place.lon);
       Data.cityChanged();
     }
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].city) st.row = i;
-    updateFocus();
+    settingsReturn('city');
   }
 
   function activateCity() {
@@ -3410,9 +3470,7 @@
     var f = fieldOf('keypick');
     if (f) f.value = '';
     if (keyFor === 'hl') { st.zone = Z.GAMES; renderGamesPage(); updateFocus(); return; }   // back on the games page's ?
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].tmdb) st.row = i;
-    updateFocus();
+    settingsReturn('tmdb');
   }
 
   function askRemoveKey(on) {
@@ -3455,7 +3513,7 @@
   }
 
   function openAbout() {
-    setClass($('settings'), 'open', false);
+    toPane('about');
     st.zone = Z.ABOUT;
     renderAbout(null);
     setClass($('about'), 'open', true);
@@ -3465,9 +3523,7 @@
 
   function closeAbout() {
     setClass($('about'), 'open', false);
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].about) st.row = i;
-    updateFocus();
+    settingsReturn('about');
   }
 
   // MARK: - My Photos: a QR code for the phone, and how much of the TV's disk the photos take
@@ -3517,7 +3573,7 @@
   }
 
   function openPhotos() {
-    setClass($('settings'), 'open', false);
+    toPane('photopick');
     st.zone = Z.PHOTOS;
     photosShown = null;
     renderPhotos(undefined);
@@ -3540,9 +3596,7 @@
     clearTimeout(photosTimer);
     setClass($('photopick'), 'open', false);
     if (photosFromBanner) { photosFromBanner = false; st.zone = Z.BANNER; updateFocus(); return; }
-    openSettings();
-    for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].photos) st.row = i;
-    updateFocus();
+    settingsReturn('photos');
   }
 
   // MARK: - Shelf editor: which apps, in what order
@@ -3556,7 +3610,10 @@
     })};
   }
 
-  var editRows = [];   // per row of Shelf: on the shelf (true) or not, for its key hints
+  // Apps exibidos: the shown apps (in the shelf's order), then the hidden ones (A to Z), 4 a row. OK on a hidden app
+  // adds it; on a shown one, a menu: Remove, or Reorder (it's held: the 4 arrows move it, OK puts it down).
+  var editApps = [], editShown = 0, editOrder = [], editRowsAt = [], editOff = 0;
+  var EDIT_W = 208, EDIT_H = 117, EDIT_GAP = 20, EDIT_COLS = 4;
 
   function renderShelfEdit() {
     var box = $('shelfedit').firstChild, e = editList();
@@ -3564,48 +3621,158 @@
     var title = el('div', 'title', box);
     sym('apps', title);
     title.appendChild(document.createTextNode(tr('Shelf')));
-    var list = el('div', 'list', box), holder = el('div', 'rows', list);
-    list.style.height = Math.min(e.rows.length, 9) * 78 + 'px';
-    editRows = [];
-    for (var i = 0; i < e.rows.length; i++) {
-      var a = e.rows[i], at = e.ids.indexOf(a.id), row = el('div', 'row' + (st.held && i === st.edit ? ' held' : ''), holder, a.title);
-      editRows.push(at >= 0);
-      setClass(el('div', 'toggle', row), 'on', at >= 0);   // on the home or not, as in Settings; left/right flips it
-      hover(row, Z.EDIT, i);
-    }
+    var list = el('div', 'list', box), holder = el('div', 'egrid', list);
+    editApps = e.rows;
+    editShown = e.ids.length;
+    editOrder = e.ids.slice();
+    editRowsAt = [];
+    [[0, editShown, trf('On the home screen · {n}', {n: editShown})],
+     [editShown, editApps.length, trf('Hidden · {n}', {n: editApps.length - editShown})]].forEach(function (g) {
+      if (g[1] <= g[0]) return;
+      el('span', '', el('div', 'line', el('div', 'sect', holder)), g[2]);
+      var tiles = el('div', 'etiles', holder);
+      tiles.style.height = Math.ceil((g[1] - g[0]) / EDIT_COLS) * (EDIT_H + EDIT_GAP) + 'px';
+      for (var i = g[0]; i < g[1]; i++) {
+        var a = editApps[i], slot = el('div', 'eslot', tiles), t = el('div', 'tile etile' + (i < editShown ? '' : ' off'), slot);
+        placeEdit(slot, i - g[0]);   // the slot moves (a held app's moves slide), the tile in it scales on focus
+        face(a, t, wordFit(a.title, EDIT_W, 24));
+        sym('key_arrows', el('span', 'badge', t));   // shown while the app is held
+        if ((i - g[0]) % EDIT_COLS === 0) editRowsAt.push([]);
+        editRowsAt[editRowsAt.length - 1].push(i);
+        hover(t, Z.EDIT, i);
+      }
+    });
     el('div', 'keys', box);
-    updateFocus();
+    st.edit = Math.max(0, Math.min(st.edit, editApps.length - 1));
+    editOff = 0;
+    renderEditMenu();
   }
 
-  function openShelfEdit() {
-    setClass($('settings'), 'open', false);
-    st.zone = Z.EDIT;
-    st.edit = 0;
-    st.held = false;
-    renderShelfEdit();
-    setClass($('shelfedit'), 'open', true);
-    updateFocus();
+  /** A tile's slot at its place in its group (by transform: a held app's moves slide, with no layout). */
+  function placeEdit(t, at) {
+    var x = (at % EDIT_COLS) * (EDIT_W + EDIT_GAP), y = Math.floor(at / EDIT_COLS) * (EDIT_H + EDIT_GAP);
+    t.style.webkitTransform = t.style.transform = 'translate(' + x + 'px,' + y + 'px)';
   }
 
-  function editShelf(dx) {
-    var e = editList(), app = e.rows[st.edit];
-    if (!app) return;
-    var ids = e.ids.slice(), at = ids.indexOf(app.id);
-    if (dx === 0) {
-      if (at >= 0) ids.splice(at, 1);
-      else ids.push(app.id);
-    } else {
-      if (at < 0) return;
-      var to = Math.max(0, Math.min(ids.length - 1, at + dx));
-      ids.splice(at, 1);
-      ids.splice(to, 0, app.id);
+  /** The menu of a shown app (st.epop: -1 closed, 0 Remove, 1 Reorder), under its tile or above it near the end. */
+  function renderEditMenu() {
+    var box = $('shelfedit').firstChild, old = box.querySelector('.emenu');
+    if (old) box.removeChild(old);
+    if (st.epop >= 0) {
+      var tile = editTile(st.edit), m = el('div', 'emenu', box), last = editShown === 1;
+      el('div', 'name', m, editApps[st.edit].title);
+      [['minus_circle', tr('Remove')], ['key_arrows', tr('Reorder')]].forEach(function (x, i) {
+        var act = el('div', 'act' + (i === 0 && last ? ' off' : ''), m);
+        sym(x[0], act);
+        act.appendChild(document.createTextNode(x[1]));
+        hover(act, Z.EDIT, -200 - i);
+      });
+      var list = box.querySelector('.list'), r = tile.getBoundingClientRect(), b = box.getBoundingClientRect(), l = list.getBoundingClientRect();
+      var top = r.bottom - b.top + 12;
+      if (r.bottom + 12 + m.offsetHeight > l.bottom) top = r.top - b.top - 12 - m.offsetHeight;
+      m.style.left = (r.left - b.left) + 'px';
+      m.style.top = top + 'px';
     }
+    updateFocus();
+  }
+
+  function editTile(i) { return $('shelfedit').querySelectorAll('.etile')[i]; }   // drawn in editApps' order
+
+  /** The focus, and the grid scrolled so its row (and, on a group's first row, the group's title) shows. */
+  function focusEdit(on) {
+    var tiles = $('shelfedit').querySelectorAll('.etile'), held = st.held ? editTile(st.edit) : null, i;
+    for (i = 0; i < tiles.length; i++) {
+      var me = editTile(st.edit) === tiles[i];
+      setClass(tiles[i], 'focus', on && me && !held);
+      setClass(tiles[i], 'held', on && me && !!held);
+    }
+    var acts = $('shelfedit').querySelectorAll('.emenu .act');
+    for (i = 0; i < acts.length; i++) setClass(acts[i], 'focus', on && i === st.epop);
+    var list = $('shelfedit').querySelector('.list'), holder = list && list.firstChild, t = editTile(st.edit);
+    if (!t || st.epop >= 0) return;
+    var group = t.parentNode.parentNode, at = held ? editOrder.indexOf(editApps[st.edit].id) : st.edit - (st.edit < editShown ? 0 : editShown);
+    var y = group.offsetTop + Math.floor(at / EDIT_COLS) * (EDIT_H + EDIT_GAP), h = list.offsetHeight;
+    if (at < EDIT_COLS) y = group.previousSibling.offsetTop;   // the first row: its title too
+    if (y < editOff) editOff = y;
+    else if (y + EDIT_H + EDIT_GAP > editOff + h) editOff = y + EDIT_H + EDIT_GAP - h;
+    editOff = Math.max(0, editOff);
+    holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-editOff) + 'px)';
+  }
+
+  /** The arrows: in the grid (rows of 4, down from the shown apps' last row to the hidden ones); held, the app moves one
+   *  place left/right, a row up/down; in the menu, between its two actions (Remove is skipped when it's the last app). */
+  function moveEdit(dx, dy) {
+    if (st.epop >= 0) {
+      if (dy) st.epop = editShown === 1 ? 1 : Math.max(0, Math.min(1, st.epop + dy));
+      updateFocus();
+      return;
+    }
+    if (st.held) {
+      var id = editApps[st.edit].id, at = editOrder.indexOf(id), to = Math.max(0, Math.min(editShown - 1, at + dx + dy * EDIT_COLS));
+      if (to === at) return;
+      editOrder.splice(at, 1);
+      editOrder.splice(to, 0, id);
+      var slots = $('shelfedit').querySelectorAll('.etiles')[0].children;   // in the order drawn; editOrder says where each one is now
+      for (var i = 0; i < slots.length; i++) placeEdit(slots[i], editOrder.indexOf(editApps[i].id));
+      updateFocus();
+      return;
+    }
+    var rc = null;
+    for (var r = 0; r < editRowsAt.length && !rc; r++) { var c = editRowsAt[r].indexOf(st.edit); if (c >= 0) rc = [r, c]; }
+    if (!rc) return;
+    if (dx) { var n = editRowsAt[rc[0]][rc[1] + dx]; if (n !== undefined) st.edit = n; }
+    else if (dy) { var row = editRowsAt[rc[0] + dy]; if (row) st.edit = row[Math.min(rc[1], row.length - 1)]; }
+    updateFocus();
+  }
+
+  /** OK: a hidden app goes on the shelf (the focus stays in the hidden group, on the next one); a shown app opens its
+   *  menu; in the menu, its action; held, the app is put down. */
+  function activateEdit() {
+    if (st.held) { dropApp(); return; }
+    var app = editApps[st.edit];
+    if (!app) return;
+    if (st.epop === 1) { st.epop = -1; st.held = true; renderEditMenu(); return; }
+    if (st.epop === 0) {
+      if (editShown === 1) return;
+      var at = st.edit;
+      st.epop = -1;
+      saveShelf(editOrder.filter(function (x) { return x !== app.id; }));
+      st.edit = Math.min(at, editShown - 1);   // the next shown app, or the one before when it was the last
+      updateFocus();
+      return;
+    }
+    if (st.edit < editShown) { st.epop = 1; renderEditMenu(); return; }
+    var h = st.edit - editShown;
+    saveShelf(editOrder.concat([app.id]));
+    st.edit = editApps.length > editShown ? Math.min(editShown + h, editApps.length - 1) : editShown - 1;
+    updateFocus();
+  }
+
+  /** A held app put down: the order it's in is the shelf's. */
+  function dropApp() {
+    var id = editApps[st.edit].id;
+    st.held = false;
+    saveShelf(editOrder);
+    for (var i = 0; i < editShown; i++) if (editApps[i].id === id) st.edit = i;
+    updateFocus();
+  }
+
+  function saveShelf(ids) {
     Prefs.set('shelf', ids);
     pickShelf();
     renderShelf();
-    var again = editList();
-    for (var i = 0; i < again.rows.length; i++) if (again.rows[i].id === app.id) st.edit = i;
     renderShelfEdit();
+  }
+
+  function openShelfEdit() {
+    toPane('shelfedit');
+    st.zone = Z.EDIT;
+    st.edit = 0;
+    st.held = false;
+    st.epop = -1;
+    renderShelfEdit();
+    setClass($('shelfedit'), 'open', true);
+    updateFocus();
   }
 
   // MARK: - Opening things
@@ -3693,11 +3860,11 @@
         if (others[st.grid]) launcher(others[st.grid].id, others[st.grid].title)();
         return;
       case Z.SETTINGS:
+        if (!st.pane) { st.pane = true; st.row = 0; updateFocus(); return; }   // into the section's rows
         if (rowsNow[st.row]) { rowsNow[st.row].step(1); if (st.zone === Z.SETTINGS) renderSettings(); }
         return;
       case Z.EDIT:
-        if (st.held || editRows[st.edit]) { st.held = !st.held; renderShelfEdit(); }   // grab a shown app, or put it down
-        else editShelf(0);
+        activateEdit();
         return;
       case Z.LANG:
         closeLanguages(true);
@@ -3798,17 +3965,21 @@
         if (g >= 0 && g < others.length && (dx === 0 || Math.floor(g / 5) === Math.floor(st.grid / 5))) st.grid = g;
         break;
       case Z.SETTINGS:
-        if (dy) st.row = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy));
+        if (!st.pane) {   // the sections: up/down shows another one's rows, right goes into them
+          var to = Math.max(0, Math.min(SETTINGS_SECTIONS.length - 1, st.sect + dy));
+          if (dx > 0) { st.pane = true; st.row = 0; }
+          else if (to !== st.sect) { st.sect = to; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); return; }
+        } else if (dy) st.row = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy));
         else if (dx && rowsNow[st.row]) {
           var r = rowsNow[st.row];
-          if (r.value !== '›') { r.step(dx); if (st.zone === Z.SETTINGS) renderSettings(); }
+          if (cycler(r)) { r.step(dx); if (st.zone === Z.SETTINGS) renderSettings(); }
+          else if (dx < 0) st.pane = false;   // back to the sections
+          else if (r.value === '›' || r.opens) { r.step(1); if (st.zone === Z.SETTINGS) renderSettings(); }
         }
         break;
       case Z.EDIT:
-        if (st.held) { if (dy) editShelf(dy); }
-        else if (dy) st.edit = Math.max(0, Math.min(apps.length - 1, st.edit + dy));
-        else if (dx) editShelf(0);
-        break;
+        moveEdit(dx, dy);
+        return;
       case Z.LANG:
         if (dy) st.lang = Math.max(0, Math.min(languageChoices().length - 1, st.lang + dy));
         break;
@@ -3827,14 +3998,14 @@
   }
 
   function back() {
-    if (st.zone === Z.EDIT && st.held) { st.held = false; renderShelfEdit(); return; }
+    if (st.zone === Z.EDIT && st.held) { dropApp(); return; }
+    if (st.zone === Z.EDIT && st.epop >= 0) { st.epop = -1; renderEditMenu(); return; }
     if (st.zone === Z.EDIT) {
       setClass($('shelfedit'), 'open', false);
-      openSettings();
-      for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].shelf) st.row = i;   // back on the Shelf row, whatever follows it
-      updateFocus();
+      settingsReturn('shelf');
       return;
     }
+    if (st.zone === Z.SETTINGS && st.pane) { st.pane = false; updateFocus(); return; }   // back to the sections
     if (st.zone === Z.LANG) { closeLanguages(false); return; }
     if (st.zone === Z.SPORTSET) { backGames(); return; }
     if (st.zone === Z.GAMES) {
@@ -3884,8 +4055,8 @@
         return;
       }
       else if (zone === Z.FAVS) { st.fpos = index; focusFavs(); return; }
-      else if (zone === Z.SETTINGS) st.row = index;
-      else if (zone === Z.EDIT) { if (!st.held) st.edit = index; }
+      else if (zone === Z.SETTINGS) { if (index <= -100) { if (st.pane || st.sect !== -100 - index) { st.pane = false; st.sect = -100 - index; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); } } else { st.pane = true; st.row = index; } }
+      else if (zone === Z.EDIT) { if (index <= -200) { if (st.epop >= 0 && (index === -201 || editShown > 1)) st.epop = -200 - index; } else if (!st.held && st.epop < 0) st.edit = index; }
       else if (zone === Z.LANG) st.lang = index;
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;

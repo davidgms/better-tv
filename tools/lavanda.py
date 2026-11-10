@@ -110,6 +110,10 @@ FIXES = """
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+/* Apps exibidos: an app's menu is white with the plum shadow; its focused action lavender; a held app's ring plum. */
+.light #shelfedit .emenu { background: #FFFFFF; box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
+.light #shelfedit .emenu .act.focus { background: #ECE2F8; }
+.light #shelfedit .etile.held::before { border-color: #9C7AE6; }
 """.strip()
 
 
