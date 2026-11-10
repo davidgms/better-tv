@@ -2875,7 +2875,7 @@
     }
     rows = rows.concat([
       {label: tr('My Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
-      {title: tr('section|Games'), label: tr('Next games'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
+      {title: tr('Next games'), label: tr('Choose championships'), value: '›', games: true, step: function (d) { if (d >= 0) openGames(); }},
       {label: tr('Favorite teams'), value: String(Prefs.favTeams().length), opens: true, favs: true, step: function (d) { if (d >= 0) openFavs(); }},
       {label: tr('Load games'), value: Prefs.sportsLoad() === 'all' ? tr('load|Everything') : tr('load|On demand'),
         step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }},
