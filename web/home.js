@@ -468,7 +468,6 @@
     for (var i = 0; i < rows.length; i++) setClass(rows[i], 'focus', on && i === index);
     var holder = sheet.querySelector('.rows');
     if (!holder) return;
-    if (sheet.id === 'settings') { scrollSettings(holder, rows[index]); return; }
     var visible = hasClass(sheet, 'inpane') ? 8 : 9, first = Math.max(0, Math.min(rows.length - visible, index - 4));   // 8 in Settings' pane
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-first * 78) + 'px)';
   }
@@ -3055,7 +3054,7 @@
 
   /** A sheet Home Settings opens: in its right pane (the sections stay on the left), or alone from anywhere else. */
   function toPane(id) {
-    var inside = st.zone === Z.SETTINGS;
+    var inside = st.zone === Z.SETTINGS || (hasClass($(id), 'open') && hasClass($(id), 'inpane'));   // opened again: as it was
     setClass($(id), 'inpane', inside);
     setClass($('settings'), 'sub', inside);
     if (!inside) setClass($('settings'), 'open', false);
@@ -3670,7 +3669,7 @@
       var list = box.querySelector('.list'), r = tile.getBoundingClientRect(), b = box.getBoundingClientRect(), l = list.getBoundingClientRect();
       var top = r.bottom - b.top + 12;
       if (r.bottom + 12 + m.offsetHeight > l.bottom) top = r.top - b.top - 12 - m.offsetHeight;
-      m.style.left = (r.left - b.left) + 'px';
+      m.style.left = (r.left + m.offsetWidth > l.right ? r.right - m.offsetWidth : r.left) - b.left + 'px';
       m.style.top = top + 'px';
     }
     updateFocus();
@@ -3700,7 +3699,7 @@
   }
 
   /** The arrows: in the grid (rows of 4, down from the shown apps' last row to the hidden ones); held, the app moves one
-   *  place left/right, a row up/down; in the menu, between its two actions (Remove is skipped when it's the last app). */
+   *  place left/right (on to the next row), a row up/down, never past the first or the last shown place; in the menu, between its two actions (Remove is skipped when it's the last app). */
   function moveEdit(dx, dy) {
     if (st.epop >= 0) {
       if (dy) st.epop = editShown === 1 ? 1 : Math.max(0, Math.min(1, st.epop + dy));
@@ -3708,8 +3707,8 @@
       return;
     }
     if (st.held) {
-      var id = editApps[st.edit].id, at = editOrder.indexOf(id), to = Math.max(0, Math.min(editShown - 1, at + dx + dy * EDIT_COLS));
-      if (to === at) return;
+      var id = editApps[st.edit].id, at = editOrder.indexOf(id), to = at + dx + dy * EDIT_COLS;
+      if (to === at || to < 0 || to > editShown - 1) return;
       editOrder.splice(at, 1);
       editOrder.splice(to, 0, id);
       var slots = $('shelfedit').querySelectorAll('.etiles')[0].children;   // in the order drawn; editOrder says where each one is now
@@ -4056,7 +4055,7 @@
       }
       else if (zone === Z.FAVS) { st.fpos = index; focusFavs(); return; }
       else if (zone === Z.SETTINGS) { if (index <= -100) { if (st.pane || st.sect !== -100 - index) { st.pane = false; st.sect = -100 - index; st.row = 0; settingsOff = settingsShown = 0; renderSettings(); } } else { st.pane = true; st.row = index; } }
-      else if (zone === Z.EDIT) { if (index <= -200) { if (st.epop >= 0 && (index === -201 || editShown > 1)) st.epop = -200 - index; } else if (!st.held && st.epop < 0) st.edit = index; }
+      else if (zone === Z.EDIT) { if (index <= -200) { if (st.epop >= 0) st.epop = -200 - index; } else if (!st.held && st.epop < 0) st.edit = index; }
       else if (zone === Z.LANG) st.lang = index;
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;

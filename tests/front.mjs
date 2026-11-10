@@ -195,6 +195,27 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await ok(300);
   await back(300);
   eq(await st(), ['settings', 2, false, 0], 'Back inside: back to the sections, on Seções');
+  const focused = () => ev(`(document.querySelector('#settings .pane .row.focus')||{}).textContent||''`);
+  await move(0, -1, 200);
+  await move(0, -1, 300);   // Geral
+  await ok(300);
+  await ok(600);
+  eq(await zone(), 'lang', 'Idioma opens the languages');
+  await back(600);
+  eq(await st(), ['settings', 0, true, 0], 'Back from Idioma: on its row, in the pane');
+  yes(/Idioma/.test(await focused()), 'focus on Idioma, got ' + await focused());
+  await back(300);
+  await move(0, 1, 200);
+  await move(0, 1, 300);   // Seções
+  await ok(300);
+  const games = await ev(`[].map.call(document.querySelectorAll('#settings .pane .row'),function(r){return r.textContent}).findIndex(function(t){return /Escolher campeonatos/.test(t)})`);
+  for (let i = 0; i < games; i++) await move(0, 1, 150);
+  await ok(600);
+  eq(await zone(), 'sportset', 'Escolher campeonatos opens');
+  await back(600);
+  eq(await st(), ['settings', 2, true, games], 'Back from Escolher campeonatos: on its row');
+  yes(/Escolher campeonatos/.test(await focused()), 'focus on Escolher campeonatos, got ' + await focused());
+  await back(300);
   await back(800);
   yes(!(await isOpen('settings')), 'Back on the sections closes Ajustes');
 });
@@ -219,10 +240,21 @@ scenario('Apps exibidos: add, menu, reorder, remove', async () => {
   await ok(300);
   yes(await ev(`${B}.state.held`), 'Ordenar holds the app');
   yes(/Mover/.test(await keys()) && /Pronto/.test(await keys()), 'held: Mover, Pronto');
+  const slot = () => ev(`document.querySelectorAll('#shelfedit .etile')[${B}.state.edit].parentNode.style.transform`);
+  const at0 = await slot();
+  await move(0, -1, 300);
+  eq(await slot(), at0, 'Up from the first row while held: no move');
   await move(1, 0, 300);
   await ok(400);
   const moved = await names();
   eq([moved[0], moved[1]], [before[1], before[0]], 'right then OK: the app moved one place');
+  const saved = await ev(`Prefs.shelf()`);
+  yes(saved && saved.length === n, 'the order is saved in the prefs');
+  await back(600);
+  await ok(800);
+  eq(await zone(), 'edit', 'Apps exibidos again');
+  const again = await names();
+  eq([again[0], again[1]], [before[1], before[0]], 'the order survives reopening');
   await ok(300);
   await move(0, -1, 200);
   eq(await ev(`${B}.state.epop`), 0, 'up: Remover');
@@ -232,6 +264,21 @@ scenario('Apps exibidos: add, menu, reorder, remove', async () => {
   yes(/Adicionar/.test(await keys()), 'a hidden app: Adicionar, got ' + await keys());
   await ok(400);
   eq(await shown(), n, 'OK adds it back');
+  while ((await shown()) > 1) {   // remove until one is left
+    await ev(`${B}.state.edit = 0; 1`);
+    await ok(300);
+    await move(0, -1, 150);
+    await ok(300);
+  }
+  await ev(`${B}.state.edit = 0; 1`);
+  await ok(300);
+  await move(0, -1, 200);
+  eq(await ev(`${B}.state.epop`), 1, 'one app shown: Up skips the greyed Remover');
+  await ev(`document.querySelectorAll('#shelfedit .emenu .act')[0].onmouseover(); 1`);
+  await ok(300);
+  eq(await shown(), 1, 'Remover does nothing on the last app');
+  eq(await ev(`${B}.state.held`), false, 'and does not grab it');
+  await back(300);
   await back(600);
   eq(await zone(), 'settings', 'Back to Ajustes');
   eq(await ev(`${B}.state.pane`), true, 'on the Apps exibidos row');
