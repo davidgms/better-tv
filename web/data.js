@@ -148,6 +148,11 @@ var Prefs = (function () {
     },
     /** Only the favorites' games: on the games card ('Card') and on the games page ('Page'), each its own (off at first). */
     favOnly: function (where) { return pick('favOnly' + where, false) === true; },
+    /** The home's cards between the header and the shelf (Ajustes › Seções › Layout): 1 or 2, the left one's share in %
+     *  (60 is the home as it always was), and what each side shows ('L', 'R': home.js PANELS checks the kind). */
+    panels: function () { return pick('panels', 2) === 1 ? 1 : 2; },
+    split: function () { var n = pick('split', 60); return [30, 40, 50, 60, 70].indexOf(n) >= 0 ? n : 60; },
+    panel: function (side) { return side === 'L' ? pick('panelL', 'photos') : pick('panelR', 'games'); },
     openPicks: function () { return pick('openPicks', CONFIG.openPicksIn === 'nuvio' ? 'nuvio' : 'apps'); },
     set: function (name, value) { v[name] = value; save(); this.version++; },
     setCoin: function (i, on) {

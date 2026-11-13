@@ -56,6 +56,9 @@ FIXES = """
 .light #banner .dots span.on { background: #B54A14; }
 .light .toggle::after { background: #584C6C; }
 .light .toggle.on::after { background: #FFFFFF; }
+/* Layout's drawing: the canvas's own lavenders for the small cards. */
+.light #settings .drawing .bar, .light #settings .drawing .card { background: #D9CBEE; }
+.light #settings .drawing .card.first { background: #7A5A8E; color: #FFFFFF; }
 /* The drawer is a page of its own: no black film over the light page when it opens. */
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */

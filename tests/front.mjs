@@ -112,6 +112,25 @@ scenario('focus moves: shelf, banner, sports star', async () => {
   eq(await zone(), 'banner', 'left back');
 });
 
+scenario('layout: games on the left at 40 / 60, one card, moves between them', async () => {
+  await load({ language: 'pt', panelL: 'games', panelR: 'photos', split: 40 });
+  eq(await ev(`[document.getElementById('sports').style.left, document.getElementById('sports').style.width, document.getElementById('banner').style.left]`),
+    ['76px', '693px', '805px'], 'games left at 40 %');
+  await ev(`${B}.state.zone='shelf'; ${B}.state.shelf=0; 1`);
+  await move(0, -1);
+  eq(await zone(), 'sports', 'up from the first tile: the left card');
+  await ev(`${B}.state.sport=0; 1`);
+  await move(1, 0);
+  eq(await zone(), 'banner', 'right from the games page button: the photos');
+  await move(-1, 0);
+  eq([await zone(), await ev(`${B}.state.sport`)], ['sports', 0], 'left back: its nearest button');
+  await load({ language: 'pt', panels: 1 });
+  eq(await ev(`[getComputedStyle(document.getElementById('sports')).display, document.getElementById('banner').style.width]`), ['none', '1768px'], 'one card');
+  await ev(`${B}.state.zone='top'; ${B}.state.top=6; 1`);
+  await move(0, 1);
+  eq(await zone(), 'banner', 'down from the buttons: the only card');
+});
+
 scenario('gallery: open, browse, menu, view, back', async () => {
   await load();
   await toBanner();
@@ -187,7 +206,7 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await move(0, 1, 300);
   eq(await ev(`document.querySelector('#settings .ptitle').textContent`), 'Seções', 'the pane shows Seções');
   eq(await ev(`[].map.call(document.querySelectorAll('#settings .pane .row.btn'),function(r){return r.childNodes[1].textContent})`),
-    ['Apps', 'Fotos', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
+    ['Layout', 'Apps', 'Fotos', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
   eq(await ev(`document.querySelectorAll('#settings .box > .title .sym').length`), 0, 'the title has no icon');
   await move(1, 0, 300);
   eq(await st(), ['settings', 2, true, 0], 'right goes into the rows');
@@ -213,6 +232,7 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   const title = () => ev(`document.querySelector('#settings .ptitle').textContent`);
   await move(0, 1, 150);
   await move(0, 1, 150);
+  await move(0, 1, 150);
   await ok(400);
   eq(await title(), 'Próximos jogos', 'the Próximos jogos button opens its rows, titled');
   eq(await st(), ['settings', 2, true, 0], 'on its first row');
@@ -224,13 +244,13 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   eq(await ev(`${B}.state.sub`), 'games', 'still in Próximos jogos');
   await back(400);
   eq(await ev(`${B}.state.sub`), '', 'Back: to the Seções buttons');
-  eq(await st(), ['settings', 2, true, 2], 'on the Próximos jogos button');
+  eq(await st(), ['settings', 2, true, 3], 'on the Próximos jogos button');
   await move(0, 1, 150);
   await ok(400);
   eq(await title(), 'Clima', 'Clima opens its rows');
   yes(/Mostrar o clima/.test(await focused()), 'its switch first, got ' + await focused());
   await move(-1, 0, 400);
-  eq(await st(), ['settings', 2, true, 3], 'left on the switch: back on the Clima button');
+  eq(await st(), ['settings', 2, true, 4], 'left on the switch: back on the Clima button');
   await back(300);
   await move(0, -1, 150);
   await move(0, -1, 300);   // Geral
@@ -256,6 +276,7 @@ scenario('Apps exibidos: add, menu, reorder, remove', async () => {
   await move(0, 1, 200);
   await move(0, 1, 200);
   await ok(300);
+  await move(0, 1, 200);
   await ok(800);
   eq(await zone(), 'edit', 'Seções > Apps exibidos opens the grid');
   const names = () => ev(`[].map.call(document.querySelectorAll('#shelfedit .etile .word'),function(w){return w.textContent})`);
@@ -361,6 +382,7 @@ scenario('favorites page: tree, esports group, keys row', async () => {
   await move(0, 1, 200);
   await move(0, 1, 300);   // Seções
   await ok(300);
+  await move(0, 1, 150);
   await move(0, 1, 150);
   await move(0, 1, 150);
   await ok(400);   // Próximos jogos

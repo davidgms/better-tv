@@ -519,9 +519,58 @@
     return best;
   }
 
-  /** Between the photos and the games card: a shelf tile left of it goes up to the photos. */
-  function bannerSplit() {
-    return ($('banner').getBoundingClientRect().right + $('sports').getBoundingClientRect().left) / 2;
+  // MARK: - Panels: one or two cards between the header and the shelf, each showing one kind (Ajustes › Seções › Layout)
+
+  /** Each kind: its element and its focus zone. */
+  var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, games: {id: 'sports', zone: Z.SPORTS}};
+
+  /** The kinds shown, left to right: the saved ones, or the home as it always was (photos, then games). */
+  function panelKinds() {
+    var l = Prefs.panel('L'), r = Prefs.panel('R');
+    if (!PANELS[l]) l = 'photos';
+    if (!PANELS[r] || r === l) for (r in PANELS) if (r !== l) break;
+    return Prefs.panels() === 1 ? [l] : [l, r];
+  }
+
+  function panelZones() { return panelKinds().map(function (k) { return PANELS[k].zone; }); }
+
+  /** Places the cards: 1768 px from x 76, a 36 px gap between two. 60 / 40 keeps today's 1055 + 677. Only the shown
+   *  ones are drawn again (a hidden card measured nothing: its names fit again once it shows). */
+  var panelsShown = '';
+  function layoutPanels() {
+    var kinds = panelKinds(), pct = Prefs.split(), wl = kinds.length === 1 ? 1768 : pct === 60 ? 1055 : Math.round(1732 * pct / 100);
+    if (kinds.join() + wl === panelsShown) return;
+    panelsShown = kinds.join() + wl;
+    for (var k in PANELS) {
+      var e = $(PANELS[k].id), i = kinds.indexOf(k);
+      e.style.display = i < 0 ? 'none' : '';
+      if (i < 0) continue;
+      e.style.left = (i ? 76 + wl + 36 : 76) + 'px';
+      e.style.width = (kinds.length === 1 ? 1768 : i ? 1732 - wl : wl) + 'px';
+      setClass(e, 'narrow', parseInt(e.style.width, 10) < 600);   // games: a team per line, no league
+    }
+    if (kinds.indexOf('photos') >= 0) { bannerShown = null; renderBanner(); }
+    if (kinds.indexOf('games') >= 0) { sportsShown = ''; renderSports(); }
+    var zones = panelZones();
+    if ((st.zone === Z.BANNER || st.zone === Z.SPORTS) && zones.indexOf(st.zone) < 0) st.zone = zones[0];
+  }
+
+  /** The card a shelf tile at x goes up to: the one above it (left of the middle of the gap: the left one). */
+  function panelAbove(x) {
+    var kinds = panelKinds();
+    if (kinds.length === 1) return PANELS[kinds[0]].zone;
+    var split = ($(PANELS[kinds[0]].id).getBoundingClientRect().right + $(PANELS[kinds[1]].id).getBoundingClientRect().left) / 2;
+    return PANELS[kinds[x < split ? 0 : 1]].zone;
+  }
+
+  /** Left or right out of a card to the one beside it, if any (false when there's none that way). The games card is
+   *  entered on its button nearest the side it came from. */
+  function besidePanel(dx) {
+    var zones = panelZones(), to = zones[zones.indexOf(st.zone) + dx];
+    if (!to) return false;
+    st.zone = to;
+    if (to === Z.SPORTS) st.sport = dx > 0 ? 1 : 0;
+    return true;
   }
 
   function centerX(node) {
@@ -793,7 +842,7 @@
     skeleton(b, true);
     bannerChip(b, tr('See photos'));
     function show() {
-      if (saverOn || st.zone === Z.GALLERY) return;   // under the screensaver or the gallery nobody sees it slide
+      if (saverOn || st.zone === Z.GALLERY || b.style.display === 'none') return;   // nobody sees it slide: under the screensaver or the gallery, or off the home (Layout)
       var at = bannerIndex++ % photos.length, url = photos[at], img = new Image();
       // Deleted from the phone since the list was read: read it again (the banner changes only if the list does).
       img.onerror = function () { if (url.indexOf(HELPER) === 0) loadPhotos(); };
@@ -2465,7 +2514,7 @@
   function fitTeams(row) {
     var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
     if (!teams) return;
-    if (row.className === 'game') rollTeams(row);   // the home card: long names roll instead
+    if (row.className === 'game') { if (!hasClass($('sports'), 'narrow')) rollTeams(row); }   // the home card: long names roll instead (narrow: "…")
     else if (names.length < 2) return;   // a race: its name, the CSS ellipsis
     else squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
@@ -2914,6 +2963,23 @@
           step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }}
       ];
     }
+    if (st.sub === 'layout') {
+      var kinds = panelKinds(), two = kinds.length === 2, pct = Prefs.split();
+      rows = [{label: tr('Panels'), value: two ? tr('panels|Two') : tr('panels|One'),
+        step: function (d) { cycle('panels', [1, 2], Prefs.panels(), d); Prefs.set('panelL', kinds[0]); layoutPanels(); }}];
+      if (two) rows.push({label: tr('Proportion'), value: pct + ' / ' + (100 - pct),
+        step: function (d) { cycle('split', [30, 40, 50, 60, 70], pct, d); layoutPanels(); }});
+      kinds.forEach(function (k, side) {
+        rows.push({label: !two ? tr('Panel') : side ? tr('Right panel') : tr('Left panel'), value: panelName(k),
+          step: function (d) {
+            var all = Object.keys(PANELS).filter(function (x) { return !two || x !== kinds[1 - side]; });   // never both sides the same
+            cycle(side ? 'panelR' : 'panelL', all, k, d);
+            if (two) Prefs.set(side ? 'panelL' : 'panelR', kinds[1 - side]);
+            layoutPanels();
+          }});
+      });
+      return rows;
+    }
     var coins = Data.currency === 'BRL' ? 4 : 3;
     if (st.sub === 'weather') {
       rows = [{label: tr('Weather widget'), toggle: Prefs.weather(), opensKids: 'weather',
@@ -2943,7 +3009,10 @@
     var on = 0;
     for (i = 0; i < coins; i++) if (Prefs.coin(i)) on++;
     // Seções: a button per part of the home screen; Apps and Fotos open their own view, the others their rows
+    var pk = panelKinds();
     return [
+      {icon: 'layout', label: tr('Layout'), value: pk.length === 2 ? Prefs.split() + ' / ' + (100 - Prefs.split()) : tr('One panel'), opens: true,
+        sub: 'layout', step: function (d) { if (d >= 0) openSub('layout'); }},
       {icon: 'apps', label: tr('section|Apps'), value: String(shelf.length), opens: true, shelf: true,
         step: function (d) { if (d >= 0) openShelfEdit(); }},
       {icon: 'slideshow', label: tr('Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
@@ -2956,7 +3025,25 @@
     ];
   }
 
-  /** A Seções button's rows (Próximos jogos, Clima, Cotações) in the pane, its name as the pane's title. */
+  function panelName(kind) { return {photos: tr('Photos'), games: tr('Next games')}[kind]; }
+
+  /** Under Layout's rows: how the home looks, the cards drawn small with their names and shares. */
+  function layoutDrawing(pane) {
+    var kinds = panelKinds(), pct = kinds.length === 2 ? Prefs.split() : 100, box = el('div', 'drawing', pane);
+    box.style.top = 80 + rowsNow.length * 78 + 'px';   // right under the last row
+    el('div', 'head', box, tr('How it looks'));
+    var mini = el('div', 'mini', box), wl = Math.round(588 * pct / 100);
+    el('div', 'bar top', mini);
+    el('div', 'bar shelf', mini);
+    kinds.forEach(function (k, i) {
+      var c = el('div', 'card' + (i ? '' : ' first'), mini, panelName(k) + ' · ' + (i ? 100 - pct : pct) + '%');
+      c.style.left = (i ? 26 + wl + 6 : 26) + 'px';
+      c.style.width = (kinds.length === 1 ? 588 : i ? 588 - wl - 6 : wl - 6) + 'px';
+    });
+    if (kinds.length === 2) el('div', 'note', box, tr('60 / 40 is the size it always had.'));
+  }
+
+  /** A Seções button's rows (Layout, Próximos jogos, Clima, Cotações) in the pane, its name as the pane's title. */
   function openSub(key) {
     st.sub = key;
     st.row = 0;
@@ -3019,7 +3106,7 @@
     });
     el('div', 'divider', box);
     var pane = el('div', 'pane', box);
-    el('div', 'ptitle', pane, st.sub ? {games: tr('Next games'), weather: tr('Weather'), quotes: tr('Crypto')}[st.sub] : sectionName(SETTINGS_SECTIONS[st.sect].key));
+    el('div', 'ptitle', pane, st.sub ? {layout: tr('Layout'), games: tr('Next games'), weather: tr('Weather'), quotes: tr('Crypto')}[st.sub] : sectionName(SETTINGS_SECTIONS[st.sect].key));
     var list = el('div', 'list', pane), holder = el('div', 'rows', list);
     rowsNow = settingRows(SETTINGS_SECTIONS[st.sect].key);
     for (var i = 0; i < rowsNow.length; i++) {
@@ -3036,6 +3123,7 @@
       }
       hover(row, Z.SETTINGS, i);
     }
+    if (st.sub === 'layout') layoutDrawing(pane);
     holder.style.webkitTransition = holder.style.transition = 'none';   // the new list starts where the old one was
     holder.style.webkitTransform = holder.style.transform = 'translateY(' + (-settingsOff) + 'px)';
     el('div', 'keys', box);
@@ -3958,7 +4046,7 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else st.zone = centerX(tiles[st.shelf]) < bannerSplit() ? Z.BANNER : Z.SPORTS;   // the card above it
+          else st.zone = panelAbove(centerX(tiles[st.shelf]));   // the card above it
         }
         break;
       case Z.RECENT:   // on the shelf's row, left of the apps
@@ -3966,11 +4054,11 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = 0; }
-          else st.zone = Z.BANNER;
+          else st.zone = panelZones()[0];
         }
         break;
-      case Z.BANNER:   // the photos, left of the games card
-        if (dx > 0) { st.zone = Z.SPORTS; st.sport = 1; }
+      case Z.BANNER:   // the photos
+        if (dx) besidePanel(dx);
         else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         else if (dy > 0) {   // the shelf's tile below it (the recent app's too)
           var below = centerX($('banner'));
@@ -3988,7 +4076,7 @@
         moveFavs(dx, dy);
         return;
       case Z.SPORTS:   // the games card's buttons: the star filter (1), then the one to its page (0)
-        if (dx < 0 && st.sport === 1) st.zone = Z.BANNER;
+        if (dx && st.sport === (dx < 0 ? 1 : 0)) besidePanel(dx);
         else if (dx) st.sport = dx < 0 ? 1 : 0;
         else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
         else if (shelf.length) st.zone = Z.SHELF;
@@ -4005,7 +4093,7 @@
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
-          else st.zone = Z.SPORTS;
+          else st.zone = panelZones()[panelZones().length - 1];   // the card under the buttons
         }
         break;
       case Z.DRAWER:
@@ -4487,6 +4575,7 @@
     for (var sk = 0; sk < FEW_APPS; sk++) shelf.push({id: '', title: '', skel: true});
   }
   renderAll();
+  layoutPanels();   // first: a card off the home loads nothing
   renderBanner();
   hover($('banner'), Z.BANNER, 0);
   renderSports();

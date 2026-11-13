@@ -21,7 +21,9 @@ Object.assign(icons, {
   globe: stroke('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
   search_x: stroke('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8.3 8.3l4.4 4.4M12.7 8.3l-4.4 4.4"/>'),
   pt_plus: stroke('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
-  pt_minus: stroke('<path d="M12 7v6M12 17.5v.5"/>', 2.6) });
+  pt_minus: stroke('<path d="M12 7v6M12 17.5v.5"/>', 2.6),
+  // Seções › Layout: the home's two cards side by side.
+  layout: stroke('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M13.5 5v14"/>') });
 // The game menu's watch apps, their small marks (white on the brand's color, home.js APP_MARKS): Twitch's glitch (Simple
 // Icons, CC0) and YouTube's play triangle.
 Object.assign(icons, {
