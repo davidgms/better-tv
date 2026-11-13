@@ -529,7 +529,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #clock { display: block; }
 #clock .date { display: inline-block; margin: 0 0 0 24px; vertical-align: 12px; }
 
-#banner, #sports {
+#banner, #sports, #films {
   position: absolute;
   top: 236px;
   height: 548px;
@@ -662,12 +662,12 @@ html, body, #sky { background: #0E0D10; }
 .round.focus::after, .key.focus::after, #sports .more.focus::after { opacity: 1; }
 
 /* The photos and the games: cards a step above the background, with a faint edge. */
-#banner, #sports { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+#banner, #sports, #films { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 #banner .empty { color: #A9A5B0; }
 #banner .info { border-radius: 6px; background: rgba(14, 13, 16, 0.72); color: #EDEBF0; }
-#banner .dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 1; height: 10px; font-size: 0; text-align: center; }
-#banner .dots span { display: inline-block; width: 10px; height: 10px; margin: 0 5px; border-radius: 5px; background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); -webkit-transition: width 0.3s; transition: width 0.3s; }
-#banner .dots span.on { width: 32px; background: #F08A4B; }
+#banner .dots, #films .dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 1; height: 10px; font-size: 0; text-align: center; }
+#banner .dots span, #films .dots span { display: inline-block; width: 10px; height: 10px; margin: 0 5px; border-radius: 5px; background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots span.on, #films .dots span.on { width: 32px; background: #F08A4B; }
 
 #sports .head { color: #EDEBF0; }
 #sports .empty { color: #A9A5B0; }
@@ -701,8 +701,8 @@ html, body, #sky { background: #0E0D10; }
 /* The drawer as its own page: the header stays; the photos, games and apps go. */
 .drawer-open #home { -webkit-transform: none; transform: none; }
 .drawer-open #top { opacity: 1; }
-#banner, #sports, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
-.drawer-open #banner, .drawer-open #sports, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
+#banner, #sports, #films, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+.drawer-open #banner, .drawer-open #sports, .drawer-open #films, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
   opacity: 0; pointer-events: none;
 }
 #drawer .row-title { top: 236px; }
@@ -1151,16 +1151,65 @@ html, body, #sky { background: #0E0D10; }
 /* A reminder: a bell after the day word (the card, the games page) and in the game's menu. */
 .when .bell { width: 20px; height: 20px; margin-left: 8px; vertical-align: -3px; fill: #F08A4B; stroke: #F08A4B; stroke-width: 1.8; stroke-linejoin: round; }
 #sports .when span, #gamespage .row .when span { white-space: nowrap; }
+/* MARK: - Films (Layout): a film at a time on its backdrop, its app, title, year and notes over a bottom scrim. */
+#films .slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
+#films .slide.go { -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); }
+.lite #films .slide.go {
+  -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
+  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
+}
+#films .back { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: cover; background-position: center top; }
+#films .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.8)); }
+#films .text { position: absolute; left: 44px; right: 44px; bottom: 78px; color: #FFFFFF; }
+#films .pill { display: inline-block; height: 36px; line-height: 36px; padding: 0 14px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); font-size: 21px; font-weight: 600; white-space: nowrap; }
+#films .pill .sq { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 3px; vertical-align: -1px; }
+#films .name { margin-top: 12px; height: 60px; line-height: 60px; font-size: 52px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#films .text.m .name { font-size: 42px; }
+#films .text.s .name { font-size: 34px; }
+#films .meta { margin-top: 12px; line-height: 30px; font-size: 24px; font-weight: 500; color: rgba(255, 255, 255, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#films .notes { margin-top: 12px; height: 30px; line-height: 30px; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+#films .notes .src { margin-right: 8px; font-size: 20px; color: rgba(255, 255, 255, 0.78); }
+#films .notes .v { margin-right: 26px; }
+#films .empty { position: absolute; left: 0; right: 0; top: 50%; margin-top: -20px; text-align: center; font-size: 30px; font-weight: 500; color: #A9A5B0; }
+#films .nokey { position: absolute; left: 40px; right: 40px; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); text-align: center; }
+#films .nokey .big { font-size: 32px; font-weight: 600; color: #EDEBF0; }
+#films .nokey .small { margin-top: 18px; font-size: 24px; font-weight: 500; color: #A9A5B0; }
+#films .nokey .add {
+  display: inline-block; margin-top: 40px; height: 64px; line-height: 58px; padding: 0 40px; border: 3px solid #A07CEB; border-radius: 8px;
+  -webkit-box-sizing: border-box; box-sizing: border-box; background: #4A2F7A; color: #FFFFFF; font-size: 26px; font-weight: 600;
+}
+
+/* A film's sheet: the poster, the notes, the synopsis, where to watch, the credits TMDB asks for. */
+#filmsheet .box {
+  position: absolute; left: 410px; top: 120px; width: 1100px; height: 840px; border-radius: 12px;
+  background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+#filmsheet .poster { position: absolute; left: 44px; top: 44px; width: 260px; height: 390px; border-radius: 8px; background-color: #26242B; background-size: cover; background-position: center; }
+#filmsheet .name { position: absolute; left: 344px; top: 44px; right: 44px; line-height: 52px; font-size: 44px; font-weight: 700; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#filmsheet .meta { position: absolute; left: 344px; top: 108px; right: 44px; font-size: 24px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#filmsheet .notes { position: absolute; left: 344px; top: 160px; white-space: nowrap; }
+#filmsheet .note { display: inline-block; margin-right: 48px; vertical-align: top; }
+#filmsheet .note .v { line-height: 46px; font-size: 40px; font-weight: 700; color: #EDEBF0; }
+#filmsheet .note .src { font-size: 20px; font-weight: 500; color: #A9A5B0; }
+#filmsheet .syn { position: absolute; left: 344px; top: 262px; right: 44px; max-height: 144px; overflow: hidden; line-height: 36px; font-size: 24px; color: #EDEBF0; }
+#filmsheet .syn.up { top: 160px; max-height: 252px; }
+#filmsheet .rows { position: absolute; left: 44px; right: 44px; top: 480px; }
+#filmsheet .row { height: 78px; line-height: 78px; font-size: 28px; color: #EDEBF0; }
+#filmsheet .row .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; border-radius: 6px; vertical-align: -7px; }
+#filmsheet .credits { position: absolute; left: 44px; right: 44px; top: 700px; font-size: 20px; font-weight: 500; color: #97939F; }
+#about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
+#filmsheet .box > .keys { position: absolute; left: 44px; right: 44px; bottom: 26px; }
+
 #gamespage .gmenu .bell { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
 #gamespage .gmenu .bell.on { fill: #F08A4B; stroke: #F08A4B; }
 
 /* MARK: - The banner takes the focus (OK opens the gallery): the tiles' ring inside its edge, and a chip saying so. */
-#banner::before, #banner::after {
+#banner::before, #banner::after, #films::before, #films::after {
   content: ''; position: absolute; z-index: 2; opacity: 0; pointer-events: none; -webkit-box-sizing: border-box; box-sizing: border-box;
 }
-#banner::before { left: 0; top: 0; right: 0; bottom: 0; border-radius: 10px; border: 3px solid #E86A2C; }
-#banner::after { left: 3px; top: 3px; right: 3px; bottom: 3px; border-radius: 7px; border: 2px solid #191222; }
-#banner.focus::before, #banner.focus::after, #banner.focus .chip { opacity: 1; }
+#banner::before, #films::before { left: 0; top: 0; right: 0; bottom: 0; border-radius: 10px; border: 3px solid #E86A2C; }
+#banner::after, #films::after { left: 3px; top: 3px; right: 3px; bottom: 3px; border-radius: 7px; border: 2px solid #191222; }
+#banner.focus::before, #banner.focus::after, #banner.focus .chip, #films.focus::before, #films.focus::after { opacity: 1; }
 #banner .chip {
   position: absolute; right: 24px; bottom: 20px; z-index: 2; height: 54px; padding: 0 20px 0 10px; border-radius: 6px;
   background: rgba(14, 13, 16, 0.8); color: #EDEBF0; line-height: 54px; opacity: 0;
@@ -1288,11 +1337,11 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .round .dot.warn { background: #9A6200; }
 .light .round .dot.down { background: #C8261D; }
 .light .round::after, .light .key::after, .light #sports .more::after { border: 3px solid #9C7AE6; }
-.light #banner, .light #sports { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #banner, .light #sports, .light #films { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #banner .empty { color: #3A2F4A; }
 .light #banner .info { background: rgba(14, 13, 16, 0.72); color: #1C1426; }
-.light #banner .dots span { background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
-.light #banner .dots span.on { background: #D9581C; }
+.light #banner .dots span, .light #films .dots span { background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
+.light #banner .dots span.on, .light #films .dots span.on { background: #D9581C; }
 .light #sports .head { color: #1C1426; }
 .light #sports .empty { color: #3A2F4A; }
 .light #sports .game { border-top-color: rgba(28, 20, 38, 0.13); }
@@ -1503,10 +1552,28 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .node.focus .mark .star { fill: #FFFFFF; stroke: #FFFFFF; }
 .light #favpage .problem .icon .star { fill: none; stroke: currentColor; }
 .light .when .bell { fill: #D9581C; stroke: #D9581C; }
+.light #films .scrim { background: linear-gradient(rgba(60, 30, 90, 0.0), rgba(60, 30, 90, 0.183) 40%, rgba(60, 30, 90, 0.2)); }
+.light #films .text { color: #FFFFFF; }
+.light #films .pill { background: rgba(60, 30, 90, 0.15); }
+.light #films .meta { color: #1C1426; }
+.light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
+.light #films .empty { color: #3A2F4A; }
+.light #films .nokey .big { color: #1C1426; }
+.light #films .nokey .small { color: #3A2F4A; }
+.light #films .nokey .add { border: 3px solid #9C7AE6; background: #4A2F7A; color: #FFFFFF; }
+.light #filmsheet .box { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
+.light #filmsheet .poster { background-color: #E6DBF4; }
+.light #filmsheet .name { color: #1C1426; }
+.light #filmsheet .meta { color: #3A2F4A; }
+.light #filmsheet .note .v { color: #1C1426; }
+.light #filmsheet .note .src { color: #3A2F4A; }
+.light #filmsheet .syn { color: #1C1426; }
+.light #filmsheet .row { color: #1C1426; }
+.light #filmsheet .credits { color: #443954; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
-.light #banner::before { border: 3px solid #D9581C; }
-.light #banner::after { border: 2px solid #E2D3F5; }
+.light #banner::before, .light #films::before { border: 3px solid #D9581C; }
+.light #banner::after, .light #films::after { border: 2px solid #E2D3F5; }
 .light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #1C1426; }
 .light #gallery { background: #0A090C; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(10, 9, 12, 0.7) 0%, rgba(10, 9, 12, 0.5) 35%, rgba(10, 9, 12, 0.22) 70%, rgba(10, 9, 12, 0.06) 90%, rgba(10, 9, 12, 0) 100%); background: linear-gradient(180deg, rgba(10, 9, 12, 0.7) 0%, rgba(10, 9, 12, 0.5) 35%, rgba(10, 9, 12, 0.22) 70%, rgba(10, 9, 12, 0.06) 90%, rgba(10, 9, 12, 0) 100%); }
@@ -1525,7 +1592,7 @@ body.light, .light #sky { background: #E2D3F5; }
 /* Today, the chosen option and the photo shown now: a darker ember. */
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
-.light #banner .dots span.on { background: #B54A14; }
+.light #banner .dots span.on, .light #films .dots span.on { background: #B54A14; }
 .light .toggle::after { background: #584C6C; }
 .light .toggle.on::after { background: #FFFFFF; }
 /* Layout's drawing: the canvas's own lavenders for the small cards. */
@@ -1585,7 +1652,12 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #gallery .cell .now { background: rgba(255, 255, 255, 0.9); color: #B54A14; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
-.light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.light #banner .dots span, .light #films .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+/* The films' text sits on the film's own backdrop, under a dark scrim: white in both modes. */
+.light #films .text, .light #films .notes .v { color: #FFFFFF; }
+.light #films .pill { background: rgba(0, 0, 0, 0.45); }
+.light #films .meta { color: rgba(255, 255, 255, 0.85); }
+.light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
 /* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */
 .light #shelfedit .etile.off:not(.focus) { opacity: 0.6; }   /* white names on faded tiles: 45% is too faint on white */
 .light #shelfedit .emenu { box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }

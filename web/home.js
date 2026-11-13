@@ -347,13 +347,13 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY; }
+  function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY || z === Z.FILM; }
   function sheetOpen() { return sheetZone(st.zone); }
 
   var focusedZone = -1;
@@ -372,6 +372,7 @@
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
     setClass($('banner'), 'focus', st.zone === Z.BANNER);
+    setClass($('films'), 'focus', st.zone === Z.FILMS);
     setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
     setClass(document.querySelector('#sports .favbtn'), 'focus', st.zone === Z.SPORTS && st.sport === 1);
     list = $('tiles').children;
@@ -397,6 +398,7 @@
     if (mine(Z.SPORTSET)) focusRows($('sportspick'), st.srow, st.zone === Z.SPORTSET);
     if (mine(Z.CITY)) focusRows($('citypick'), st.city, st.zone === Z.CITY);
     if (mine(Z.KEY)) focusRows($('keypick'), st.key, st.zone === Z.KEY);
+    if (mine(Z.FILM)) focusRows($('filmsheet'), st.frow, st.zone === Z.FILM);
     updateKeys();
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     watchSystem(st.zone === Z.DRAWER);
@@ -459,6 +461,8 @@
       showKeys(bar('about'), '', '', tr('key|Back'));
     } else if (z === Z.PHOTOS) {
       showKeys(bar('photopick'), '', '', tr('key|Back'));
+    } else if (z === Z.FILM) {
+      showKeys(bar('filmsheet'), sheetFilm && filmRows(sheetFilm).length ? tr('key|Open') : '', '', tr('key|Back'));
     } else if (z === Z.FAVS) {
       var t = favCells[st.fpos], nd = st.fpos <= -100 ? favNodesNow[-100 - st.fpos] : null;
       showKeys(bar('favpage'), typingIn('favpage') ? tr('key|Done') : st.fpos === -1 ? tr('key|Type') : st.fpos === -2 ? tr('Try again') :
@@ -522,7 +526,7 @@
   // MARK: - Panels: one or two cards between the header and the shelf, each showing one kind (Ajustes › Seções › Layout)
 
   /** Each kind: its element and its focus zone. */
-  var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, games: {id: 'sports', zone: Z.SPORTS}};
+  var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, films: {id: 'films', zone: Z.FILMS}, games: {id: 'sports', zone: Z.SPORTS}};
 
   /** The kinds shown, left to right: the saved ones, or the home as it always was (photos, then games). */
   function panelKinds() {
@@ -551,8 +555,10 @@
     }
     if (kinds.indexOf('photos') >= 0) { bannerShown = null; renderBanner(); }
     if (kinds.indexOf('games') >= 0) { sportsShown = ''; renderSports(); }
-    var zones = panelZones();
-    if ((st.zone === Z.BANNER || st.zone === Z.SPORTS) && zones.indexOf(st.zone) < 0) st.zone = zones[0];
+    if (kinds.indexOf('films') >= 0) { filmsShown = null; renderFilms(); } else clearInterval(filmTimer);
+    var zones = panelZones(), all = [];
+    for (k in PANELS) all.push(PANELS[k].zone);
+    if (all.indexOf(st.zone) >= 0 && zones.indexOf(st.zone) < 0) st.zone = zones[0];
   }
 
   /** The card a shelf tile at x goes up to: the one above it (left of the middle of the gap: the left one). */
@@ -632,8 +638,8 @@
     var list = [];
     var holder = $('cards');
     setClass(body, 'no-picks', !list.length);
-    setClass(body, 'no-key', !Data.hasKey());   // as on Android: no title or tabs that could never show anything
-    if (!Data.hasKey() && st.zone === Z.TOP && st.top < 3) st.top = SETTINGS_BUTTON;
+    setClass(body, 'no-key', true);   // no title or tabs: the films have their own card now (Layout)
+    if (st.zone === Z.TOP && st.top < 3) st.top = SETTINGS_BUTTON;
     var same = list.length === cards.length;
     for (var i = 0; same && i < list.length; i++) same = list[i].id === cards[i].id && list[i].backdrop === cards[i].backdrop && list[i].meta === cards[i].meta;
     if (same && holder.children.length === list.length) return;
@@ -925,6 +931,196 @@
     ctx.filter = 'none';
     ctx.fillStyle = veil || 'rgba(14, 13, 16, 0.35)';   // darker, so the photo and the text stand out from it
     ctx.fillRect(0, 0, c.width, c.height);
+  }
+
+  // MARK: - Films: one film at a time from the TV's own apps (TMDB), on its backdrop; a new one every 8 s, like the
+  // photos. Only the film on screen and the next one load (their backdrop and their notes).
+
+  var FILMS_EVERY = 8000, filmIndex = 0, filmTimer = 0, filmsShown = null, filmFront = -1, filmSlides = [], filmShownId = null;
+
+  function filmList() { return Data.hasKey() ? Data.films() : []; }
+
+  function renderFilms() {
+    var box = $('films');
+    if (box.style.display === 'none') return;   // off the home: nothing drawn, nothing loaded
+    var list = filmList(), sig = [Data.hasKey(), Data.hasMdbKey(), I18N.lang, box.style.width].concat(list.map(function (p) { return p.id; })).join(',');
+    if (sig === filmsShown) { filmNotes(); return; }
+    filmsShown = sig;
+    clearInterval(filmTimer);
+    box.innerHTML = '';
+    filmSlides = [];
+    filmFront = -1;
+    filmShownId = null;
+    skeleton(box, false);
+    if (!Data.hasKey()) {   // the first step: a key, typed on the TV
+      var nk = el('div', 'nokey', box);
+      el('div', 'big', nk, tr('Films need a free TMDB key'));
+      el('div', 'small', nk, tr('It takes about 2 minutes. The steps show on the screen.'));
+      el('div', 'add', nk, tr('Add key'));
+      return;
+    }
+    if (!list.length) {
+      if (Data.recsError()) el('div', 'empty', box, tr('No films on your apps right now'));
+      else skeleton(box, true);   // the first list is on its way
+      return;
+    }
+    filmSlides = [filmSlide(box), filmSlide(box)];
+    var dots = el('div', 'dots', box);
+    for (var d = 0; d < Math.min(list.length, 10) && list.length > 1; d++) el('span', '', dots);
+    filmIndex = Math.min(filmIndex, list.length - 1);
+    showFilm(0);
+    if (list.length > 1) filmTimer = setInterval(function () { if (st.zone !== Z.FILMS && !saverOn && !document.hidden) showFilm(1); }, FILMS_EVERY);
+  }
+
+  function filmSlide(box) {
+    var s = el('div', 'slide', box);
+    el('div', 'back', s);
+    el('div', 'scrim', s);
+    var text = el('div', 'text', s);
+    el('div', 'pill', text);
+    el('div', 'name', text);
+    el('div', 'meta', text);
+    el('div', 'notes', text);
+    slideTo(s, 100);
+    return s;
+  }
+
+  /** The film dx away (0: the one shown), sliding in from that side; the next one's backdrop and notes are asked now. */
+  function showFilm(dx) {
+    var list = filmList(), box = $('films');
+    if (!list.length || !filmSlides.length) return;
+    filmIndex = (filmIndex + dx + list.length) % list.length;
+    var p = list[filmIndex], at = filmIndex, img = new Image(), wide = box.offsetWidth > 1100;
+    img.onload = img.onerror = function () {
+      if (at !== filmIndex || list[at] !== filmList()[at]) return;   // another film or a new list meanwhile
+      var next = filmSlides[filmFront < 0 ? 0 : 1 - filmFront], shown = filmFront < 0 ? null : filmSlides[filmFront];
+      fillFilm(next, p, img.src);
+      if (shown && dx) {
+        setClass(next, 'go', false);
+        slideTo(next, dx > 0 ? 100 : -100);
+        next.offsetWidth;   // the start place is drawn before it moves
+        setClass(next, 'go', true);
+        setClass(shown, 'go', true);
+        slideTo(shown, dx > 0 ? -100 : 100);
+      } else if (shown) slideTo(shown, 100);
+      slideTo(next, 0);
+      filmFront = filmSlides.indexOf(next);
+      filmShownId = p.id;
+      var dots = box.querySelector('.dots');
+      for (var k = 0; dots && k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % dots.children.length);
+      var after = list[(at + 1) % list.length];   // the next one, ready
+      if (after !== p) { new Image().src = Data.image(after.backdrop, wide ? 'w1280' : 'w780'); Data.note(after.id); }
+    };
+    img.src = Data.image(p.backdrop, wide ? 'w1280' : 'w780');
+  }
+
+  function fillFilm(s, p, url) {
+    s.firstChild.style.backgroundImage = 'url("' + url + '")';
+    var text = s.lastChild, app = Data.appFor(p.app), w = $('films').offsetWidth;
+    text.className = 'text ' + (w >= 900 ? 'l' : w >= 650 ? 'm' : 's');
+    var pill = text.children[0];
+    pill.innerHTML = '';
+    el('span', 'sq', pill).style.background = appColor(app);
+    pill.appendChild(document.createTextNode(trf('On {app}', {app: p.service || (app && app.title) || ''})));
+    text.children[1].textContent = p.title;
+    text.children[2].textContent = p.meta;
+    noteLine(text.children[3], p);
+  }
+
+  /** "Rotten Tomatoes 97%  IMDb 8,2": hidden without an MDBList key, empty until the notes come. */
+  function noteLine(box, p) {
+    box.innerHTML = '';
+    box.style.display = Data.hasMdbKey() ? '' : 'none';
+    var n = Data.note(p.id) || {};
+    if (n.rt != null) { el('span', 'src', box, 'Rotten Tomatoes'); el('span', 'v', box, n.rt + '%'); }
+    if (n.imdb != null) { el('span', 'src', box, 'IMDb'); el('span', 'v', box, Data.decimal(n.imdb)); }
+  }
+
+  /** The notes came (Data changed): the film on screen shows them. */
+  function filmNotes() {
+    var list = filmList();
+    if (filmFront < 0 || !filmSlides.length) return;
+    for (var i = 0; i < list.length; i++) if (list[i].id === filmShownId) noteLine(filmSlides[filmFront].lastChild.children[3], list[i]);
+  }
+
+  /** The app's own color (the shelf's brand colors), for its small square. */
+  function appColor(app) {
+    var k = app && shelfKey(app);
+    return k ? k[3][1] : (app && app.color) || '#3A3740';
+  }
+
+  /** Left and right on the films: the next or last one at once; past either end, the card beside (if any). */
+  function moveFilms(dx) {
+    var list = filmList();
+    if (!list.length || (dx > 0 ? filmIndex >= list.length - 1 : filmIndex <= 0)) { besidePanel(dx); return; }
+    showFilm(dx);
+  }
+
+  // MARK: - A film's sheet (OK on a film): its notes, its synopsis, open it in its app, its trailer on YouTube
+
+  var sheetFilm = null, filmBack = Z.FILMS;
+
+  function youtube() {
+    for (var i = 0; i < apps.length; i++) if (/youtube/i.test(apps[i].id) && !/kids|music/i.test(apps[i].id)) return apps[i];
+    return null;
+  }
+
+  /** The sheet's rows: Abrir na <app> (when it's on the TV), Trailer no YouTube (when it has one and the TV has YouTube). */
+  function filmRows(p) {
+    var rows = [], app = Data.appFor(p.app), yt = youtube();
+    if (app) rows.push({label: trf('Open on {app}', {app: p.service || app.title}), color: appColor(app), run: launcher(app.id, app.title)});
+    if (p.trailer && yt) rows.push({label: tr('Trailer on YouTube'), color: '#FF0000',
+      run: launcher(yt.id, yt.title, {contentTarget: 'https://www.youtube.com/tv?v=' + p.trailer})});
+    return rows;
+  }
+
+  function openFilm(p) {
+    if (!p) return;
+    sheetFilm = p;
+    filmBack = st.zone;
+    st.zone = Z.FILM;
+    st.frow = 0;
+    renderFilm();
+    setClass($('filmsheet'), 'open', true);
+    updateFocus();
+  }
+
+  function renderFilm() {
+    var p = sheetFilm, box = $('filmsheet').firstChild, n = Data.note(p.id) || {};
+    box.innerHTML = '';
+    el('div', 'poster', box).style.backgroundImage = p.poster ? 'url("' + Data.image(p.poster, 'w342') + '")' : '';
+    el('div', 'name', box, p.title);
+    el('div', 'meta', box, p.meta);
+    // Only the notes MDBList has (no key, or none known: no row, the synopsis goes up)
+    var known = Data.hasMdbKey() ? [['Rotten Tomatoes', n.rt != null && n.rt + '%'], ['IMDb', n.imdb != null && Data.decimal(n.imdb)],
+      ['Letterboxd', n.lb != null && Data.decimal(n.lb)]].filter(function (x) { return x[1]; }) : [];
+    var notes = el('div', 'notes', box);
+    known.forEach(function (x) {
+      var c = el('div', 'note', notes);
+      el('div', 'v', c, x[1]);
+      el('div', 'src', c, x[0]);
+    });
+    el('div', 'syn' + (known.length ? '' : ' up'), box, p.overview);
+    var rows = el('div', 'rows', box);
+    filmRows(p).forEach(function (r, i) {
+      var row = el('div', 'row', rows);
+      el('span', 'sq', row).style.background = r.color;
+      row.appendChild(document.createTextNode(r.label));
+      hover(row, Z.FILM, i);
+    });
+    el('div', 'credits', box, tr('Data: TMDB · Where to watch: JustWatch · Notes: MDBList'));
+    el('div', 'keys', box);
+  }
+
+  function closeFilm() {
+    setClass($('filmsheet'), 'open', false);
+    st.zone = filmBack;
+    updateFocus();
+  }
+
+  function activateFilm() {
+    var r = sheetFilm && filmRows(sheetFilm)[st.frow];
+    if (r) r.run();
   }
 
   // MARK: - Gallery: the photos full screen, opened from the banner (OK). A strip of small copies at the bottom, a side
@@ -2890,6 +3086,7 @@
     setClass($('photopick'), 'open', false);
     setClass($('sportspick'), 'open', false);
     setClass($('gamespage'), 'open', false);
+    setClass($('filmsheet'), 'open', false);
     setClass($('sports'), 'under', false);
     closeField('favpage');
     setClass($('favpage'), 'open', false);
@@ -2963,6 +3160,14 @@
           step: function (d) { cycle('sportsLoad', ['demand', 'all'], Prefs.sportsLoad() || 'demand', d); Data.leaguesChanged(); }}
       ];
     }
+    if (st.sub === 'films') {
+      return [
+        {label: tr('TMDB key'), value: Data.hasKey() ? tr('keystate|Saved') : tr('keystate|Add'), opens: true, tmdb: true,
+          step: function (d) { if (d >= 0) openKey('tmdb'); }},
+        {label: tr('Notes (MDBList key)'), value: Data.hasMdbKey() ? tr('keystate|Saved') : tr('keystate|Add'), opens: true, mdb: true,
+          step: function (d) { if (d >= 0) openKey('mdb'); }}
+      ];
+    }
     if (st.sub === 'layout') {
       var kinds = panelKinds(), two = kinds.length === 2, pct = Prefs.split();
       rows = [{label: tr('Panels'), value: two ? tr('panels|Two') : tr('panels|One'),
@@ -3016,6 +3221,8 @@
       {icon: 'apps', label: tr('section|Apps'), value: String(shelf.length), opens: true, shelf: true,
         step: function (d) { if (d >= 0) openShelfEdit(); }},
       {icon: 'slideshow', label: tr('Photos'), value: '›', photos: true, step: function (d) { if (d >= 0) openPhotos(); }},
+      {icon: 'movie', label: tr('Films'), value: Data.hasKey() ? 'TMDB' : tr('No key'), opens: true, sub: 'films',
+        step: function (d) { if (d >= 0) openSub('films'); }},
       {icon: 'calendar', label: tr('Next games'), value: String(Prefs.favTeams().length), opens: true, sub: 'games',
         step: function (d) { if (d >= 0) openSub('games'); }},
       {icon: 'partly_cloudy_day', label: tr('Weather'), value: Prefs.weather() ? Prefs.city() || '—' : tr('Off'), opens: true, sub: 'weather',
@@ -3025,7 +3232,7 @@
     ];
   }
 
-  function panelName(kind) { return {photos: tr('Photos'), games: tr('Next games')}[kind]; }
+  function panelName(kind) { return {photos: tr('Photos'), films: tr('Films'), games: tr('Next games')}[kind]; }
 
   /** Under Layout's rows: how the home looks, the cards drawn small with their names and shares. */
   function layoutDrawing(pane) {
@@ -3106,7 +3313,7 @@
     });
     el('div', 'divider', box);
     var pane = el('div', 'pane', box);
-    el('div', 'ptitle', pane, st.sub ? {layout: tr('Layout'), games: tr('Next games'), weather: tr('Weather'), quotes: tr('Crypto')}[st.sub] : sectionName(SETTINGS_SECTIONS[st.sect].key));
+    el('div', 'ptitle', pane, st.sub ? {layout: tr('Layout'), films: tr('Films'), games: tr('Next games'), weather: tr('Weather'), quotes: tr('Crypto')}[st.sub] : sectionName(SETTINGS_SECTIONS[st.sect].key));
     var list = el('div', 'list', pane), holder = el('div', 'rows', list);
     rowsNow = settingRows(SETTINGS_SECTIONS[st.sect].key);
     for (var i = 0; i < rowsNow.length; i++) {
@@ -3476,19 +3683,30 @@
   // MARK: - A key typed on the TV, so builds without one (the releases) get it too, checked first by its service:
   // TMDB's (the picks, from Home Settings) or Highlightly's (more volleyball and basketball, from the games page's ?)
 
-  var keyStatus = '', keyWarn = false, keyTimer = 0, keySeq = 0, keyAsking = false, keyChecking = false, keyFor = 'tmdb';
+  var keyStatus = '', keyWarn = false, keyTimer = 0, keySeq = 0, keyAsking = false, keyChecking = false, keyFor = 'tmdb', keyFrom = Z.SETTINGS;
 
-  function keyOnTV() { return keyFor === 'hl' ? Prefs.hlKeyOnTV() : Prefs.tmdbKeyOnTV(); }
+  function keyOnTV() { return keyFor === 'hl' ? Prefs.hlKeyOnTV() : keyFor === 'mdb' ? Prefs.mdbKeyOnTV() : Prefs.tmdbKeyOnTV(); }
+
+  /** MDBList's words for the key sheet (TMDB's and Highlightly's are inline below). */
+  function mdbWords(what) {
+    return {title: tr('MDBList key'), ask: tr('Remove the MDBList key?'), bad: tr("That doesn't look like an MDBList key."),
+      checking: tr('Checking the key with MDBList…'), refused: tr('MDBList refused this key.'), saved: tr('Saved. The notes arrive in a moment.')}[what];
+  }
 
   function keyRows() { return keyAsking ? 2 : keyOnTV() ? 3 : 2; }
 
   function keySteps() {
+    if (keyFor === 'mdb') {
+      return tr('The key brings the notes: Rotten Tomatoes, IMDb and Letterboxd.') + '\n'
+        + tr('Free, no card, and it takes a minute:') + '\n1. ' + tr('Create an account at mdblist.com.')
+        + '\n2. ' + tr('Open Preferences › API Access and copy the API key.');
+    }
     if (keyFor === 'hl') {
       return tr('Volleyball and basketball: Brazil, South America, FIBA, the Nations League') + '\n'
         + tr('Free, no card, and it takes a minute:') + '\n1. ' + tr('Create an account at highlightly.net.')
         + '\n2. ' + tr('Copy the API key shown on your dashboard.');
     }
-    return tr("The key brings the picks: what's trending on your streaming apps, with their photos on the screensaver.") + '\n'
+    return tr("The key brings the films: what's trending on your streaming apps, with their photos on the screensaver.") + '\n'
       + tr('Free, and it takes two minutes:') + '\n1. ' + tr('Create an account at themoviedb.org.')
       + '\n2. ' + tr('Open Settings › API and request a developer key.');
   }
@@ -3496,8 +3714,9 @@
   function renderKey() {
     var box = $('keypick').firstChild, old = fieldOf('keypick'), typed = old ? old.value : '', inField = typingIn('keypick');
     box.innerHTML = '';
-    var hl = keyFor === 'hl';
-    el('div', 'title', box, keyAsking ? (hl ? tr('Remove the Highlightly key?') : tr('Remove the TMDB key?')) : hl ? tr('Highlightly key') : tr('TMDB key'));
+    var hl = keyFor === 'hl', mdb = keyFor === 'mdb';
+    el('div', 'title', box, keyAsking ? (mdb ? mdbWords('ask') : hl ? tr('Remove the Highlightly key?') : tr('Remove the TMDB key?'))
+      : mdb ? mdbWords('title') : hl ? tr('Highlightly key') : tr('TMDB key'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = keyRows() * 78 + 'px';
     if (keyAsking) {
@@ -3507,7 +3726,8 @@
       updateFocus();
       return;
     }
-    var keyField = textField(holder, Z.KEY, typed, hl ? tr('API key') : tr('API Read Access Token or API Key'), hl ? tr('Highlightly key') : tr('TMDB key'));
+    var keyField = textField(holder, Z.KEY, typed, hl || mdb ? tr('API key') : tr('API Read Access Token or API Key'),
+      mdb ? mdbWords('title') : hl ? tr('Highlightly key') : tr('TMDB key'));
     // A v3 key is lowercase hex: the TV's keyboard mustn't capitalize it (the city's field wants capitals).
     keyField.setAttribute('autocapitalize', 'none');
     keyField.setAttribute('autocorrect', 'off');
@@ -3522,10 +3742,11 @@
     updateFocus();
   }
 
-  /** service: 'tmdb' (Home Settings' row) or 'hl' (over the games page). */
+  /** service: 'tmdb' or 'mdb' (Seções › Filmes' rows, or the films card), or 'hl' (over the games page). */
   function openKey(service) {
     keyFor = service || 'tmdb';
-    if (keyFor === 'tmdb') setClass($('settings'), 'open', false);
+    keyFrom = st.zone;
+    if (keyFor !== 'hl') setClass($('settings'), 'open', false);
     st.zone = Z.KEY;
     st.key = 0;
     keyStatus = '';
@@ -3551,6 +3772,7 @@
   function cleanKey(typed) {
     var key = typed.replace(/\s+/g, '');
     if (keyFor === 'hl') return /^[0-9a-f-]{20,64}$/i.test(key) ? key : '';   // a UUID
+    if (keyFor === 'mdb') return /^[A-Za-z0-9]{16,64}$/.test(key) ? key : '';
     return /^[A-Za-z0-9._-]{16,1024}$/.test(key) ? key : '';
   }
 
@@ -3559,42 +3781,44 @@
     closeField('keypick');
     if (!typed.replace(/\s+/g, '')) { st.key = 0; openField('keypick'); updateFocus(); return; }
     if (keyChecking) return;
-    var hl = keyFor === 'hl';
-    if (!key) { setKeyStatus(hl ? tr("That doesn't look like a Highlightly key.") : tr("That doesn't look like a TMDB key."), true); return; }
+    var hl = keyFor === 'hl', mdb = keyFor === 'mdb';
+    if (!key) { setKeyStatus(mdb ? mdbWords('bad') : hl ? tr("That doesn't look like a Highlightly key.") : tr("That doesn't look like a TMDB key."), true); return; }
     keyChecking = true;
-    setKeyStatus(hl ? tr('Checking the key with Highlightly…') : tr('Checking the key with TMDB…'));
+    setKeyStatus(mdb ? mdbWords('checking') : hl ? tr('Checking the key with Highlightly…') : tr('Checking the key with TMDB…'));
     var mine = ++keySeq;   // an answer for a sheet already closed is dropped
-    (hl ? Data.checkHlKey : Data.checkKey)(key, function (err) {
+    (mdb ? Data.checkMdbKey : hl ? Data.checkHlKey : Data.checkKey)(key, function (err) {
       if (mine !== keySeq || st.zone !== Z.KEY) return;
       keyChecking = false;
       if (err) {
-        setKeyStatus(err.rejected ? (hl ? tr('Highlightly refused this key.') : tr('TMDB refused this key.'))
-          : hl ? trf("Couldn't reach Highlightly: {error}", {error: err.message}) : trf("Couldn't reach TMDB: {error}", {error: err.message}), true);
+        setKeyStatus(err.rejected ? (mdb ? mdbWords('refused') : hl ? tr('Highlightly refused this key.') : tr('TMDB refused this key.'))
+          : mdb ? trf("Couldn't reach MDBList: {error}", {error: err.message}) : hl ? trf("Couldn't reach Highlightly: {error}", {error: err.message})
+          : trf("Couldn't reach TMDB: {error}", {error: err.message}), true);
         return;
       }
-      Prefs.set(hl ? 'hlKey' : 'tmdbKey', key);
+      Prefs.set(mdb ? 'mdbKey' : hl ? 'hlKey' : 'tmdbKey', key);
       if (fieldOf('keypick')) fieldOf('keypick').value = '';
       keyChanged();
-      setKeyStatus(hl ? tr('Saved. The new leagues are on the games page.') : tr('Saved. The picks arrive in a moment.'));
+      setKeyStatus(mdb ? mdbWords('saved') : hl ? tr('Saved. The new leagues are on the games page.') : tr('Saved. The films arrive in a moment.'));
     });
   }
 
   /** Back to config.properties' key (none in the releases): the picks go. */
   function removeKey() {
-    Prefs.set(keyFor === 'hl' ? 'hlKey' : 'tmdbKey', undefined);   // left out of the saved settings
+    Prefs.set(keyFor === 'hl' ? 'hlKey' : keyFor === 'mdb' ? 'mdbKey' : 'tmdbKey', undefined);   // left out of the saved settings
     keyChanged();
     closeKey();
   }
 
   /** The new key in use: the picks again (TMDB), or volleyball's and basketball's leagues again (Highlightly). */
   function keyChanged() {
+    if (keyFor === 'mdb') { Data.mdbKeyChanged(); return; }
     if (keyFor !== 'hl') { Data.keyChanged(); return; }
     delete leagueLists.volleyball;
     delete leagueLists.basketball;
     Data.hlKeyChanged();
   }
 
-  /** Back on the TMDB key row of Home Settings, or on the games page's ? (Highlightly). */
+  /** Back where it was opened: its row in Seções › Filmes, the films card, or the games page's ? (Highlightly). */
   function closeKey() {
     closeField('keypick');
     setClass($('keypick'), 'open', false);
@@ -3606,7 +3830,8 @@
     var f = fieldOf('keypick');
     if (f) f.value = '';
     if (keyFor === 'hl') { st.zone = Z.GAMES; renderGamesPage(); updateFocus(); return; }   // back on the games page's ?
-    settingsReturn('tmdb');
+    if (keyFrom !== Z.SETTINGS) { st.zone = keyFrom; updateFocus(); return; }
+    settingsReturn(keyFor);
   }
 
   function askRemoveKey(on) {
@@ -3639,6 +3864,9 @@
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
       fitValue(row, label, el('span', 'value', row, info ? rows[i][1] || tr('Unavailable') : '…'));
     }
+    var credit = el('div', 'hint tmdb', box);   // TMDB's terms: its approved logo, smaller than our name, and its sentence
+    el('img', '', credit).src = 'tmdb.svg';
+    credit.appendChild(document.createTextNode(tr('This product uses the TMDB API but is not endorsed or certified by TMDB.')));
     el('div', 'keys', box);
     updateKeys();
   }
@@ -3990,6 +4218,13 @@
       case Z.BANNER:
         openGallery();
         return;
+      case Z.FILMS:
+        if (!Data.hasKey()) openKey('tmdb');
+        else openFilm(filmList()[filmIndex]);
+        return;
+      case Z.FILM:
+        activateFilm();
+        return;
       case Z.GALLERY:
         galOk();
         return;
@@ -4057,9 +4292,17 @@
           else st.zone = panelZones()[0];
         }
         break;
+      case Z.FILMS:   // left and right: another film; up: the header; down: the shelf below it
+        if (dx) moveFilms(dx);
+        else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
+        else if (dy > 0 && shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('films'))); }
+        break;
+      case Z.FILM:
+        if (dy && sheetFilm) st.frow = Math.max(0, Math.min(filmRows(sheetFilm).length - 1, st.frow + dy));
+        break;
       case Z.BANNER:   // the photos
         if (dx) besidePanel(dx);
-        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
         else if (dy > 0) {   // the shelf's tile below it (the recent app's too)
           var below = centerX($('banner'));
           if (recent && (!shelf.length || Math.abs(centerX($('recent')) - below) < Math.abs(centerX(tiles[nearest(tiles, below)]) - below))) st.zone = Z.RECENT;
@@ -4078,7 +4321,7 @@
       case Z.SPORTS:   // the games card's buttons: the star filter (1), then the one to its page (0)
         if (dx && st.sport === (dx < 0 ? 1 : 0)) besidePanel(dx);
         else if (dx) st.sport = dx < 0 ? 1 : 0;
-        else if (dy < 0) { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : SETTINGS_BUTTON; }
+        else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
         else if (shelf.length) st.zone = Z.SHELF;
         break;
       case Z.CARDS:
@@ -4088,7 +4331,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : firstButton(), Math.min(SETTINGS_BUTTON, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(firstButton(), Math.min(SETTINGS_BUTTON, st.top + dx));   // the tabs are off: they can't hold focus
           if (st.top === WIFI_BUTTON && !network) st.top += dx;
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
@@ -4160,6 +4403,7 @@
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (st.zone === Z.PHOTOS) { closePhotos(); return; }
+    if (st.zone === Z.FILM) { closeFilm(); return; }
     if (st.zone === Z.GALLERY) { galBack(); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
@@ -4173,7 +4417,7 @@
       if (saverOn || (sheetOpen() !== sheetZone(zone))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
-      if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
+      if (zone === Z.TOP && index < 3) return;   // the tabs are hidden
       if (zone === Z.SHELF && st.zone === Z.DRAWER) closeDrawer();
       st.zone = zone;
       if (zone === Z.TOP) { st.top = index; if (index < 3) selectTab(index); }
@@ -4182,6 +4426,7 @@
       else if (zone === Z.DRAWER) st.drawer = index;
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
+      else if (zone === Z.FILM) st.frow = index;
       else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.GAMES) {   // -6 Try again, -5 the tree, -4 the ?, -3 the day, -2 the star, -1 the search, 0 on
         // the games; -100 - n the days, -200 - n a game's menu, -300 - n the tree's rows, -400 - n the first-run choices,
@@ -4524,6 +4769,7 @@
   Data.onChange(function () {
     renderStatus();
     renderSports();
+    renderFilms();
     renderCards();
     renderPanels();
     checkNight();
@@ -4578,6 +4824,7 @@
   layoutPanels();   // first: a card off the home loads nothing
   renderBanner();
   hover($('banner'), Z.BANNER, 0);
+  hover($('films'), Z.FILMS, 0);
   renderSports();
   // The names are measured to fit (fitTeams): again once Sora is in, or a fallback font's widths stay. load(), not
   // ready: ready can come before the page has even asked for the font.
