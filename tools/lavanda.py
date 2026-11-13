@@ -28,6 +28,7 @@ COLORS = {
     "#e86a2c": "#D9581C", "#f08a4b": "#D9581C", "#3a1e10": "#FADFD0",            # focus ring, stars, on (chosen)
     "#3e3b44": "#CDBDE3", "#2f2c35": "#BFA8E0", "#3a3740": "rgba(28, 20, 38, 0.13)",  # switch off, line, menu line
     "#a07ceb": "#9C7AE6", "#5a2e1a": "#F6D2BE",                                  # plum ring, a pressed row
+    "#38343f": "#FFFFFF", "#46414f": "#ECE2F8",                                  # an app's menu, its focused action
     "#e8b04a": "#9A6200", "#30d158": "#1F8A3B", "#ff453a": "#C8261D",            # warning, prices up and down
     "#ff6b6f": "#C8261D",                                                        # a gauge at 85%, no connection
     "#f5f5f7": "#1C1426", "#f7f2ff": "#1C1426", "#ada4c2": "#3A2F4A",
@@ -110,6 +111,9 @@ FIXES = """
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+/* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */
+.light #shelfedit .etile.off:not(.focus) { opacity: 0.6; }   /* white names on faded tiles: 45% is too faint on white */
+.light #shelfedit .emenu { box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
 """.strip()
 
 

@@ -175,37 +175,142 @@ scenario('gallery: one photo and no photos', async () => {
   yes(!(await galState()).open, 'no gallery without photos');
 });
 
-scenario('Apps exibidos: grab, move, drop, hide', async () => {
+scenario('settings: sections on the left, Seções rows on the right', async () => {
   await load();
   await toTop(6);
   await ok(800);
-  eq(await zone(), 'settings', 'settings');
-  yes(await ev(`(function(){var l=document.querySelectorAll('#settings .row');for(var i=0;i<l.length;i++)if(/Apps exibidos/.test(l[i].textContent)){l[i].onmouseover();return 1}return 0})()`), 'row Apps exibidos');
-  await ok(800);
-  eq(await zone(), 'edit', 'edit zone');
-  const rows = () => ev(`[].map.call(document.querySelectorAll('#shelfedit .row'),function(r){return {n:r.firstChild.textContent,held:/held/.test(r.className),on:/ on/.test(r.lastChild.className)}})`);
-  const names = async () => (await rows()).map(r => r.n);
-  const before = await names();
-  yes(before.length > 3, 'rows: ' + before.length);
-  await ok(300);
-  yes((await rows())[0].held, 'OK grabs row 0 (held)');
+  const st = () => ev(`(function(){var s=${B}.state;return [s.zone,s.sect,s.pane,s.row]})()`);
+  const keys = () => ev(`document.querySelector('#settings .box > .keys').textContent`);
+  eq(await st(), ['settings', 0, false, 0], 'opens on Geral, on the left');
+  yes(/Abrir/.test(await keys()) && /Fechar/.test(await keys()), 'left: Abrir, Fechar');
+  await move(0, 1, 200);
   await move(0, 1, 300);
-  const down = await names();
-  eq([down[0], down[1]], [before[1], before[0]], 'down moves the held row');
-  await ok(300);
-  yes(!(await rows()).some(r => r.held), 'OK drops');
-  const cur = async () => (await rows())[await ev(`${B}.state.edit`)];
-  const keys = () => ev(`document.querySelector('#shelfedit .keys').textContent`);
-  yes(/Ocultar/.test(await keys()), 'caption offers Ocultar on a shown row, got ' + await keys());
-  const r0 = await cur();
+  eq(await ev(`document.querySelector('#settings .ptitle').textContent`), 'Seções', 'the pane shows Seções');
+  eq(await ev(`[].map.call(document.querySelectorAll('#settings .pane .row.btn'),function(r){return r.childNodes[1].textContent})`),
+    ['Apps', 'Fotos', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
+  eq(await ev(`document.querySelectorAll('#settings .box > .title .sym').length`), 0, 'the title has no icon');
   await move(1, 0, 300);
-  const r1 = await cur();
-  yes(r0.on && !r1.on, 'right hides a shown row');
-  yes(/Exibir/.test(await keys()), 'caption offers Exibir on a hidden row, got ' + await keys());
+  eq(await st(), ['settings', 2, true, 0], 'right goes into the rows');
+  yes(/Voltar/.test(await keys()), 'inside: Voltar');
   await move(-1, 0, 300);
-  yes((await cur()).on, 'left shows it again');
+  eq(await st(), ['settings', 2, false, 0], 'left on a link row: back to the sections');
+  await ok(300);
+  await back(300);
+  eq(await st(), ['settings', 2, false, 0], 'Back inside: back to the sections, on Seções');
+  const focused = () => ev(`(document.querySelector('#settings .pane .row.focus')||{}).textContent||''`);
+  await move(0, -1, 200);
+  await move(0, -1, 300);   // Geral
+  await ok(300);
+  await ok(600);
+  eq(await zone(), 'lang', 'Idioma opens the languages');
   await back(600);
-  eq(await zone(), 'settings', 'Back to settings');
+  eq(await st(), ['settings', 0, true, 0], 'Back from Idioma: on its row, in the pane');
+  yes(/Idioma/.test(await focused()), 'focus on Idioma, got ' + await focused());
+  await back(300);
+  await move(0, 1, 200);
+  await move(0, 1, 300);   // Seções
+  await ok(300);
+  const title = () => ev(`document.querySelector('#settings .ptitle').textContent`);
+  await move(0, 1, 150);
+  await move(0, 1, 150);
+  await ok(400);
+  eq(await title(), 'Próximos jogos', 'the Próximos jogos button opens its rows, titled');
+  eq(await st(), ['settings', 2, true, 0], 'on its first row');
+  await ok(600);
+  eq(await zone(), 'sportset', 'Escolher campeonatos opens, a level deeper');
+  await back(600);
+  eq(await st(), ['settings', 2, true, 0], 'Back from Escolher campeonatos: on its row');
+  yes(/Escolher campeonatos/.test(await focused()), 'focus on Escolher campeonatos, got ' + await focused());
+  eq(await ev(`${B}.state.sub`), 'games', 'still in Próximos jogos');
+  await back(400);
+  eq(await ev(`${B}.state.sub`), '', 'Back: to the Seções buttons');
+  eq(await st(), ['settings', 2, true, 2], 'on the Próximos jogos button');
+  await move(0, 1, 150);
+  await ok(400);
+  eq(await title(), 'Clima', 'Clima opens its rows');
+  yes(/Mostrar o clima/.test(await focused()), 'its switch first, got ' + await focused());
+  await move(-1, 0, 400);
+  eq(await st(), ['settings', 2, true, 3], 'left on the switch: back on the Clima button');
+  await back(300);
+  await move(0, -1, 150);
+  await move(0, -1, 300);   // Geral
+  await ok(300);
+  await move(0, 1, 300);   // Modo: a ‹ › row
+  const words = (await keys()).match(/Mudar/g) || [];
+  eq(words.length, 1, 'a cycler: one Mudar, got ' + await keys());
+  eq(await ev(`[].map.call(document.querySelectorAll('#settings .box > .keys .prompt')[0].querySelectorAll('.kc'),function(k){return k.className})`),
+    ['kc', 'kc lr'], 'its prompt has both keycaps, OK and ◀▶');
+  const mode = await ev(`Prefs.light()`);
+  await ok(300);
+  eq(await ev(`Prefs.light()`), !mode, 'OK changes it too');
+  await ok(300);
+  await back(300);
+  await back(800);
+  yes(!(await isOpen('settings')), 'Back on the sections closes Ajustes');
+});
+
+scenario('Apps exibidos: add, menu, reorder, remove', async () => {
+  await load();
+  await toTop(6);
+  await ok(800);
+  await move(0, 1, 200);
+  await move(0, 1, 200);
+  await ok(300);
+  await ok(800);
+  eq(await zone(), 'edit', 'Seções > Apps exibidos opens the grid');
+  const names = () => ev(`[].map.call(document.querySelectorAll('#shelfedit .etile .word'),function(w){return w.textContent})`);
+  const shown = () => ev(`document.querySelectorAll('#shelfedit .etiles')[0].children.length`);
+  const keys = () => ev(`document.querySelector('#shelfedit .keys').textContent`);
+  const before = await names(), n = await shown();
+  yes(n > 2 && before.length > n, 'shown ' + n + ' of ' + before.length);
+  yes(/Opções/.test(await keys()), 'a shown app: Opções');
+  await ok(300);
+  eq(await ev(`${B}.state.epop`), 1, 'OK opens the menu on Ordenar');
+  await ok(300);
+  yes(await ev(`${B}.state.held`), 'Ordenar holds the app');
+  yes(/Mover/.test(await keys()) && /Pronto/.test(await keys()), 'held: Mover, Pronto');
+  const slot = () => ev(`document.querySelectorAll('#shelfedit .etile')[${B}.state.edit].parentNode.style.transform`);
+  const at0 = await slot();
+  await move(0, -1, 300);
+  eq(await slot(), at0, 'Up from the first row while held: no move');
+  await move(1, 0, 300);
+  await ok(400);
+  const moved = await names();
+  eq([moved[0], moved[1]], [before[1], before[0]], 'right then OK: the app moved one place');
+  const saved = await ev(`Prefs.shelf()`);
+  yes(saved && saved.length === n, 'the order is saved in the prefs');
+  await back(600);
+  await ok(800);
+  eq(await zone(), 'edit', 'Apps exibidos again');
+  const again = await names();
+  eq([again[0], again[1]], [before[1], before[0]], 'the order survives reopening');
+  await ok(300);
+  await move(0, -1, 200);
+  eq(await ev(`${B}.state.epop`), 0, 'up: Remover');
+  await ok(400);
+  eq(await shown(), n - 1, 'Remover hides it');
+  for (let i = 0; i < 4 && (await ev(`${B}.state.edit`)) < n - 1; i++) await move(0, 1, 200);
+  yes(/Adicionar/.test(await keys()), 'a hidden app: Adicionar, got ' + await keys());
+  await ok(400);
+  eq(await shown(), n, 'OK adds it back');
+  while ((await shown()) > 1) {   // remove until one is left
+    await ev(`${B}.state.edit = 0; 1`);
+    await ok(300);
+    await move(0, -1, 150);
+    await ok(300);
+  }
+  await ev(`${B}.state.edit = 0; 1`);
+  await ok(300);
+  await move(0, -1, 200);
+  eq(await ev(`${B}.state.epop`), 1, 'one app shown: Up skips the greyed Remover');
+  await ev(`document.querySelectorAll('#shelfedit .emenu .act')[0].onmouseover(); 1`);
+  await ok(300);
+  eq(await shown(), 1, 'Remover does nothing on the last app');
+  eq(await ev(`${B}.state.held`), false, 'and does not grab it');
+  await back(300);
+  await back(600);
+  eq(await zone(), 'settings', 'Back to Ajustes');
+  eq(await ev(`${B}.state.pane`), true, 'on the Apps exibidos row');
 });
 
 scenario('settings sheet: gear opens, Back closes', async () => {
@@ -253,7 +358,13 @@ scenario('favorites page: tree, esports group, keys row', async () => {
   await load({ language: 'pt' });
   await toTop(6);
   await ok(800);
-  await ev(`(function(){var r=[].filter.call(document.querySelectorAll('#settings .row'),function(x){return /favorit/i.test(x.textContent)})[0];r.onmouseover();r.onclick();return 1})()`);
+  await move(0, 1, 200);
+  await move(0, 1, 300);   // Seções
+  await ok(300);
+  await move(0, 1, 150);
+  await move(0, 1, 150);
+  await ok(400);   // Próximos jogos
+  await ev(`(function(){var r=[].filter.call(document.querySelectorAll('#settings .pane .row'),function(x){return /favorit/i.test(x.textContent)})[0];r.onmouseover();r.onclick();return 1})()`);
   await sleep(800);
   yes(await isOpen('favpage'), 'favorites page open');
   const keys = () => ev(`document.querySelector('#favpage .box > .keys').textContent`);

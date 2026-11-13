@@ -771,6 +771,64 @@ html, body, #sky { background: #0E0D10; }
   transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s 0.12s, background-color 0.13s;
 }
 #settings .rows > .going { opacity: 0; -webkit-transition: opacity 0.12s; transition: opacity 0.12s; }
+/* Home Settings as sections (version C): the sections on the left, the chosen one's rows on the right. While the focus is
+   on a row, its section keeps the focused fill without the ring. A sheet it opens (Language, Apps exibidos...) takes the
+   right pane's place (.inpane), the sections staying on the left. */
+#settings .box { left: 220px; width: 1480px; height: 900px; }
+#settings .secs { position: absolute; left: 30px; top: 102px; width: 440px; }
+#settings .secs .row .sym { width: 34px; height: 34px; vertical-align: -6px; margin-right: 18px; color: #A9A5B0; }
+#settings .secs .row.owner { background: #34303D; }
+#settings .secs .row.focus .sym, #settings .secs .row.owner .sym { color: #EDEBF0; }
+/* Seções' buttons: the section's icon, its name, a muted summary of what is set. */
+#settings .pane .row.btn > .sym { width: 34px; height: 34px; vertical-align: -6px; margin-right: 18px; color: #A9A5B0; }
+#settings .pane .row.btn.focus > .sym { color: #EDEBF0; }
+#settings .pane .row.btn .value { color: #A9A5B0; }
+#settings .divider { position: absolute; left: 500px; top: 102px; bottom: 76px; width: 1px; background: #3A3740; }
+#settings .pane { position: absolute; left: 531px; top: 102px; width: 919px; bottom: 76px; }
+#settings .pane .list { height: 665px; }
+#settings .ptitle, #shelfedit.sheet.inpane .box > .title, #langpick.sheet.inpane .box > .title, #citypick.sheet.inpane .box > .title,
+#about.sheet.inpane .box > .title, #photopick.sheet.inpane .box > .title, #sportspick.sheet.inpane .box > .title {
+  height: 30px; line-height: 30px; padding: 0 0 12px; margin: 0 0 14px; border-bottom: 1px solid #3A3740;
+  font-size: 22px; font-weight: 600; letter-spacing: 0.01em; color: #A9A5B0; white-space: nowrap;
+}
+#settings .box > .keys { position: absolute; left: 30px; right: 30px; bottom: 26px; padding: 0 18px; }
+#settings.sub .pane, #settings.sub .box > .keys { visibility: hidden; }
+#shelfedit.sheet.inpane, #langpick.sheet.inpane, #citypick.sheet.inpane, #about.sheet.inpane, #photopick.sheet.inpane, #sportspick.sheet.inpane { background: transparent; }
+#shelfedit.sheet.inpane .box, #langpick.sheet.inpane .box, #citypick.sheet.inpane .box, #about.sheet.inpane .box, #photopick.sheet.inpane .box, #sportspick.sheet.inpane .box {
+  left: 751px; top: 192px; width: 919px; height: 722px; padding: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.sheet.inpane .box > .title .sym { display: none; }
+.sheet.inpane .box .list { max-height: 665px; }
+.sheet.inpane .box > .keys { position: absolute; left: -501px; bottom: -50px; width: 1384px; padding: 0 18px; }   /* where Settings' own are */
+.keys .kc.all .sym { width: 22px; height: 22px; }
+/* Apps exibidos: the apps' faces, 4 a row; hidden ones faint; a held app plum, with the 4 arrows' badge. */
+#shelfedit .list { height: 665px; overflow: hidden; }
+#shelfedit .egrid { padding: 8px; -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+#shelfedit .sect { height: 44px; padding: 0 0 14px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#shelfedit .etiles + .sect { height: 58px; padding-top: 14px; }
+#shelfedit .sect .line { overflow: hidden; white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; line-height: 30px; color: #A9A5B0; }
+#shelfedit .sect .line span { position: relative; display: inline-block; padding-right: 18px; }
+#shelfedit .sect .line span::after { content: ''; position: absolute; left: 100%; top: 15px; width: 1700px; height: 1px; background: #3A3740; }
+#shelfedit .etiles { position: relative; }
+#shelfedit .eslot { position: absolute; left: 0; top: 0; width: 208px; height: 117px; -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+#shelfedit .etile { top: 0; left: 0; width: 208px; height: 117px; }
+#shelfedit .etile .word { font-size: 24px; }
+#shelfedit .etile.off { opacity: 0.45; }
+#shelfedit .etile.focus, #shelfedit .etile.held { opacity: 1; z-index: 2; }
+#shelfedit .etile.focus { -webkit-transform: scale(1.05); transform: scale(1.05); }
+#shelfedit .etile.held { -webkit-transform: scale(1.1); transform: scale(1.1); z-index: 3; overflow: visible; }
+#shelfedit .etile.held::before { opacity: 1; border-color: #A07CEB; }
+#shelfedit .etile.held::after { opacity: 1; }
+#shelfedit .etile .badge { display: none; position: absolute; right: -14px; top: -14px; z-index: 2; width: 40px; height: 40px; border-radius: 20px; background: #4A2F7A; }
+#shelfedit .etile.held .badge { display: block; }
+#shelfedit .etile .badge .sym { position: absolute; left: 9px; top: 9px; width: 22px; height: 22px; color: #FFFFFF; }
+.lite #shelfedit .eslot { -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) !important; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) !important; }
+#shelfedit .emenu { position: absolute; z-index: 5; width: 380px; padding: 14px; border-radius: 10px; background: #38343F; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10); -webkit-box-sizing: border-box; box-sizing: border-box; }
+#shelfedit .emenu .name { padding: 4px 14px 10px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#shelfedit .emenu .act { height: 64px; line-height: 64px; padding: 0 18px; border-radius: 7px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; }
+#shelfedit .emenu .act .sym { width: 28px; height: 28px; vertical-align: -6px; margin-right: 16px; }
+#shelfedit .emenu .act.focus { background: #46414F; box-shadow: inset 0 0 0 3px #E86A2C; }
+#shelfedit .emenu .act.off { color: #97939F; }
 .box .hint { color: #97939F; }
 .box .hint.warn { color: #E8B04A; }
 /* Key hints: a keycap and its word, for each key that does something now (home.js showKeys). */
@@ -1266,6 +1324,26 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .box .row.dim { color: #443954; }
 .light #settings .sect .line { color: #3A2F4A; }
 .light #settings .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
+.light #settings .secs .row .sym { color: #3A2F4A; }
+.light #settings .secs .row.owner { background: #ECE2F8; }
+.light #settings .secs .row.focus .sym, .light #settings .secs .row.owner .sym { color: #1C1426; }
+.light #settings .pane .row.btn > .sym { color: #3A2F4A; }
+.light #settings .pane .row.btn.focus > .sym { color: #1C1426; }
+.light #settings .pane .row.btn .value { color: #3A2F4A; }
+.light #settings .divider { background: rgba(28, 20, 38, 0.13); }
+.light #settings .ptitle, .light #shelfedit.sheet.inpane .box > .title, .light #langpick.sheet.inpane .box > .title, .light #citypick.sheet.inpane .box > .title, .light #about.sheet.inpane .box > .title, .light #photopick.sheet.inpane .box > .title, .light #sportspick.sheet.inpane .box > .title { border-bottom: 1px solid rgba(28, 20, 38, 0.13); color: #3A2F4A; }
+.light #shelfedit.sheet.inpane, .light #langpick.sheet.inpane, .light #citypick.sheet.inpane, .light #about.sheet.inpane, .light #photopick.sheet.inpane, .light #sportspick.sheet.inpane { background: transparent; }
+.light #shelfedit.sheet.inpane .box, .light #langpick.sheet.inpane .box, .light #citypick.sheet.inpane .box, .light #about.sheet.inpane .box, .light #photopick.sheet.inpane .box, .light #sportspick.sheet.inpane .box { background: transparent; box-shadow: none; }
+.light #shelfedit .sect .line { color: #3A2F4A; }
+.light #shelfedit .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
+.light #shelfedit .etile.held::before { border-color: #9C7AE6; }
+.light #shelfedit .etile .badge { background: #4A2F7A; }
+.light #shelfedit .etile .badge .sym { color: #FFFFFF; }
+.light #shelfedit .emenu { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10); }
+.light #shelfedit .emenu .name { color: #1C1426; }
+.light #shelfedit .emenu .act { color: #1C1426; }
+.light #shelfedit .emenu .act.focus { background: #ECE2F8; box-shadow: inset 0 0 0 3px #D9581C; }
+.light #shelfedit .emenu .act.off { color: #443954; }
 .light .box .hint { color: #443954; }
 .light .box .hint.warn { color: #9A6200; }
 .light .keys { color: #1C1426; }
@@ -1482,4 +1560,7 @@ body.light, .light #sky { background: #E2D3F5; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+/* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */
+.light #shelfedit .etile.off:not(.focus) { opacity: 0.6; }   /* white names on faded tiles: 45% is too faint on white */
+.light #shelfedit .emenu { box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
 /* end of Lavanda */
