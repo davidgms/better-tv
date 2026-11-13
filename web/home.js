@@ -347,13 +347,13 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', LBX: 'lbx', LBF: 'lbf', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, lrow: -1, ltab: 0, lbf: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
-  function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY || z === Z.FILM; }
+  function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY || z === Z.FILM || z === Z.LBF; }
   function sheetOpen() { return sheetZone(st.zone); }
 
   var focusedZone = -1;
@@ -373,6 +373,7 @@
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
     setClass($('banner'), 'focus', st.zone === Z.BANNER);
     setClass($('films'), 'focus', st.zone === Z.FILMS);
+    focusLbx();
     setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
     setClass(document.querySelector('#sports .favbtn'), 'focus', st.zone === Z.SPORTS && st.sport === 1);
     list = $('tiles').children;
@@ -399,6 +400,7 @@
     if (mine(Z.CITY)) focusRows($('citypick'), st.city, st.zone === Z.CITY);
     if (mine(Z.KEY)) focusRows($('keypick'), st.key, st.zone === Z.KEY);
     if (mine(Z.FILM)) focusRows($('filmsheet'), st.frow, st.zone === Z.FILM);
+    if (mine(Z.LBF)) focusRows($('lbfriends'), st.lbf, st.zone === Z.LBF);
     updateKeys();
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     watchSystem(st.zone === Z.DRAWER);
@@ -461,6 +463,8 @@
       showKeys(bar('about'), '', '', tr('key|Back'));
     } else if (z === Z.PHOTOS) {
       showKeys(bar('photopick'), '', '', tr('key|Back'));
+    } else if (z === Z.LBF) {
+      showKeys(bar('lbfriends'), typingIn('lbfriends') ? tr('key|Add') : st.lbf ? tr('Remove') : tr('key|Type'), '', tr('key|Back'));
     } else if (z === Z.FILM) {
       showKeys(bar('filmsheet'), sheetFilm && filmRows(sheetFilm).length ? tr('key|Open') : '', '', tr('key|Back'));
     } else if (z === Z.FAVS) {
@@ -526,7 +530,8 @@
   // MARK: - Panels: one or two cards between the header and the shelf, each showing one kind (Ajustes › Seções › Layout)
 
   /** Each kind: its element and its focus zone. */
-  var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, films: {id: 'films', zone: Z.FILMS}, games: {id: 'sports', zone: Z.SPORTS}};
+  var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, films: {id: 'films', zone: Z.FILMS}, letterboxd: {id: 'lbx', zone: Z.LBX},
+    games: {id: 'sports', zone: Z.SPORTS}};
 
   /** The kinds shown, left to right: the saved ones, or the home as it always was (photos, then games). */
   function panelKinds() {
@@ -556,6 +561,7 @@
     if (kinds.indexOf('photos') >= 0) { bannerShown = null; renderBanner(); }
     if (kinds.indexOf('games') >= 0) { sportsShown = ''; renderSports(); }
     if (kinds.indexOf('films') >= 0) { filmsShown = null; renderFilms(); } else clearInterval(filmTimer);
+    if (kinds.indexOf('letterboxd') >= 0) { lbShown = null; renderLbx(); }
     var zones = panelZones(), all = [];
     for (k in PANELS) all.push(PANELS[k].zone);
     if (all.indexOf(st.zone) >= 0 && zones.indexOf(st.zone) < 0) st.zone = zones[0];
@@ -576,6 +582,7 @@
     if (!to) return false;
     st.zone = to;
     if (to === Z.SPORTS) st.sport = dx > 0 ? 1 : 0;
+    if (to === Z.LBX) st.lrow = Math.max(0, Math.min(st.lrow, lbItems.length - 1));
     return true;
   }
 
@@ -1056,6 +1063,187 @@
     showFilm(dx);
   }
 
+  // MARK: - Letterboxd: two tabs, Em alta (TMDB's trending films, with their Letterboxd note) and Amigos (the friends'
+  // public diaries), four films each. The tabs take the focus first (focusing one picks it), then the rows.
+
+  var LB_ROWS = 4, lbShown = null, lbItems = [], lbCols = 1;   // 2 columns of 4 when the card is 1100 px or wider
+
+  /** The rows of the tab shown: {title, poster, lead, stars, tail, id, film (Em alta's, detailed)}. */
+  function lbRows(max) {
+    if (st.ltab === 0) {
+      return Data.trending().slice(0, max).map(function (p) {
+        var n = Data.note(p.id) || {}, app = p.app ? p.service || (Data.appFor(p.app) || {}).title : '';
+        return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.lb != null ? '★ ' + Data.decimal(n.lb) : '',
+          tail: (n.lb != null ? ' · ' : '') + (app || tr('not on your apps')), id: p.id, film: p};
+      });
+    }
+    if (!Prefs.lbFriends().length) return [];
+    return Data.friendsFeed().slice(0, max).map(function (e) {
+      return {title: e.title, poster: e.poster, lead: e.user + ' ', stars: starsText(e.stars), tail: ' · ' + ago(e.at), id: e.id, entry: e};
+    });
+  }
+
+  /** 4.5 → ★★★★½ */
+  function starsText(n) {
+    var out = '';
+    for (var i = 1; i <= n; i++) out += '★';
+    return n % 1 ? out + '½' : out;
+  }
+
+  /** "Today", "Yesterday" or "3 days ago". */
+  function ago(at) {
+    var now = new Date(), days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(new Date(at).setHours(0, 0, 0, 0))) / 86400000);
+    return days <= 0 ? tr('ago|today') : days === 1 ? tr('ago|yesterday') : plural('plural|one:{n} day ago|other:{n} days ago', days);
+  }
+
+  function renderLbx() {
+    var box = $('lbx');
+    if (box.style.display === 'none') return;
+    var cols = box.offsetWidth >= 1100 ? 2 : 1, rows = Data.hasKey() || st.ltab === 1 ? lbRows(cols * LB_ROWS) : [], friends = Prefs.lbFriends().length;
+    var sig = JSON.stringify([st.ltab, Data.hasKey(), friends, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
+    if (sig === lbShown) return;
+    lbShown = sig;
+    lbItems = rows;
+    lbCols = cols;
+    box.innerHTML = '';
+    var head = el('div', 'head', box);
+    el('div', 'name', head, 'Letterboxd');
+    [tr('lb|Trending'), tr('lb|Friends')].forEach(function (t, i) {
+      var tab = el('div', 'tab' + (st.ltab === i ? ' on' : ''), head, t);
+      hover(tab, Z.LBX, -1 - i);
+    });
+    if (st.ltab === 0 && !Data.hasKey()) {
+      el('div', 'empty', box, tr('Films need a free TMDB key'));
+    } else if (st.ltab === 1 && !friends) {
+      el('div', 'empty', box, trf('Add friends in {path}.', {path: [tr('Home Settings'), tr('Sections'), tr('Films')].join(' › ')}));
+    } else if (!rows.length) {
+      skeleton(box, true);
+    }
+    if (rows.length) skeleton(box, false);
+    var colW = Math.floor((box.clientWidth - 60 - 40 * (cols - 1)) / cols), col = null;   // the card's 30 px padding each side
+    rows.forEach(function (r, i) {
+      if (i % LB_ROWS === 0) { col = el('div', 'col', box); col.style.width = colW + 'px'; }
+      var row = el('div', 'row', col);
+      var poster = el('div', 'poster', row);
+      if (r.poster) poster.style.backgroundImage = 'url("' + r.poster + '")';
+      el('div', 'title', row, r.title);
+      var line = el('div', 'line', row, r.lead);
+      if (r.stars) el('span', 'stars', line, r.stars);
+      line.appendChild(document.createTextNode(r.tail));
+      hover(row, Z.LBX, i);
+    });
+    st.lrow = Math.min(st.lrow, rows.length - 1);
+    updateFocus();
+  }
+
+  function focusLbx() {
+    var on = st.zone === Z.LBX, tabs = document.querySelectorAll('#lbx .tab'), rows = document.querySelectorAll('#lbx .row');
+    for (var i = 0; i < tabs.length; i++) setClass(tabs[i], 'focus', on && st.lrow === -1 - i);
+    for (var j = 0; j < rows.length; j++) setClass(rows[j], 'focus', on && st.lrow === j);
+  }
+
+  /** Up and down: the tabs, then the rows of a column; left and right: the other tab or the other column, then the card
+   *  beside. */
+  function moveLbx(dx, dy) {
+    var n = lbItems.length, tiles = $('tiles').children;
+    if (st.lrow < 0) {   // on a tab: -1 Em alta, -2 Amigos
+      if (dx) {
+        var to = -1 - st.ltab + (dx > 0 ? -1 : 1);
+        if (to === -1 || to === -2) { st.lrow = to; st.ltab = -1 - to; lbShown = null; renderLbx(); return; }
+        besidePanel(dx);
+      } else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
+      else if (dy > 0) { if (n) st.lrow = 0; else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); } }
+    } else if (dx) {
+      var other = st.lrow + dx * LB_ROWS;
+      if (lbCols > 1 && other >= 0 && Math.floor(other / LB_ROWS) < lbCols) st.lrow = Math.min(other, n - 1);
+      else besidePanel(dx);
+    } else if (dy < 0) st.lrow = st.lrow % LB_ROWS ? st.lrow - 1 : -1 - st.ltab;
+    else if (dy > 0) {
+      if (st.lrow % LB_ROWS < LB_ROWS - 1 && st.lrow < n - 1) st.lrow++;
+      else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); }
+    }
+    updateFocus();
+  }
+
+  /** OK on a row: its film's sheet (a friend's film is looked up first: one TMDB request). */
+  function activateLbx() {
+    var r = lbItems[st.lrow];
+    if (st.lrow < 0 || !r) return;
+    if (r.film) { openFilm(r.film); return; }
+    if (!Data.hasKey()) { openKey('tmdb'); return; }
+    Data.film(r.id, r.title, function (p) { if (p && st.zone === Z.LBX) openFilm(p); });
+  }
+
+  // MARK: - Letterboxd friends (Seções › Filmes): a field to add a username, then each friend with Remover
+
+  var friendStatus = '', friendSeq = 0;
+
+  function renderFriends() {
+    var box = $('lbfriends').firstChild, old = fieldOf('lbfriends'), typed = old ? old.value : '', inField = typingIn('lbfriends');
+    box.innerHTML = '';
+    el('div', 'title', box, tr('Letterboxd friends'));
+    var list = el('div', 'list', box), holder = el('div', 'rows', list), friends = Prefs.lbFriends();
+    var field = textField(holder, Z.LBF, typed, tr('Letterboxd username'), tr('Letterboxd username'));
+    field.setAttribute('autocapitalize', 'none');
+    field.setAttribute('autocorrect', 'off');
+    friends.forEach(function (u, i) {
+      var row = el('div', 'row', holder, u);
+      el('span', 'value', row, tr('Remove'));
+      hover(row, Z.LBF, 1 + i);
+    });
+    list.style.height = Math.min(1 + friends.length, 7) * 78 + 'px';
+    if (friendStatus) el('div', 'hint warn', box, friendStatus);
+    el('div', 'hint', box, tr('Public diaries only. Type the name in letterboxd.com/name.'));
+    el('div', 'keys', box);
+    if (inField) openField('lbfriends');
+    updateFocus();
+  }
+
+  function openFriends() {
+    toPane('lbfriends');
+    st.zone = Z.LBF;
+    st.lbf = 0;
+    friendStatus = '';
+    $('lbfriends').firstChild.innerHTML = '';
+    renderFriends();
+    setClass($('lbfriends'), 'open', true);
+    openField('lbfriends');
+  }
+
+  /** The keyboard's Done: the name is checked with Letterboxd (a public diary), then added. */
+  function addFriend() {
+    var f = fieldOf('lbfriends'), name = (f ? f.value : '').replace(/\s+/g, '').replace(/^@/, '').toLowerCase();
+    closeField('lbfriends');
+    if (!/^[a-z0-9_.-]{2,40}$/.test(name)) { st.lbf = 0; openField('lbfriends'); updateFocus(); return; }
+    if (Prefs.lbFriends().indexOf(name) >= 0) { f.value = ''; renderFriends(); return; }
+    var mine = ++friendSeq;
+    Data.checkFriend(name, function (ok) {
+      if (mine !== friendSeq || st.zone !== Z.LBF) return;
+      if (ok === false) { friendStatus = tr('No public diary with that name on Letterboxd.'); renderFriends(); return; }
+      friendStatus = '';
+      Prefs.set('lbFriends', Prefs.lbFriends().concat([name]));
+      if (fieldOf('lbfriends')) fieldOf('lbfriends').value = '';
+      Data.friendsChanged();
+      renderFriends();
+    });
+  }
+
+  function activateFriends() {
+    if (st.lbf === 0) { openField('lbfriends'); return; }
+    var list = Prefs.lbFriends(), gone = list[st.lbf - 1];
+    Prefs.set('lbFriends', list.filter(function (u) { return u !== gone; }));
+    st.lbf = Math.min(st.lbf, list.length - 1);
+    Data.friendsChanged();
+    renderFriends();
+  }
+
+  function closeFriends() {
+    closeField('lbfriends');
+    friendSeq++;
+    setClass($('lbfriends'), 'open', false);
+    settingsReturn('friends');
+  }
+
   // MARK: - A film's sheet (OK on a film): its notes, its synopsis, open it in its app, its trailer on YouTube
 
   var sheetFilm = null, filmBack = Z.FILMS;
@@ -1100,7 +1288,13 @@
       el('div', 'v', c, x[1]);
       el('div', 'src', c, x[0]);
     });
-    el('div', 'syn' + (known.length ? '' : ' up'), box, p.overview);
+    var fr = Data.friendNote(p.id);
+    el('div', 'syn' + (known.length ? '' : ' up') + (fr ? ' short' : ''), box, p.overview);
+    if (fr) {   // a friend logged it: their stars and the start of their review
+      var line = el('div', 'friend', box, fr.user + ' ');
+      el('span', 'stars', line, starsText(fr.stars));
+      if (fr.review) line.appendChild(document.createTextNode(' · “' + fr.review + '”'));
+    }
     var rows = el('div', 'rows', box);
     filmRows(p).forEach(function (r, i) {
       var row = el('div', 'row', rows);
@@ -3087,6 +3281,8 @@
     setClass($('sportspick'), 'open', false);
     setClass($('gamespage'), 'open', false);
     setClass($('filmsheet'), 'open', false);
+    closeField('lbfriends');
+    setClass($('lbfriends'), 'open', false);
     setClass($('sports'), 'under', false);
     closeField('favpage');
     setClass($('favpage'), 'open', false);
@@ -3165,7 +3361,9 @@
         {label: tr('TMDB key'), value: Data.hasKey() ? tr('keystate|Saved') : tr('keystate|Add'), opens: true, tmdb: true,
           step: function (d) { if (d >= 0) openKey('tmdb'); }},
         {label: tr('Notes (MDBList key)'), value: Data.hasMdbKey() ? tr('keystate|Saved') : tr('keystate|Add'), opens: true, mdb: true,
-          step: function (d) { if (d >= 0) openKey('mdb'); }}
+          step: function (d) { if (d >= 0) openKey('mdb'); }},
+        {label: tr('Letterboxd friends'), value: String(Prefs.lbFriends().length), opens: true, friends: true,
+          step: function (d) { if (d >= 0) openFriends(); }}
       ];
     }
     if (st.sub === 'layout') {
@@ -3232,7 +3430,7 @@
     ];
   }
 
-  function panelName(kind) { return {photos: tr('Photos'), films: tr('Films'), games: tr('Next games')}[kind]; }
+  function panelName(kind) { return {photos: tr('Photos'), films: tr('Films'), letterboxd: 'Letterboxd', games: tr('Next games')}[kind]; }
 
   /** Under Layout's rows: how the home looks, the cards drawn small with their names and shares. */
   function layoutDrawing(pane) {
@@ -4225,6 +4423,12 @@
       case Z.FILM:
         activateFilm();
         return;
+      case Z.LBX:
+        activateLbx();
+        return;
+      case Z.LBF:
+        activateFriends();
+        return;
       case Z.GALLERY:
         galOk();
         return;
@@ -4282,6 +4486,10 @@
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
           else st.zone = panelAbove(centerX(tiles[st.shelf]));   // the card above it
+          if (st.zone === Z.LBX) {   // from below: the last row of the column above
+            var right = lbCols > 1 && lbItems.length > LB_ROWS && centerX(tiles[st.shelf]) > centerX($('lbx'));
+            st.lrow = lbItems.length ? Math.min(lbItems.length, right ? 2 * LB_ROWS : LB_ROWS) - 1 : -1 - st.ltab;
+          }
         }
         break;
       case Z.RECENT:   // on the shelf's row, left of the apps
@@ -4296,6 +4504,12 @@
         if (dx) moveFilms(dx);
         else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
         else if (dy > 0 && shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('films'))); }
+        break;
+      case Z.LBX:
+        moveLbx(dx, dy);
+        return;
+      case Z.LBF:
+        if (dy) st.lbf = Math.max(0, Math.min(Prefs.lbFriends().length, st.lbf + dy));
         break;
       case Z.FILM:
         if (dy && sheetFilm) st.frow = Math.max(0, Math.min(filmRows(sheetFilm).length - 1, st.frow + dy));
@@ -4337,6 +4551,7 @@
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
           else st.zone = panelZones()[panelZones().length - 1];   // the card under the buttons
+          if (st.zone === Z.LBX) st.lrow = -1 - st.ltab;   // from above: its tab
         }
         break;
       case Z.DRAWER:
@@ -4404,6 +4619,7 @@
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (st.zone === Z.PHOTOS) { closePhotos(); return; }
     if (st.zone === Z.FILM) { closeFilm(); return; }
+    if (st.zone === Z.LBF) { closeFriends(); return; }
     if (st.zone === Z.GALLERY) { galBack(); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
@@ -4427,6 +4643,8 @@
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.FILM) st.frow = index;
+      else if (zone === Z.LBX) { if (index < 0 && -1 - index !== st.ltab) { st.ltab = -1 - index; lbShown = null; st.zone = zone; st.lrow = index; renderLbx(); return; } st.lrow = index; }
+      else if (zone === Z.LBF) st.lbf = index;
       else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.GAMES) {   // -6 Try again, -5 the tree, -4 the ?, -3 the day, -2 the star, -1 the search, 0 on
         // the games; -100 - n the days, -200 - n a game's menu, -300 - n the tree's rows, -400 - n the first-run choices,
@@ -4685,9 +4903,9 @@
    * its Cancel or ↑ ↓ leave the field. True: handled here.
    */
   function typing(k) {
-    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.GAMES ? 'gamespage' : st.zone === Z.FAVS ? 'favpage' : '';
+    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.LBF ? 'lbfriends' : st.zone === Z.GAMES ? 'gamespage' : st.zone === Z.FAVS ? 'favpage' : '';
     if (!sheet || !typingIn(sheet)) return false;
-    if (k === TV.keys.ok) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.KEY) saveKey(); else closeField(sheet); }
+    if (k === TV.keys.ok) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.KEY) saveKey(); else if (st.zone === Z.LBF) addFriend(); else closeField(sheet); }
     else if (k === TV.keys.back || k === 27) { closeField(sheet); updateFocus(); }
     else if (k === TV.keys.up || k === TV.keys.down) { closeField(sheet); move(0, k === TV.keys.up ? -1 : 1); }
     return true;   // anything else types into the field
@@ -4770,6 +4988,7 @@
     renderStatus();
     renderSports();
     renderFilms();
+    renderLbx();
     renderCards();
     renderPanels();
     checkNight();

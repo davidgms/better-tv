@@ -108,6 +108,8 @@ var Prefs = (function () {
     /** The MDBList key (the films' notes: Rotten Tomatoes, IMDb, Letterboxd), typed on the TV or config.properties'. */
     mdbKey: function () { return String(pick('mdbKey', CONFIG.mdblistKey || '')).trim(); },
     mdbKeyOnTV: function () { return v.mdbKey !== undefined; },
+    /** Letterboxd friends (usernames, lowercase), whose public diaries the Letterboxd card shows. */
+    lbFriends: function () { return pick('lbFriends', []); },
     setCity: function (name, lat, lon) { v.city = name; v.latitude = lat; v.longitude = lon; save(); this.version++; },
     /** Streaming services (keys like "netflix") whose titles are left out of the picks. */
     serviceOff: function (key) { return pick('servicesOff', []).indexOf(key) >= 0; },
@@ -458,7 +460,8 @@ var Data = (function () {
   var picks = cache.picks || [], listAt = cache.listAt || 0, period = cache.period, listLang = cache.lang || '', stamp = cache.stamp || '';
   var fetchingRecs = false, failedAt = 0, recsError = '';
 
-  function saveRecs() { store('recs', {picks: picks, listAt: listAt, period: period, lang: listLang, stamp: stamp}); }
+  var trend = cache.trend || [];
+  function saveRecs() { store('recs', {picks: picks, trend: trend, listAt: listAt, period: period, lang: listLang, stamp: stamp}); }
 
   function hourPeriod(d) {
     var h = d.getHours();
@@ -650,6 +653,7 @@ var Data = (function () {
         each(candidates, function (p, n) {
           details(p, function (de) { if (!de && p.app) hot.push(p); n(); });
         }, function () {
+          trend = candidates.filter(function (p) { return p.detailed; });   // the Letterboxd card's Em alta: on the TV's apps or not
           tmdb('/discover/movie?vote_count.gte=30&primary_release_date.gte=' + day(-365) + '&primary_release_date.lte=' + day(0) + common, function (e1, r1) {
             for (var k = 0; !e1 && k < r1.results.length; k++) addPick(fresh, r1.results[k], 'movie');
             var list = [], seen = {};
@@ -704,6 +708,76 @@ var Data = (function () {
 
   /** The films panel's list: this hour's films, detailed, on one of the TV's apps. */
   function films() { return all().filter(function (p) { return p.detailed && p.app && usable(p.app); }); }
+
+  // MARK: - Letterboxd: friends' public diaries (letterboxd.com/<name>/rss/, about 200 KB each), each read at most every
+  // 6 h and only while the Letterboxd card asks; the last 10 entries of each are kept.
+
+  var LB = 'https://letterboxd.com/', feeds = stored('lbfeeds') || {}, feedAsking = {}, FEED_EVERY = 6 * 3600000;
+
+  /** GET an XML document: done(error, document). */
+  function getXml(url, done) {
+    var x = new XMLHttpRequest(), over = false;
+    x.open('GET', url, true);
+    x.timeout = 15000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || over) return;
+      over = true;
+      if (x.status !== 200 || !x.responseXML) { done(new Error('HTTP ' + x.status)); return; }
+      done(null, x.responseXML);
+    };
+    x.ontimeout = x.onerror = function () { if (!over) { over = true; done(new Error('no connection')); } };
+    x.send();
+  }
+
+  function tagText(node, name) { var e = node.getElementsByTagName(name)[0]; return e ? e.textContent : ''; }
+
+  /** A diary entry: the film (its TMDB id, title, year), the stars, when, the review's start, a small poster. */
+  function diaryEntry(item, user) {
+    var desc = tagText(item, 'description'), img = /<img src="([^"]+)"/.exec(desc);
+    var review = desc.replace(/<p>\s*<img[^>]*>\s*<\/p>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (/^Watched on /.test(review)) review = '';   // a diary entry without a review
+    return {user: user, id: +tagText(item, 'tmdb:movieId') || 0, title: tagText(item, 'letterboxd:filmTitle'), year: tagText(item, 'letterboxd:filmYear'),
+      stars: parseFloat(tagText(item, 'letterboxd:memberRating')) || 0, at: Date.parse(tagText(item, 'pubDate')) || 0,
+      review: review.length > 140 ? review.slice(0, 139) + '…' : review,
+      poster: img ? img[1].replace(/-0-\d+-0-\d+-crop/, '-0-150-0-225-crop') : ''};   // Letterboxd's 150 px copy, not the 600 px one
+  }
+
+  function readFeed(user) {
+    feedAsking[user] = true;
+    getXml(LB + encodeURIComponent(user) + '/rss/', function (err, xml) {
+      delete feedAsking[user];
+      if (err) { feeds[user] = {at: Date.now(), items: (feeds[user] || {}).items || [], failed: true}; return; }   // again in 6 h
+      var items = xml.getElementsByTagName('item'), out = [];
+      for (var i = 0; i < items.length && out.length < 10; i++) {
+        var e = diaryEntry(items[i], user);
+        if (e.id && e.title) out.push(e);
+      }
+      feeds[user] = {at: Date.now(), items: out};
+      store('lbfeeds', feeds);
+      changed();
+    });
+  }
+
+  /** The friends' latest entries, newest first; asks a stale diary again. */
+  function friendsFeed() {
+    var users = Prefs.lbFriends(), out = [];
+    for (var i = 0; i < users.length; i++) {
+      var f = feeds[users[i]];
+      if ((!f || !fresh(f.at, FEED_EVERY)) && !feedAsking[users[i]]) readFeed(users[i]);
+      if (f) out = out.concat(f.items);
+    }
+    return out.sort(function (a, b) { return b.at - a.at; });
+  }
+
+  /** A film by its TMDB id, detailed (one request when it isn't among the picks): done(film) or done(null). */
+  var looked = {};
+  function film(id, title, done) {
+    var all = picks.concat(trend);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id && all[i].detailed) { done(all[i]); return; }
+    if (looked[id]) { done(looked[id]); return; }
+    var p = {id: id, kind: 'movie', title: title, backdrop: '', poster: '', meta: '', app: null, detailed: false};
+    details(p, function (err) { if (!err) looked[id] = p; done(err ? null : p); });
+  }
 
   // MARK: - Notes (MDBList): a film's Rotten Tomatoes, IMDb and Letterboxd scores, asked only for the film on screen
   // and the next one, kept a week per film (MDBList's free key: 1,000 requests a day).
@@ -1593,6 +1667,21 @@ var Data = (function () {
     showcase: all,
     films: films,
     note: note,
+    /** TMDB's trending films this week, detailed (p.app null when none of the TV's apps has it). */
+    trending: function () { return trend; },
+    friendsFeed: friendsFeed,
+    /** A friend's entry for this film, if one logged it. */
+    friendNote: function (id) {
+      var all = friendsFeed();
+      for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+      return null;
+    },
+    film: film,
+    /** Whether a Letterboxd user has a public diary: done(true), done(false) for none, done(null) when it couldn't ask. */
+    checkFriend: function (user, done) {
+      getXml(LB + encodeURIComponent(user) + '/rss/', function (err) { done(err ? (/HTTP 404/.test(err.message) ? false : null) : true); });
+    },
+    friendsChanged: function () { changed(); },
     /** Notes' score with the TV's decimal mark: 8,2 in pt. */
     decimal: function (v) { return fmt(v, 1); },
     hasMdbKey: function () { return !!MKEY; },

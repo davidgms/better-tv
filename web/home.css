@@ -406,7 +406,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 
 
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #lbfriends .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
   position: absolute;
   padding: 30px 30px 26px;
   box-sizing: border-box;
@@ -422,7 +422,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .box .row .value .sym { width: 26px; height: 26px; vertical-align: -3px; }
 
 #about .row .value { font-feature-settings: 'tnum'; }
-#citypick .row.field input, #keypick .row.field input {
+#citypick .row.field input, #lbfriends .row.field input, #keypick .row.field input {
   width: 100%;
   height: 70px;
   margin: 0;
@@ -435,8 +435,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   line-height: 70px;
 }
 
-#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
-#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+#citypick .row.field input::-webkit-input-placeholder, #lbfriends .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
+#citypick .row.field input::placeholder, #lbfriends .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
 #citypick .row { overflow: hidden; text-overflow: ellipsis; }
 #about .row .value.cut { overflow: hidden; text-overflow: ellipsis; }
 .box .hint { padding: 14px 18px 0; font-size: 22px; font-weight: 500; }
@@ -529,7 +529,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #clock { display: block; }
 #clock .date { display: inline-block; margin: 0 0 0 24px; vertical-align: 12px; }
 
-#banner, #sports, #films {
+#banner, #sports, #films, #lbx {
   position: absolute;
   top: 236px;
   height: 548px;
@@ -662,7 +662,7 @@ html, body, #sky { background: #0E0D10; }
 .round.focus::after, .key.focus::after, #sports .more.focus::after { opacity: 1; }
 
 /* The photos and the games: cards a step above the background, with a faint edge. */
-#banner, #sports, #films { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+#banner, #sports, #films, #lbx { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 #banner .empty { color: #A9A5B0; }
 #banner .info { border-radius: 6px; background: rgba(14, 13, 16, 0.72); color: #EDEBF0; }
 #banner .dots, #films .dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 1; height: 10px; font-size: 0; text-align: center; }
@@ -701,8 +701,8 @@ html, body, #sky { background: #0E0D10; }
 /* The drawer as its own page: the header stays; the photos, games and apps go. */
 .drawer-open #home { -webkit-transform: none; transform: none; }
 .drawer-open #top { opacity: 1; }
-#banner, #sports, #films, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
-.drawer-open #banner, .drawer-open #sports, .drawer-open #films, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
+#banner, #sports, #films, #lbx, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+.drawer-open #banner, .drawer-open #sports, .drawer-open #films, .drawer-open #lbx, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
   opacity: 0; pointer-events: none;
 }
 #drawer .row-title { top: 236px; }
@@ -748,7 +748,7 @@ html, body, #sky { background: #0E0D10; }
 .cell.focus .label { color: #EDEBF0; }
 
 /* The settings sheets: a dialog a step above the cards. The focused row lightens inside an ember ring; a switch that is on is ember. */
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #lbfriends .box, #keypick .box, #about .box, #photopick .box, #sportspick .box {
   left: 460px; top: 90px; width: 1000px; border-radius: 12px;
   background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
@@ -804,15 +804,15 @@ html, body, #sky { background: #0E0D10; }
   padding: 0 8px; -webkit-box-sizing: border-box; box-sizing: border-box;
 }
 #settings .drawing .card.first { background: #5A4636; color: #FFFFFF; }
-#settings .ptitle, #shelfedit.sheet.inpane .box > .title, #langpick.sheet.inpane .box > .title, #citypick.sheet.inpane .box > .title,
+#settings .ptitle, #shelfedit.sheet.inpane .box > .title, #langpick.sheet.inpane .box > .title, #citypick.sheet.inpane .box > .title, #lbfriends.sheet.inpane .box > .title,
 #about.sheet.inpane .box > .title, #photopick.sheet.inpane .box > .title, #sportspick.sheet.inpane .box > .title {
   height: 30px; line-height: 30px; padding: 0 0 12px; margin: 0 0 14px; border-bottom: 1px solid #3A3740;
   font-size: 22px; font-weight: 600; letter-spacing: 0.01em; color: #A9A5B0; white-space: nowrap;
 }
 #settings .box > .keys { position: absolute; left: 30px; right: 30px; bottom: 26px; padding: 0 18px; }
 #settings.sub .pane, #settings.sub .box > .keys { visibility: hidden; }
-#shelfedit.sheet.inpane, #langpick.sheet.inpane, #citypick.sheet.inpane, #about.sheet.inpane, #photopick.sheet.inpane, #sportspick.sheet.inpane { background: transparent; }
-#shelfedit.sheet.inpane .box, #langpick.sheet.inpane .box, #citypick.sheet.inpane .box, #about.sheet.inpane .box, #photopick.sheet.inpane .box, #sportspick.sheet.inpane .box {
+#shelfedit.sheet.inpane, #langpick.sheet.inpane, #citypick.sheet.inpane, #lbfriends.sheet.inpane, #about.sheet.inpane, #photopick.sheet.inpane, #sportspick.sheet.inpane { background: transparent; }
+#shelfedit.sheet.inpane .box, #langpick.sheet.inpane .box, #citypick.sheet.inpane .box, #lbfriends.sheet.inpane .box, #about.sheet.inpane .box, #photopick.sheet.inpane .box, #sportspick.sheet.inpane .box {
   left: 751px; top: 192px; width: 919px; height: 722px; padding: 0; border-radius: 0; background: transparent; box-shadow: none;
 }
 .sheet.inpane .box > .title .sym { display: none; }
@@ -869,7 +869,7 @@ html, body, #sky { background: #0E0D10; }
 .toggle::after { background: #A9A5B0; box-shadow: none; }
 .toggle.on { background: #C8561E; }
 .toggle.on::after { background: #FFFFFF; }
-#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
+#citypick .row.field, #lbfriends .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
 
 /* Next games: two tabs (the chosen one dark ember, with an ember edge), then rows with a logo. */
 .box .gametabs { padding: 0 14px 18px; }
@@ -1197,6 +1197,29 @@ html, body, #sky { background: #0E0D10; }
 #filmsheet .row { height: 78px; line-height: 78px; font-size: 28px; color: #EDEBF0; }
 #filmsheet .row .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; border-radius: 6px; vertical-align: -7px; }
 #filmsheet .credits { position: absolute; left: 44px; right: 44px; top: 700px; font-size: 20px; font-weight: 500; color: #97939F; }
+#filmsheet .syn.short { max-height: 108px; }
+#filmsheet .friend { position: absolute; left: 344px; top: 384px; right: 44px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#filmsheet .friend .stars, #lbx .row .stars { color: #F08A4B; }
+
+/* MARK: - Letterboxd (Layout): its name and two tabs, then four films (a small poster, the title, a muted line). */
+#lbx { padding: 26px 30px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#lbx .head { position: relative; height: 56px; white-space: nowrap; text-align: right; }
+#lbx .head .name { position: absolute; left: 0; top: 0; right: 260px; line-height: 56px; text-align: left; font-size: 26px; font-weight: 600; color: #EDEBF0; overflow: hidden; text-overflow: ellipsis; }
+#lbx .tab {
+  position: relative; display: inline-block; height: 48px; line-height: 44px; margin: 4px 0 0 12px; padding: 0 20px; border-radius: 8px;
+  border: 2px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; font-size: 23px; font-weight: 600; background: #201E24; color: #EDEBF0;
+}
+#lbx .tab.on { background: #3A1E10; border-color: #C8561E; }
+#lbx .tab.focus::after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 11px; border: 3px solid #E86A2C; }
+#lbx .col { display: inline-block; vertical-align: top; }
+#lbx .col + .col { margin-left: 40px; }
+#lbx .row { position: relative; height: 106px; margin-top: 6px; border-radius: 7px; }
+#lbx .row.focus { background: #34303D; }
+#lbx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
+#lbx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
+#lbx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbx .row .line { position: absolute; left: 88px; right: 14px; top: 60px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbx .empty { margin: 170px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
 #about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
 #filmsheet .box > .keys { position: absolute; left: 44px; right: 44px; bottom: 26px; }
 
@@ -1315,9 +1338,9 @@ html, body, #sky { background: #0E0D10; }
 .light.night #prices .down { color: #C8261D; background: rgba(200, 38, 29, 0.1); }
 .light .sheet { color: #FFF; }
 .light .cell .face .word { color: #FFF; }
-.light #citypick .row.field input, .light #keypick .row.field input { border: 0; background: transparent; color: #FFF; }
-.light #citypick .row.field input::-webkit-input-placeholder, .light #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
-.light #citypick .row.field input::placeholder, .light #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+.light #citypick .row.field input, .light #lbfriends .row.field input, .light #keypick .row.field input { border: 0; background: transparent; color: #FFF; }
+.light #citypick .row.field input::-webkit-input-placeholder, .light #lbfriends .row.field input::-webkit-input-placeholder, .light #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
+.light #citypick .row.field input::placeholder, .light #lbfriends .row.field input::placeholder, .light #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
 .light #sports .game { border-top: 1px solid rgba(28, 20, 38, 0.13); }
 .light #sports .teams { color: #1C1426; }
 .light .skel { color: transparent !important; }
@@ -1337,7 +1360,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .round .dot.warn { background: #9A6200; }
 .light .round .dot.down { background: #C8261D; }
 .light .round::after, .light .key::after, .light #sports .more::after { border: 3px solid #9C7AE6; }
-.light #banner, .light #sports, .light #films { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #banner, .light #sports, .light #films, .light #lbx { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #banner .empty { color: #3A2F4A; }
 .light #banner .info { background: rgba(14, 13, 16, 0.72); color: #1C1426; }
 .light #banner .dots span, .light #films .dots span { background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
@@ -1380,7 +1403,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .cell.focus .face { box-shadow: none; }
 .light .cell .label { color: #3A2F4A; }
 .light .cell.focus .label { color: #1C1426; }
-.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
+.light #settings .box, .light #shelfedit .box, .light #langpick .box, .light #citypick .box, .light #lbfriends .box, .light #keypick .box, .light #about .box, .light #photopick .box, .light #sportspick .box { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
 .light .box .title .sym { color: #3A2F4A; }
 .light .box .row::before { border: 3px solid #D9581C; }
 .light .box .row.focus { background: #ECE2F8; box-shadow: none; }
@@ -1403,9 +1426,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #settings .drawing .bar { background: #ECE2F8; }
 .light #settings .drawing .card { background: #ECE2F8; color: #1C1426; }
 .light #settings .drawing .card.first { background: #5A4636; color: #FFFFFF; }
-.light #settings .ptitle, .light #shelfedit.sheet.inpane .box > .title, .light #langpick.sheet.inpane .box > .title, .light #citypick.sheet.inpane .box > .title, .light #about.sheet.inpane .box > .title, .light #photopick.sheet.inpane .box > .title, .light #sportspick.sheet.inpane .box > .title { border-bottom: 1px solid rgba(28, 20, 38, 0.13); color: #3A2F4A; }
-.light #shelfedit.sheet.inpane, .light #langpick.sheet.inpane, .light #citypick.sheet.inpane, .light #about.sheet.inpane, .light #photopick.sheet.inpane, .light #sportspick.sheet.inpane { background: transparent; }
-.light #shelfedit.sheet.inpane .box, .light #langpick.sheet.inpane .box, .light #citypick.sheet.inpane .box, .light #about.sheet.inpane .box, .light #photopick.sheet.inpane .box, .light #sportspick.sheet.inpane .box { background: transparent; box-shadow: none; }
+.light #settings .ptitle, .light #shelfedit.sheet.inpane .box > .title, .light #langpick.sheet.inpane .box > .title, .light #citypick.sheet.inpane .box > .title, .light #lbfriends.sheet.inpane .box > .title, .light #about.sheet.inpane .box > .title, .light #photopick.sheet.inpane .box > .title, .light #sportspick.sheet.inpane .box > .title { border-bottom: 1px solid rgba(28, 20, 38, 0.13); color: #3A2F4A; }
+.light #shelfedit.sheet.inpane, .light #langpick.sheet.inpane, .light #citypick.sheet.inpane, .light #lbfriends.sheet.inpane, .light #about.sheet.inpane, .light #photopick.sheet.inpane, .light #sportspick.sheet.inpane { background: transparent; }
+.light #shelfedit.sheet.inpane .box, .light #langpick.sheet.inpane .box, .light #citypick.sheet.inpane .box, .light #lbfriends.sheet.inpane .box, .light #about.sheet.inpane .box, .light #photopick.sheet.inpane .box, .light #sportspick.sheet.inpane .box { background: transparent; box-shadow: none; }
 .light #shelfedit .sect .line { color: #3A2F4A; }
 .light #shelfedit .sect .line span::after { background: rgba(28, 20, 38, 0.13); }
 .light #shelfedit .etile.held::before { border-color: #9C7AE6; }
@@ -1426,7 +1449,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .toggle::after { background: #3A2F4A; box-shadow: none; }
 .light .toggle.on { background: #C8561E; }
 .light .toggle.on::after { background: #FFFFFF; }
-.light #citypick .row.field, .light #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(28, 20, 38, 0.14); }
+.light #citypick .row.field, .light #lbfriends .row.field, .light #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(28, 20, 38, 0.14); }
 .light .box .gametab { border: 2px solid transparent; color: #3A2F4A; background: #ECE4F8; }
 .light .box .gametab.on { color: #1C1426; background: #FADFD0; border-color: #C8561E; }
 .light .skel { background: #ECE4F8 !important; }
@@ -1570,6 +1593,18 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #filmsheet .syn { color: #1C1426; }
 .light #filmsheet .row { color: #1C1426; }
 .light #filmsheet .credits { color: #443954; }
+.light #filmsheet .friend { color: #3A2F4A; }
+.light #filmsheet .friend .stars, .light #lbx .row .stars { color: #D9581C; }
+.light #lbx .head .name { color: #1C1426; }
+.light #lbx .tab { border: 2px solid transparent; background: #ECE4F8; color: #1C1426; }
+.light #lbx .tab.on { background: #FADFD0; border-color: #C8561E; }
+.light #lbx .tab.focus::after { border: 3px solid #D9581C; }
+.light #lbx .row.focus { background: #ECE2F8; }
+.light #lbx .row.focus::after { border: 3px solid #D9581C; }
+.light #lbx .row .poster { background-color: #E6DBF4; }
+.light #lbx .row .title { color: #1C1426; }
+.light #lbx .row .line { color: #3A2F4A; }
+.light #lbx .empty { color: #3A2F4A; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
 .light #banner::before, .light #films::before { border: 3px solid #D9581C; }
