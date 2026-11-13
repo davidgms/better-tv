@@ -1091,16 +1091,16 @@
     el('div', 'poster', box).style.backgroundImage = p.poster ? 'url("' + Data.image(p.poster, 'w342') + '")' : '';
     el('div', 'name', box, p.title);
     el('div', 'meta', box, p.meta);
+    // Only the notes MDBList has (no key, or none known: no row, the synopsis goes up)
+    var known = Data.hasMdbKey() ? [['Rotten Tomatoes', n.rt != null && n.rt + '%'], ['IMDb', n.imdb != null && Data.decimal(n.imdb)],
+      ['Letterboxd', n.lb != null && Data.decimal(n.lb)]].filter(function (x) { return x[1]; }) : [];
     var notes = el('div', 'notes', box);
-    if (Data.hasMdbKey()) {
-      [['Rotten Tomatoes', n.rt != null ? n.rt + '%' : '—'], ['IMDb', n.imdb != null ? Data.decimal(n.imdb) : '—'],
-        ['Letterboxd', n.lb != null ? Data.decimal(n.lb) : '—']].forEach(function (x) {
-        var c = el('div', 'note', notes);
-        el('div', 'v', c, x[1]);
-        el('div', 'src', c, x[0]);
-      });
-    }
-    el('div', 'syn' + (Data.hasMdbKey() ? '' : ' up'), box, p.overview);
+    known.forEach(function (x) {
+      var c = el('div', 'note', notes);
+      el('div', 'v', c, x[1]);
+      el('div', 'src', c, x[0]);
+    });
+    el('div', 'syn' + (known.length ? '' : ' up'), box, p.overview);
     var rows = el('div', 'rows', box);
     filmRows(p).forEach(function (r, i) {
       var row = el('div', 'row', rows);
@@ -3864,7 +3864,9 @@
       var row = el('div', 'row', holder), label = el('span', '', row, rows[i][0]);
       fitValue(row, label, el('span', 'value', row, info ? rows[i][1] || tr('Unavailable') : '…'));
     }
-    el('div', 'hint', box, tr('This product uses the TMDB API but is not endorsed or certified by TMDB.'));
+    var credit = el('div', 'hint tmdb', box);   // TMDB's terms: its approved logo, smaller than our name, and its sentence
+    el('img', '', credit).src = 'tmdb.svg';
+    credit.appendChild(document.createTextNode(tr('This product uses the TMDB API but is not endorsed or certified by TMDB.')));
     el('div', 'keys', box);
     updateKeys();
   }

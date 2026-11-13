@@ -1197,6 +1197,7 @@ html, body, #sky { background: #0E0D10; }
 #filmsheet .row { height: 78px; line-height: 78px; font-size: 28px; color: #EDEBF0; }
 #filmsheet .row .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; border-radius: 6px; vertical-align: -7px; }
 #filmsheet .credits { position: absolute; left: 44px; right: 44px; top: 700px; font-size: 20px; font-weight: 500; color: #97939F; }
+#about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
 #filmsheet .box > .keys { position: absolute; left: 44px; right: 44px; bottom: 26px; }
 
 #gamespage .gmenu .bell { position: absolute; left: 13px; top: 14px; width: 30px; height: 30px; fill: none; stroke: #A9A5B0; stroke-width: 1.8; stroke-linejoin: round; }
