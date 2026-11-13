@@ -105,6 +105,9 @@ var Prefs = (function () {
     /** The Highlightly key (more volleyball and basketball), typed on the TV or config.properties' ('' for none). */
     hlKey: function () { return String(pick('hlKey', CONFIG.highlightlyKey || '')).trim(); },
     hlKeyOnTV: function () { return v.hlKey !== undefined; },
+    /** The MDBList key (the films' notes: Rotten Tomatoes, IMDb, Letterboxd), typed on the TV or config.properties'. */
+    mdbKey: function () { return String(pick('mdbKey', CONFIG.mdblistKey || '')).trim(); },
+    mdbKeyOnTV: function () { return v.mdbKey !== undefined; },
     setCity: function (name, lat, lon) { v.city = name; v.latitude = lat; v.longitude = lon; save(); this.version++; },
     /** Streaming services (keys like "netflix") whose titles are left out of the picks. */
     serviceOff: function (key) { return pick('servicesOff', []).indexOf(key) >= 0; },
@@ -382,8 +385,8 @@ var Data = (function () {
 
   // MARK: - Picks (TMDB)
 
-  // No picks on Better TV: the key stays empty, so TMDB is never asked.
-  var KEY = '';
+  // The films panel (Ajustes › Seções › Layout): without a key TMDB is never asked.
+  var KEY = Prefs.tmdbKey();
   var REGION = Place.country;
   var API = 'https://api.tmdb.org/3';   // TMDB's own mirror of api.themoviedb.org: some ISPs block the other name (#327)
 
@@ -474,8 +477,8 @@ var Data = (function () {
     return (cut > 0 ? t.slice(0, cut) : t).replace(/^\s+|\s+$/g, '');
   }
 
-  /** This hour's picks (Prefs.cards()): movies ("movie"), shows ("tv") or both (null). */
-  function now(kind) {
+  /** This hour's picks (n, else Prefs.cards()): movies ("movie"), shows ("tv") or both (null). */
+  function now(kind, n) {
     var list = [];
     if (!KEY) return list;
     for (var i = 0; i < picks.length; i++) {
@@ -483,7 +486,8 @@ var Data = (function () {
       if ((kind === null || kind === p.kind) && (!p.detailed || (p.app && usable(p.app)))) list.push(p);
     }
     if (!list.length) return list;
-    var hour = Math.floor(Date.now() / 3600000), out = [], seen = {}, n = Prefs.cards();
+    var hour = Math.floor(Date.now() / 3600000), out = [], seen = {};
+    n = n || Prefs.cards();
     for (var j = 0; j < list.length && out.length < n; j++) {
       var q = list[(hour * n + j) % list.length], f = franchise(q.title);
       if (!seen[f]) { seen[f] = true; out.push(q); }
@@ -530,15 +534,31 @@ var Data = (function () {
     return best;
   }
 
-  /** Genre, runtime or seasons, and the service it's on among the TV's apps. */
+  /** The film's YouTube trailer: its video id (the TV's language first, then English), or ''. */
+  function trailer(videos) {
+    var list = (videos && videos.results) || [], best = '';
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (v.site !== 'YouTube' || !v.key) continue;
+      if (v.type === 'Trailer' && v.iso_639_1 === I18N.base) return v.key;
+      if (!best || v.type === 'Trailer') best = best && list[i].type !== 'Trailer' ? best : v.key;
+    }
+    return best;
+  }
+
+  /** Year, genre, runtime or seasons, the synopsis and the trailer, and the service it's on among the TV's apps. */
   function details(p, done) {
-    tmdb('/' + p.kind + '/' + p.id + '?language=' + lang() + '&append_to_response=watch/providers,images&include_image_language=null,'
-        + I18N.base + ',en', function (err, o) {
+    tmdb('/' + p.kind + '/' + p.id + '?language=' + lang() + '&append_to_response=watch/providers,images,videos&include_image_language=null,'
+        + I18N.base + ',en&include_video_language=' + I18N.base + ',en', function (err, o) {
       if (err) { done(err); return; }
       var best = bestBackdrop(o.images);
       if (best) p.backdrop = best;
       if (o.poster_path) p.poster = o.poster_path;
-      var parts = [];
+      var parts = [], date = o.release_date || o.first_air_date || '';
+      p.overview = o.overview || '';
+      p.imdb = o.imdb_id || '';
+      p.trailer = trailer(o.videos);
+      if (date) parts.push(date.slice(0, 4));
       if (p.kind === 'tv') parts.push(tr('Series'));
       if (o.genres && o.genres.length) {
         parts.push(genre(o.genres[0].name));
@@ -555,8 +575,7 @@ var Data = (function () {
         var s = service(flat[i].provider_name, flat[i].provider_id);
         if (s && usable(s[1])) { p.app = s[1]; p.service = s[4]; }
       }
-      if (p.service && p.app) parts.push(p.service);
-      p.meta = parts.join(' · ');
+      p.meta = parts.join(' · ');   // the app shows on its own (the panel's pill, the sheet's row)
       title(p, o, function () {
         p.detailed = true;
         done(null);
@@ -623,24 +642,18 @@ var Data = (function () {
       var common = '&language=' + lang() + '&watch_region=' + REGION + '&with_watch_monetization_types=flatrate&include_adult=false'
           + '&sort_by=popularity.desc&with_watch_providers=' + encodeURIComponent(ids.join('|'))
           + (Prefs.hideAnimation() ? '&without_genres=' + ANIMATION : '');
-      var hot = {movie: [], tv: []}, fresh = {movie: [], tv: []};
-      each(['movie', 'tv'], function (kind, next) {
-        tmdb('/trending/' + kind + '/week?language=' + lang(), function (e, r) {
-          var candidates = [];
-          for (var j = 0; !e && j < r.results.length && j < 16; j++) addPick(candidates, r.results[j], kind);
-          // Trending is only kept when it's on one of the TV's apps: the details say where.
-          each(candidates, function (p, n) {
-            details(p, function (de) { if (!de && p.app) hot[kind].push(p); n(); });
-          }, next);
-        });
-      }, function () {
-        tmdb('/discover/movie?vote_count.gte=30&primary_release_date.gte=' + day(-365) + '&primary_release_date.lte=' + day(0) + common, function (e1, r1) {
-          for (var j = 0; !e1 && j < r1.results.length; j++) addPick(fresh.movie, r1.results[j], 'movie');
-          tmdb('/discover/tv?vote_count.gte=20&air_date.gte=' + day(-90) + '&air_date.lte=' + day(0) + common, function (e2, r2) {
-            for (var k = 0; !e2 && k < r2.results.length; k++) addPick(fresh.tv, r2.results[k], 'tv');
+      var hot = [], fresh = [];
+      tmdb('/trending/movie/week?language=' + lang(), function (e, r) {
+        var candidates = [];
+        for (var j = 0; !e && j < r.results.length && j < 16; j++) addPick(candidates, r.results[j], 'movie');
+        // Trending is only kept when it's on one of the TV's apps: the details say where.
+        each(candidates, function (p, n) {
+          details(p, function (de) { if (!de && p.app) hot.push(p); n(); });
+        }, function () {
+          tmdb('/discover/movie?vote_count.gte=30&primary_release_date.gte=' + day(-365) + '&primary_release_date.lte=' + day(0) + common, function (e1, r1) {
+            for (var k = 0; !e1 && k < r1.results.length; k++) addPick(fresh, r1.results[k], 'movie');
             var list = [], seen = {};
-            alternate(list, seen, hot.movie, hot.tv, 24);
-            alternate(list, seen, fresh.movie, fresh.tv, 24);
+            alternate(list, seen, hot, fresh, 24);
             if (!list.length) { done(new Error('TMDB returned no recommendations')); return; }
             picks = list;
             done(null);
@@ -684,14 +697,48 @@ var Data = (function () {
     }
   }
 
-  /** This hour's picks for the three tabs, without repeats (the screensaver shows them too). */
-  function all() {
-    var out = [], seen = {}, kinds = [null, 'movie', 'tv'];
-    for (var k = 0; k < kinds.length; k++) {
-      var list = now(kinds[k]);
-      for (var i = 0; i < list.length; i++) if (!seen[keyOf(list[i])]) { seen[keyOf(list[i])] = true; out.push(list[i]); }
-    }
-    return out;
+  /** This hour's films for the films panel (FILMS of them; the screensaver shows them too): the ones not detailed yet
+   *  are fetched by refreshRecs. */
+  var FILMS = 8;
+  function all() { return now('movie', FILMS); }
+
+  /** The films panel's list: this hour's films, detailed, on one of the TV's apps. */
+  function films() { return all().filter(function (p) { return p.detailed && p.app && usable(p.app); }); }
+
+  // MARK: - Notes (MDBList): a film's Rotten Tomatoes, IMDb and Letterboxd scores, asked only for the film on screen
+  // and the next one, kept a week per film (MDBList's free key: 1,000 requests a day).
+
+  var MDB = 'https://api.mdblist.com', MKEY = Prefs.mdbKey(), notes = stored('notes') || {}, noting = {}, notesFailedAt = 0;
+  var NOTES_KEPT = 7 * 86400000, NOTES_MAX = 300;
+
+  /** {rt: 97, imdb: 8.2, lb: 4.3} (each when known), {} when MDBList has none, null while unknown. Asks when stale. */
+  function note(id) {
+    var n = notes[id];
+    if (MKEY && (!n || !fresh(n.at, NOTES_KEPT)) && !noting[id] && !(notesFailedAt && fresh(notesFailedAt, 10 * 60000))) askNote(id);
+    return n || null;
+  }
+
+  function askNote(id) {
+    noting[id] = true;
+    get(MDB + '/tmdb/movie/' + id + '?apikey=' + encodeURIComponent(MKEY), {}, function (err, o) {
+      delete noting[id];
+      if (err && !/HTTP 404/.test(err.message)) { notesFailedAt = Date.now(); return; }   // a bad key or no network: again in 10 min
+      var n = {at: Date.now()}, list = (o && o.ratings) || [];
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (r.source === 'tomatoes' && r.value != null) n.rt = r.value;
+        else if (r.source === 'imdb' && r.value != null) n.imdb = r.value;
+        else if (r.source === 'letterboxd' && r.score != null) n.lb = Math.round(r.score / 2) / 10;   // MDBList's 0-100: 80 is 4.0 stars
+      }
+      notes[id] = n;
+      var ids = Object.keys(notes);
+      if (ids.length > NOTES_MAX) {   // the oldest go
+        ids.sort(function (a, b) { return notes[a].at - notes[b].at; });
+        for (var k = 0; k < ids.length - NOTES_MAX; k++) delete notes[ids[k]];
+      }
+      store('notes', notes);
+      changed();
+    });
   }
 
   // MARK: - Formatting
@@ -1544,6 +1591,18 @@ var Data = (function () {
     recsError: function () { return recsError; },
     picks: now,
     showcase: all,
+    films: films,
+    note: note,
+    /** Notes' score with the TV's decimal mark: 8,2 in pt. */
+    decimal: function (v) { return fmt(v, 1); },
+    hasMdbKey: function () { return !!MKEY; },
+    /** An MDBList key, tried with one request (the account): done(null) or done({rejected, message}). */
+    checkMdbKey: function (key, done) {
+      get(MDB + '/user?apikey=' + encodeURIComponent(key), {}, function (err) {
+        done(err ? {rejected: /HTTP (401|403)/.test(err.message), message: err.message} : null);
+      }, 15000);
+    },
+    mdbKeyChanged: function () { MKEY = Prefs.mdbKey(); notesFailedAt = 0; changed(); },
     image: function (path, size) { return path ? 'https://image.tmdb.org/t/p/' + (size || 'w1280') + path : ''; },
 
     /** Night at the location: from sunset to sunrise (the last forecast; without one, 6:00 and 18:00). */

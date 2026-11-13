@@ -53,7 +53,7 @@ FIXES = """
 /* Today, the chosen option and the photo shown now: a darker ember. */
 .light #sports .when b.today, .light #gamespage .row .when b.today { color: #B54A14; }
 .light #gamespage .opt.on { color: #B54A14; }
-.light #banner .dots span.on { background: #B54A14; }
+.light #banner .dots span.on, .light #films .dots span.on { background: #B54A14; }
 .light .toggle::after { background: #584C6C; }
 .light .toggle.on::after { background: #FFFFFF; }
 /* Layout's drawing: the canvas's own lavenders for the small cards. */
@@ -113,7 +113,12 @@ FIXES = """
 .light #gallery .cell .now { background: rgba(255, 255, 255, 0.9); color: #B54A14; }
 /* On the photo: a light date pill and light dots, whatever the mode. */
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
-.light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.light #banner .dots span, .light #films .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+/* The films' text sits on the film's own backdrop, under a dark scrim: white in both modes. */
+.light #films .text, .light #films .notes .v { color: #FFFFFF; }
+.light #films .pill { background: rgba(0, 0, 0, 0.45); }
+.light #films .meta { color: rgba(255, 255, 255, 0.85); }
+.light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
 /* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */
 .light #shelfedit .etile.off:not(.focus) { opacity: 0.6; }   /* white names on faded tiles: 45% is too faint on white */
 .light #shelfedit .emenu { box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }

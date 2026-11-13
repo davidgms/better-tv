@@ -131,6 +131,18 @@ scenario('layout: games on the left at 40 / 60, one card, moves between them', a
   eq(await zone(), 'banner', 'down from the buttons: the only card');
 });
 
+scenario('films card without a key: its button opens the TMDB key, Back returns to it', async () => {
+  await load({ language: 'pt', panelL: 'films', panelR: 'games' });
+  yes(await ev(`!!document.querySelector('#films .nokey .add')`), 'the Adicionar chave button');
+  await ev(`${B}.state.zone='shelf'; ${B}.state.shelf=0; 1`);
+  await move(0, -1);
+  eq(await zone(), 'films', 'up from the first tile: the films');
+  await ok(500);
+  eq(await zone(), 'key', 'OK opens the key sheet');
+  await back(300);
+  eq(await zone(), 'films', 'Back: on the films again');
+});
+
 scenario('gallery: open, browse, menu, view, back', async () => {
   await load();
   await toBanner();
@@ -206,7 +218,7 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await move(0, 1, 300);
   eq(await ev(`document.querySelector('#settings .ptitle').textContent`), 'Seções', 'the pane shows Seções');
   eq(await ev(`[].map.call(document.querySelectorAll('#settings .pane .row.btn'),function(r){return r.childNodes[1].textContent})`),
-    ['Layout', 'Apps', 'Fotos', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
+    ['Layout', 'Apps', 'Fotos', 'Filmes', 'Próximos jogos', 'Clima', 'Cotações'], 'Seções: a button per home section');
   eq(await ev(`document.querySelectorAll('#settings .box > .title .sym').length`), 0, 'the title has no icon');
   await move(1, 0, 300);
   eq(await st(), ['settings', 2, true, 0], 'right goes into the rows');
@@ -233,6 +245,7 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await move(0, 1, 150);
   await move(0, 1, 150);
   await move(0, 1, 150);
+  await move(0, 1, 150);
   await ok(400);
   eq(await title(), 'Próximos jogos', 'the Próximos jogos button opens its rows, titled');
   eq(await st(), ['settings', 2, true, 0], 'on its first row');
@@ -244,13 +257,13 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   eq(await ev(`${B}.state.sub`), 'games', 'still in Próximos jogos');
   await back(400);
   eq(await ev(`${B}.state.sub`), '', 'Back: to the Seções buttons');
-  eq(await st(), ['settings', 2, true, 3], 'on the Próximos jogos button');
+  eq(await st(), ['settings', 2, true, 4], 'on the Próximos jogos button');
   await move(0, 1, 150);
   await ok(400);
   eq(await title(), 'Clima', 'Clima opens its rows');
   yes(/Mostrar o clima/.test(await focused()), 'its switch first, got ' + await focused());
   await move(-1, 0, 400);
-  eq(await st(), ['settings', 2, true, 4], 'left on the switch: back on the Clima button');
+  eq(await st(), ['settings', 2, true, 5], 'left on the switch: back on the Clima button');
   await back(300);
   await move(0, -1, 150);
   await move(0, -1, 300);   // Geral
@@ -382,6 +395,7 @@ scenario('favorites page: tree, esports group, keys row', async () => {
   await move(0, 1, 200);
   await move(0, 1, 300);   // Seções
   await ok(300);
+  await move(0, 1, 150);
   await move(0, 1, 150);
   await move(0, 1, 150);
   await move(0, 1, 150);
