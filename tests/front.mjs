@@ -237,7 +237,9 @@ scenario('settings: sections on the left, Seções rows on the right', async () 
   await ok(300);
   await move(0, 1, 300);   // Modo: a ‹ › row
   const words = (await keys()).match(/Mudar/g) || [];
-  eq(words.length, 2, 'a cycler: OK Mudar and ◀▶ Mudar, got ' + await keys());
+  eq(words.length, 1, 'a cycler: one Mudar, got ' + await keys());
+  eq(await ev(`[].map.call(document.querySelectorAll('#settings .box > .keys .prompt')[0].querySelectorAll('.kc'),function(k){return k.className})`),
+    ['kc', 'kc lr'], 'its prompt has both keycaps, OK and ◀▶');
   const mode = await ev(`Prefs.light()`);
   await ok(300);
   eq(await ev(`Prefs.light()`), !mode, 'OK changes it too');

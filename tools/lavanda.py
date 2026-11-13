@@ -112,6 +112,7 @@ FIXES = """
 .light #banner .info { background: rgba(255, 255, 255, 0.92); color: #1C1426; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .light #banner .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
 /* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */
+.light #shelfedit .etile.off:not(.focus) { opacity: 0.6; }   /* white names on faded tiles: 45% is too faint on white */
 .light #shelfedit .emenu { box-shadow: 0 10px 30px rgba(60, 30, 90, 0.25), inset 0 0 0 1px rgba(28, 20, 38, 0.13); }
 """.strip()
 

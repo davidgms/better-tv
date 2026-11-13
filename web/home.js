@@ -413,7 +413,11 @@
     bar.sig = sig;
     bar.innerHTML = '';
     if (all) sym('key_arrows', prompt(bar, 'all', all).firstChild);   // the 4 arrows, first: what moves the app
-    if (ok) prompt(bar, '', ok).firstChild.textContent = 'OK';
+    if (ok) {
+      var p = prompt(bar, '', ok);
+      p.firstChild.textContent = 'OK';
+      if (lr === ok) { sym('key_lr', p.insertBefore(el('span', 'kc lr'), p.lastChild)); lr = ''; }   // OK and ◀▶ do the same: one word
+    }
     if (lr) sym('key_lr', prompt(bar, 'lr', lr).firstChild);
     if (ud) sym('key_ud', prompt(bar, 'ud', ud).firstChild);
     if (back) sym('key_back', prompt(bar, 'back', back).firstChild);
@@ -3668,7 +3672,7 @@
     box.innerHTML = '';
     var title = el('div', 'title', box);
     sym('apps', title);
-    title.appendChild(document.createTextNode(tr('Shelf')));
+    title.appendChild(document.createTextNode(tr('section|Apps')));   // the Seções button's name
     var list = el('div', 'list', box), holder = el('div', 'egrid', list);
     editApps = e.rows;
     editShown = e.ids.length;
