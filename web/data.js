@@ -633,7 +633,8 @@ var Data = (function () {
     })();
   }
 
-  function fetchList(done) {
+  /** TMDB's discover terms for films on the TV's streaming apps: done(error, '&language=…&with_watch_providers=…'). */
+  function onApps(done) {
     tmdb('/watch/providers/movie?language=' + lang() + '&watch_region=' + REGION, function (err, res) {
       if (err) { done(err); return; }
       var ids = [];
@@ -642,9 +643,15 @@ var Data = (function () {
         if (s && usable(s[1])) ids.push(res.results[i].provider_id);
       }
       if (!ids.length) { done(new Error("none of the TV's streaming apps are on TMDB (or switched on in Picks from)")); return; }
-      var common = '&language=' + lang() + '&watch_region=' + REGION + '&with_watch_monetization_types=flatrate&include_adult=false'
+      done(null, '&language=' + lang() + '&watch_region=' + REGION + '&with_watch_monetization_types=flatrate&include_adult=false'
           + '&sort_by=popularity.desc&with_watch_providers=' + encodeURIComponent(ids.join('|'))
-          + (Prefs.hideAnimation() ? '&without_genres=' + ANIMATION : '');
+          + (Prefs.hideAnimation() ? '&without_genres=' + ANIMATION : ''));
+    });
+  }
+
+  function fetchList(done) {
+    onApps(function (err, common) {
+      if (err) { done(err); return; }
       var hot = [], fresh = [];
       tmdb('/trending/movie/week?language=' + lang(), function (e, r) {
         var candidates = [];
@@ -792,15 +799,17 @@ var Data = (function () {
     return n || null;
   }
 
-  function askNote(id) {
+  /** Asks MDBList for a film's notes, then done() (also when it failed). */
+  function askNote(id, done) {
+    done = done || function () {};
     noting[id] = true;
     get(MDB + '/tmdb/movie/' + id + '?apikey=' + encodeURIComponent(MKEY), {}, function (err, o) {
       delete noting[id];
-      if (err && !/HTTP 404/.test(err.message)) { notesFailedAt = Date.now(); return; }   // a bad key or no network: again in 10 min
+      if (err && !/HTTP 404/.test(err.message)) { notesFailedAt = Date.now(); done(); return; }   // a bad key or no network: again in 10 min
       var n = {at: Date.now()}, list = (o && o.ratings) || [];
       for (var i = 0; i < list.length; i++) {
         var r = list[i];
-        if (r.source === 'tomatoes' && r.value != null) n.rt = r.value;
+        if (r.source === 'tomatoes' && r.value != null) { n.rt = r.value; n.rtv = r.votes || 0; }
         else if (r.source === 'imdb' && r.value != null) n.imdb = r.value;
         else if (r.source === 'letterboxd' && r.score != null) n.lb = Math.round(r.score / 2) / 10;   // MDBList's 0-100: 80 is 4.0 stars
       }
@@ -812,7 +821,80 @@ var Data = (function () {
       }
       store('notes', notes);
       changed();
+      done();
     });
+  }
+
+  /** The notes of these films, asked one after the other (the ones missing, stale, or without RT's review count). */
+  function noteAll(films, done) {
+    each(films, function (p, next) {
+      var n = notes[p.id];
+      if (!MKEY || (n && fresh(n.at, NOTES_KEPT) && (n.rt == null || n.rtv != null))) next();
+      else askNote(p.id, next);
+    }, done);
+  }
+
+  // MARK: - Rotten Tomatoes card: Recentes (MDBList's list of the films Certified Fresh in the last 90 days, newest
+  // first) and Nos seus apps (TMDB's popular films of the last 3 years on the TV's apps, kept when RT gives them 75 %
+  // or more from 80 reviews or more). Each tab is asked at most once a day, only while the card shows it.
+
+  var RT_LIST = 14604, RT_ROWS = 8, rt = stored('rt') || {}, rtAsking = {}, rtFailedAt = {};   // tbotcotw/recent-certified-fresh
+
+  function rtFilm(id, title, date) {
+    return {id: id, kind: 'movie', title: title, year: (date || '').slice(0, 4), backdrop: '', poster: '', meta: '', app: null, detailed: false};
+  }
+
+  /** The films of the tab, newest first or best first, detailed (their app on the TV) with their notes. */
+  function rtFetch(tab) {
+    rtAsking[tab] = true;
+    function finish(films) {
+      delete rtAsking[tab];
+      if (films) { rt[tab] = {at: Date.now(), lang: I18N.lang, films: films}; store('rt', rt); } else rtFailedAt[tab] = Date.now();
+      changed();
+    }
+    function detailed(films) {
+      each(films, function (p, next) { details(p, function () { next(); }); }, function () {
+        finish(films.filter(function (p) { return p.detailed; }));
+      });
+    }
+    if (tab === 'recent') {
+      get(MDB + '/lists/' + RT_LIST + '/items?limit=100&apikey=' + encodeURIComponent(MKEY), {}, function (err, o) {
+        if (err) { finish(null); return; }
+        var today = day(0), films = ((o && o.movies) || []).filter(function (m) {   // not the ones still to come out
+          return m.ids && m.ids.tmdb && m.release_date && m.release_date <= today;
+        }).sort(function (a, b) { return (b.added_at || '') < (a.added_at || '') ? -1 : 1; }).slice(0, RT_ROWS).map(function (m) {   // the latest Certified Fresh first
+          return rtFilm(m.ids.tmdb, m.title, m.release_date);
+        });
+        noteAll(films, function () { detailed(films); });
+      });
+      return;
+    }
+    onApps(function (err, common) {
+      if (err) { finish(null); return; }
+      tmdb('/discover/movie?vote_count.gte=100&primary_release_date.gte=' + day(-3 * 365) + '&primary_release_date.lte=' + day(0) + common, function (e, r) {
+        if (e) { finish(null); return; }
+        // One page of 20, so at most 20 notes; it stops once RT_ROWS pass Certified Fresh's rule for wide releases
+        // (its top critics aren't checked).
+        var films = (r.results || []).map(function (o) { return rtFilm(o.id, o.title, o.release_date); }), passed = [], i = 0;
+        function good(p) { var n = notes[p.id]; return n && n.rt >= 75 && n.rtv >= 80; }
+        (function next() {
+          if (i >= films.length || passed.length >= RT_ROWS) {
+            detailed(passed.sort(function (a, b) { return notes[b.id].rt - notes[a.id].rt || (b.year > a.year ? 1 : -1); }));
+            return;
+          }
+          var p = films[i++];
+          noteAll([p], function () { if (good(p)) passed.push(p); next(); });
+        })();
+      });
+    });
+  }
+
+  /** A tab's films ('recent' or 'apps'): null until the first answer. Asks again after a day (10 min after a failure). */
+  function rtFilms(tab) {
+    var c = rt[tab];
+    if (KEY && MKEY && (!c || !fresh(c.at, 86400000) || c.lang !== I18N.lang) && !rtAsking[tab]
+        && !(rtFailedAt[tab] && fresh(rtFailedAt[tab], 10 * 60000))) rtFetch(tab);
+    return c ? c.films : null;
   }
 
   // MARK: - Formatting
@@ -1677,6 +1759,8 @@ var Data = (function () {
       return null;
     },
     film: film,
+    /** The Rotten Tomatoes card's films of a tab ('recent' or 'apps'), detailed; null while the first answer comes. */
+    rtFilms: rtFilms,
     /** Whether a Letterboxd user has a public diary: done(true), done(false) for none, done(null) when it couldn't ask. */
     checkFriend: function (user, done) {
       getXml(LB + encodeURIComponent(user) + '/rss/', function (err) { done(err ? (/HTTP 404/.test(err.message) ? false : null) : true); });

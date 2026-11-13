@@ -347,10 +347,10 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', LBX: 'lbx', LBF: 'lbf', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
+  var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', LBX: 'lbx', RTX: 'rtx', LBF: 'lbf', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, lrow: -1, ltab: 0, lbf: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, lrow: -1, ltab: 0, rrow: -1, rtab: 0, lbf: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY || z === Z.FILM || z === Z.LBF; }
@@ -373,7 +373,8 @@
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
     setClass($('banner'), 'focus', st.zone === Z.BANNER);
     setClass($('films'), 'focus', st.zone === Z.FILMS);
-    focusLbx();
+    focusList(lbx);
+    focusList(rtx);
     setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
     setClass(document.querySelector('#sports .favbtn'), 'focus', st.zone === Z.SPORTS && st.sport === 1);
     list = $('tiles').children;
@@ -531,7 +532,7 @@
 
   /** Each kind: its element and its focus zone. */
   var PANELS = {photos: {id: 'banner', zone: Z.BANNER}, films: {id: 'films', zone: Z.FILMS}, letterboxd: {id: 'lbx', zone: Z.LBX},
-    games: {id: 'sports', zone: Z.SPORTS}};
+    rottentomatoes: {id: 'rtx', zone: Z.RTX}, games: {id: 'sports', zone: Z.SPORTS}};
 
   /** The kinds shown, left to right: the saved ones, or the home as it always was (photos, then games). */
   function panelKinds() {
@@ -561,7 +562,8 @@
     if (kinds.indexOf('photos') >= 0) { bannerShown = null; renderBanner(); }
     if (kinds.indexOf('games') >= 0) { sportsShown = ''; renderSports(); }
     if (kinds.indexOf('films') >= 0) { filmsShown = null; renderFilms(); } else clearInterval(filmTimer);
-    if (kinds.indexOf('letterboxd') >= 0) { lbShown = null; renderLbx(); }
+    if (kinds.indexOf('letterboxd') >= 0) { lbx.shown = null; renderList(lbx); }
+    if (kinds.indexOf('rottentomatoes') >= 0) { rtx.shown = null; renderList(rtx); }
     var zones = panelZones(), all = [];
     for (k in PANELS) all.push(PANELS[k].zone);
     if (all.indexOf(st.zone) >= 0 && zones.indexOf(st.zone) < 0) st.zone = zones[0];
@@ -582,7 +584,8 @@
     if (!to) return false;
     st.zone = to;
     if (to === Z.SPORTS) st.sport = dx > 0 ? 1 : 0;
-    if (to === Z.LBX) st.lrow = Math.max(0, Math.min(st.lrow, lbItems.length - 1));
+    var c = listOf(to);
+    if (c) st[c.rowKey] = Math.max(0, Math.min(st[c.rowKey], c.items.length - 1));
     return true;
   }
 
@@ -1063,24 +1066,61 @@
     showFilm(dx);
   }
 
-  // MARK: - Letterboxd: two tabs, Em alta (TMDB's trending films, with their Letterboxd note) and Amigos (the friends'
-  // public diaries), four films each. The tabs take the focus first (focusing one picks it), then the rows.
+  // MARK: - List cards: Letterboxd and Rotten Tomatoes, two tabs each, four films a column. The tabs take the focus
+  // first (focusing one picks it), then the rows.
 
-  var LB_ROWS = 4, lbShown = null, lbItems = [], lbCols = 1;   // 2 columns of 4 when the card is 1100 px or wider
+  var LB_ROWS = 4;
 
-  /** The rows of the tab shown: {title, poster, lead, stars, tail, id, film (Em alta's, detailed)}. */
-  function lbRows(max) {
-    if (st.ltab === 0) {
+  /** Letterboxd: Em alta (TMDB's trending films, with their Letterboxd note) and Amigos (the friends' public diaries).
+   *  Rotten Tomatoes: Recentes (Certified Fresh lately) and Nos seus apps (well rated on the TV's apps). Each keeps
+   *  its tab and row in st, what it drew (shown), its rows (items) and its columns (2 of 4 from 1100 px wide). */
+  var lbx = {id: 'lbx', zone: Z.LBX, tabKey: 'ltab', rowKey: 'lrow', name: 'Letterboxd', tabs: function () { return [tr('lb|Trending'), tr('lb|Friends')]; },
+    rows: lbRows, empty: lbEmpty, shown: null, items: [], cols: 1};
+  var rtx = {id: 'rtx', zone: Z.RTX, tabKey: 'rtab', rowKey: 'rrow', name: 'Rotten Tomatoes', tabs: function () { return [tr('rt|Recent'), tr('rt|On your apps')]; },
+    rows: rtRows, empty: rtEmpty, shown: null, items: [], cols: 1};
+
+  function listOf(zone) { return zone === Z.LBX ? lbx : zone === Z.RTX ? rtx : null; }
+
+  /** The rows of the tab shown: {title, poster, lead, stars, tail, id, film (detailed) or entry (a friend's)}. */
+  function lbRows(tab, max) {
+    if (tab === 0) {
       return Data.trending().slice(0, max).map(function (p) {
-        var n = Data.note(p.id) || {}, app = p.app ? p.service || (Data.appFor(p.app) || {}).title : '';
+        var n = Data.note(p.id) || {};
         return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.lb != null ? '★ ' + Data.decimal(n.lb) : '',
-          tail: (n.lb != null ? ' · ' : '') + (app || tr('not on your apps')), id: p.id, film: p};
+          tail: (n.lb != null ? ' · ' : '') + appName(p), id: p.id, film: p};
       });
     }
-    if (!Prefs.lbFriends().length) return [];
     return Data.friendsFeed().slice(0, max).map(function (e) {
       return {title: e.title, poster: e.poster, lead: e.user + ' ', stars: starsText(e.stars), tail: ' · ' + ago(e.at), id: e.id, entry: e};
     });
+  }
+
+  /** What the tab says instead of its rows ('' when it has rows to show, or a skeleton while they come). */
+  function lbEmpty(tab) {
+    if (tab === 0 && !Data.hasKey()) return tr('Films need a free TMDB key');
+    if (tab === 1 && !Prefs.lbFriends().length) return trf('Add friends in {path}.', {path: [tr('Home Settings'), tr('Sections'), tr('Films')].join(' › ')});
+    return '';
+  }
+
+  /** "93% · 2024 · Prime Video" (without a % when RT has none). */
+  function rtRows(tab, max) {
+    return (Data.rtFilms(tab ? 'apps' : 'recent') || []).slice(0, max).map(function (p) {
+      var n = Data.note(p.id) || {};
+      return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.rt != null ? n.rt + '%' : '',
+        tail: (n.rt != null ? ' · ' : '') + (p.year ? p.year + ' · ' : '') + appName(p), id: p.id, film: p};
+    });
+  }
+
+  function rtEmpty(tab) {
+    if (!Data.hasKey()) return tr('Films need a free TMDB key');
+    if (!Data.hasMdbKey()) return tr('Rotten Tomatoes needs a free MDBList key');
+    var films = Data.rtFilms(tab ? 'apps' : 'recent');
+    return tab && films && !films.length ? tr('No films on your apps right now') : '';
+  }
+
+  /** The film's app on the TV, or "not on your apps". */
+  function appName(p) {
+    return (p.app ? p.service || (Data.appFor(p.app) || {}).title : '') || tr('not on your apps');
   }
 
   /** 4.5 → ★★★★½ */
@@ -1096,29 +1136,24 @@
     return days <= 0 ? tr('ago|today') : days === 1 ? tr('ago|yesterday') : plural('plural|one:{n} day ago|other:{n} days ago', days);
   }
 
-  function renderLbx() {
-    var box = $('lbx');
+  function renderList(c) {
+    var box = $(c.id);
     if (box.style.display === 'none') return;
-    var cols = box.offsetWidth >= 1100 ? 2 : 1, rows = Data.hasKey() || st.ltab === 1 ? lbRows(cols * LB_ROWS) : [], friends = Prefs.lbFriends().length;
-    var sig = JSON.stringify([st.ltab, Data.hasKey(), friends, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
-    if (sig === lbShown) return;
-    lbShown = sig;
-    lbItems = rows;
-    lbCols = cols;
+    var tab = st[c.tabKey], cols = box.offsetWidth >= 1100 ? 2 : 1, empty = c.empty(tab), rows = empty ? [] : c.rows(tab, cols * LB_ROWS);
+    var sig = JSON.stringify([tab, empty, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
+    if (sig === c.shown) return;
+    c.shown = sig;
+    c.items = rows;
+    c.cols = cols;
     box.innerHTML = '';
     var head = el('div', 'head', box);
-    el('div', 'name', head, 'Letterboxd');
-    [tr('lb|Trending'), tr('lb|Friends')].forEach(function (t, i) {
-      var tab = el('div', 'tab' + (st.ltab === i ? ' on' : ''), head, t);
-      hover(tab, Z.LBX, -1 - i);
+    el('div', 'name', head, c.name);
+    c.tabs().forEach(function (t, i) {
+      var node = el('div', 'tab' + (tab === i ? ' on' : ''), head, t);
+      hover(node, c.zone, -1 - i);
     });
-    if (st.ltab === 0 && !Data.hasKey()) {
-      el('div', 'empty', box, tr('Films need a free TMDB key'));
-    } else if (st.ltab === 1 && !friends) {
-      el('div', 'empty', box, trf('Add friends in {path}.', {path: [tr('Home Settings'), tr('Sections'), tr('Films')].join(' › ')}));
-    } else if (!rows.length) {
-      skeleton(box, true);
-    }
+    if (empty) el('div', 'empty', box, empty);
+    else if (!rows.length) skeleton(box, true);
     if (rows.length) skeleton(box, false);
     var colW = Math.floor((box.clientWidth - 60 - 40 * (cols - 1)) / cols), col = null;   // the card's 30 px padding each side
     rows.forEach(function (r, i) {
@@ -1130,48 +1165,56 @@
       var line = el('div', 'line', row, r.lead);
       if (r.stars) el('span', 'stars', line, r.stars);
       line.appendChild(document.createTextNode(r.tail));
-      hover(row, Z.LBX, i);
+      hover(row, c.zone, i);
     });
-    st.lrow = Math.min(st.lrow, rows.length - 1);
+    st[c.rowKey] = Math.min(st[c.rowKey], rows.length - 1);
     updateFocus();
   }
 
-  function focusLbx() {
-    var on = st.zone === Z.LBX, tabs = document.querySelectorAll('#lbx .tab'), rows = document.querySelectorAll('#lbx .row');
-    for (var i = 0; i < tabs.length; i++) setClass(tabs[i], 'focus', on && st.lrow === -1 - i);
-    for (var j = 0; j < rows.length; j++) setClass(rows[j], 'focus', on && st.lrow === j);
+  function focusList(c) {
+    var on = st.zone === c.zone, row = st[c.rowKey], tabs = document.querySelectorAll('#' + c.id + ' .tab'), rows = document.querySelectorAll('#' + c.id + ' .row');
+    for (var i = 0; i < tabs.length; i++) setClass(tabs[i], 'focus', on && row === -1 - i);
+    for (var j = 0; j < rows.length; j++) setClass(rows[j], 'focus', on && row === j);
+  }
+
+  /** A tab picked: it shows at once. */
+  function pickTab(c, tab) {
+    st[c.tabKey] = tab;
+    st[c.rowKey] = -1 - tab;
+    c.shown = null;
+    renderList(c);
   }
 
   /** Up and down: the tabs, then the rows of a column; left and right: the other tab or the other column, then the card
    *  beside. */
-  function moveLbx(dx, dy) {
-    var n = lbItems.length, tiles = $('tiles').children;
-    if (st.lrow < 0) {   // on a tab: -1 Em alta, -2 Amigos
+  function moveList(c, dx, dy) {
+    var n = c.items.length, tiles = $('tiles').children, row = st[c.rowKey], tab = st[c.tabKey];
+    if (row < 0) {   // on a tab: -1 the first, -2 the second
       if (dx) {
-        var to = -1 - st.ltab + (dx > 0 ? -1 : 1);
-        if (to === -1 || to === -2) { st.lrow = to; st.ltab = -1 - to; lbShown = null; renderLbx(); return; }
+        var to = -1 - tab + (dx > 0 ? -1 : 1);
+        if (to === -1 || to === -2) { pickTab(c, -1 - to); return; }
         besidePanel(dx);
       } else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
-      else if (dy > 0) { if (n) st.lrow = 0; else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); } }
+      else if (dy > 0) { if (n) st[c.rowKey] = 0; else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($(c.id))); } }
     } else if (dx) {
-      var other = st.lrow + dx * LB_ROWS;
-      if (lbCols > 1 && other >= 0 && Math.floor(other / LB_ROWS) < lbCols) st.lrow = Math.min(other, n - 1);
+      var other = row + dx * LB_ROWS;
+      if (c.cols > 1 && other >= 0 && Math.floor(other / LB_ROWS) < c.cols) st[c.rowKey] = Math.min(other, n - 1);
       else besidePanel(dx);
-    } else if (dy < 0) st.lrow = st.lrow % LB_ROWS ? st.lrow - 1 : -1 - st.ltab;
+    } else if (dy < 0) st[c.rowKey] = row % LB_ROWS ? row - 1 : -1 - tab;
     else if (dy > 0) {
-      if (st.lrow % LB_ROWS < LB_ROWS - 1 && st.lrow < n - 1) st.lrow++;
-      else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); }
+      if (row % LB_ROWS < LB_ROWS - 1 && row < n - 1) st[c.rowKey]++;
+      else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($(c.id))); }
     }
     updateFocus();
   }
 
   /** OK on a row: its film's sheet (a friend's film is looked up first: one TMDB request). */
-  function activateLbx() {
-    var r = lbItems[st.lrow];
-    if (st.lrow < 0 || !r) return;
+  function activateList(c) {
+    var r = c.items[st[c.rowKey]];
+    if (st[c.rowKey] < 0 || !r) return;
     if (r.film) { openFilm(r.film); return; }
     if (!Data.hasKey()) { openKey('tmdb'); return; }
-    Data.film(r.id, r.title, function (p) { if (p && st.zone === Z.LBX) openFilm(p); });
+    Data.film(r.id, r.title, function (p) { if (p && st.zone === c.zone) openFilm(p); });
   }
 
   // MARK: - Letterboxd friends (Seções › Filmes): a field to add a username, then each friend with Remover
@@ -3430,7 +3473,7 @@
     ];
   }
 
-  function panelName(kind) { return {photos: tr('Photos'), films: tr('Films'), letterboxd: 'Letterboxd', games: tr('Next games')}[kind]; }
+  function panelName(kind) { return {photos: tr('Photos'), films: tr('Films'), letterboxd: 'Letterboxd', rottentomatoes: 'Rotten Tomatoes', games: tr('Next games')}[kind]; }
 
   /** Under Layout's rows: how the home looks, the cards drawn small with their names and shares. */
   function layoutDrawing(pane) {
@@ -3441,7 +3484,9 @@
     el('div', 'bar top', mini);
     el('div', 'bar shelf', mini);
     kinds.forEach(function (k, i) {
-      var c = el('div', 'card' + (i ? '' : ' first'), mini, panelName(k) + ' · ' + (i ? 100 - pct : pct) + '%');
+      var c = el('div', 'card' + (i ? '' : ' first'), mini);
+      el('div', '', c, panelName(k));
+      el('div', '', c, (i ? 100 - pct : pct) + '%');
       c.style.left = (i ? 26 + wl + 6 : 26) + 'px';
       c.style.width = (kinds.length === 1 ? 588 : i ? 588 - wl - 6 : wl - 6) + 'px';
     });
@@ -4424,7 +4469,8 @@
         activateFilm();
         return;
       case Z.LBX:
-        activateLbx();
+      case Z.RTX:
+        activateList(listOf(st.zone));
         return;
       case Z.LBF:
         activateFriends();
@@ -4486,9 +4532,10 @@
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
           else st.zone = panelAbove(centerX(tiles[st.shelf]));   // the card above it
-          if (st.zone === Z.LBX) {   // from below: the last row of the column above
-            var right = lbCols > 1 && lbItems.length > LB_ROWS && centerX(tiles[st.shelf]) > centerX($('lbx'));
-            st.lrow = lbItems.length ? Math.min(lbItems.length, right ? 2 * LB_ROWS : LB_ROWS) - 1 : -1 - st.ltab;
+          var lc = listOf(st.zone);
+          if (lc) {   // from below: the last row of the column above
+            var right = lc.cols > 1 && lc.items.length > LB_ROWS && centerX(tiles[st.shelf]) > centerX($(lc.id));
+            st[lc.rowKey] = lc.items.length ? Math.min(lc.items.length, right ? 2 * LB_ROWS : LB_ROWS) - 1 : -1 - st[lc.tabKey];
           }
         }
         break;
@@ -4506,7 +4553,8 @@
         else if (dy > 0 && shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('films'))); }
         break;
       case Z.LBX:
-        moveLbx(dx, dy);
+      case Z.RTX:
+        moveList(listOf(st.zone), dx, dy);
         return;
       case Z.LBF:
         if (dy) st.lbf = Math.max(0, Math.min(Prefs.lbFriends().length, st.lbf + dy));
@@ -4551,7 +4599,8 @@
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
           else st.zone = panelZones()[panelZones().length - 1];   // the card under the buttons
-          if (st.zone === Z.LBX) st.lrow = -1 - st.ltab;   // from above: its tab
+          var tc = listOf(st.zone);
+          if (tc) st[tc.rowKey] = -1 - st[tc.tabKey];   // from above: its tab
         }
         break;
       case Z.DRAWER:
@@ -4643,7 +4692,7 @@
       else if (zone === Z.APPS) st.grid = index;
       else if (zone === Z.SPORTS) st.sport = index;
       else if (zone === Z.FILM) st.frow = index;
-      else if (zone === Z.LBX) { if (index < 0 && -1 - index !== st.ltab) { st.ltab = -1 - index; lbShown = null; st.zone = zone; st.lrow = index; renderLbx(); return; } st.lrow = index; }
+      else if (listOf(zone)) { var hc = listOf(zone); if (index < 0 && -1 - index !== st[hc.tabKey]) { st.zone = zone; pickTab(hc, -1 - index); return; } st[hc.rowKey] = index; }
       else if (zone === Z.LBF) st.lbf = index;
       else if (zone === Z.SPORTSET) st.srow = index;
       else if (zone === Z.GAMES) {   // -6 Try again, -5 the tree, -4 the ?, -3 the day, -2 the star, -1 the search, 0 on
@@ -4988,7 +5037,8 @@
     renderStatus();
     renderSports();
     renderFilms();
-    renderLbx();
+    renderList(lbx);
+    renderList(rtx);
     renderCards();
     renderPanels();
     checkNight();
