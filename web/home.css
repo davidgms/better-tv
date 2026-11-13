@@ -661,8 +661,8 @@ html, body, #sky { background: #0E0D10; }
 #banner, #sports { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 #banner .empty { color: #A9A5B0; }
 #banner .info { border-radius: 6px; background: rgba(14, 13, 16, 0.72); color: #EDEBF0; }
-#banner .dots { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 1; text-align: center; }
-#banner .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px; background: rgba(237, 235, 240, 0.4); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); -webkit-transition: width 0.3s; transition: width 0.3s; }
+#banner .dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 1; height: 10px; font-size: 0; text-align: center; }
+#banner .dots span { display: inline-block; width: 10px; height: 10px; margin: 0 5px; border-radius: 5px; background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); -webkit-transition: width 0.3s; transition: width 0.3s; }
 #banner .dots span.on { width: 32px; background: #F08A4B; }
 
 #sports .head { color: #EDEBF0; }
@@ -786,6 +786,20 @@ html, body, #sky { background: #0E0D10; }
 #settings .divider { position: absolute; left: 500px; top: 102px; bottom: 76px; width: 1px; background: #3A3740; }
 #settings .pane { position: absolute; left: 531px; top: 102px; width: 919px; bottom: 76px; }
 #settings .pane .list { height: 665px; }
+/* Layout's drawing under its rows: the home small, its cards with their names and shares. */
+#settings .drawing { position: absolute; left: 24px; top: 382px; }
+#settings .drawing .head, #settings .drawing .note { font-size: 22px; font-weight: 600; color: #A9A5B0; }
+#settings .drawing .note { margin-top: 12px; font-weight: 500; }
+#settings .drawing .mini { position: relative; width: 640px; height: 220px; margin-top: 12px; border-radius: 10px; background: #201E24; }
+#settings .drawing .bar { position: absolute; height: 18px; border-radius: 5px; background: #34303D; }
+#settings .drawing .bar.top { left: 26px; top: 18px; width: 120px; }
+#settings .drawing .bar.shelf { left: 150px; top: 180px; width: 340px; height: 22px; }
+#settings .drawing .card {
+  position: absolute; top: 52px; height: 110px; line-height: 110px; border-radius: 6px; background: #34303D; color: #EDEBF0;
+  font-size: 20px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 0 8px; -webkit-box-sizing: border-box; box-sizing: border-box;
+}
+#settings .drawing .card.first { background: #5A4636; color: #FFFFFF; }
 #settings .ptitle, #shelfedit.sheet.inpane .box > .title, #langpick.sheet.inpane .box > .title, #citypick.sheet.inpane .box > .title,
 #about.sheet.inpane .box > .title, #photopick.sheet.inpane .box > .title, #sportspick.sheet.inpane .box > .title {
   height: 30px; line-height: 30px; padding: 0 0 12px; margin: 0 0 14px; border-bottom: 1px solid #3A3740;
@@ -1273,7 +1287,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #banner, .light #sports { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #banner .empty { color: #3A2F4A; }
 .light #banner .info { background: rgba(14, 13, 16, 0.72); color: #1C1426; }
-.light #banner .dots span { background: rgba(28, 20, 38, 0.25); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
+.light #banner .dots span { background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
 .light #banner .dots span.on { background: #D9581C; }
 .light #sports .head { color: #1C1426; }
 .light #sports .empty { color: #3A2F4A; }
@@ -1331,6 +1345,11 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #settings .pane .row.btn.focus > .sym { color: #1C1426; }
 .light #settings .pane .row.btn .value { color: #3A2F4A; }
 .light #settings .divider { background: rgba(28, 20, 38, 0.13); }
+.light #settings .drawing .head, .light #settings .drawing .note { color: #3A2F4A; }
+.light #settings .drawing .mini { background: #ECE4F8; }
+.light #settings .drawing .bar { background: #ECE2F8; }
+.light #settings .drawing .card { background: #ECE2F8; color: #1C1426; }
+.light #settings .drawing .card.first { background: #5A4636; color: #FFFFFF; }
 .light #settings .ptitle, .light #shelfedit.sheet.inpane .box > .title, .light #langpick.sheet.inpane .box > .title, .light #citypick.sheet.inpane .box > .title, .light #about.sheet.inpane .box > .title, .light #photopick.sheet.inpane .box > .title, .light #sportspick.sheet.inpane .box > .title { border-bottom: 1px solid rgba(28, 20, 38, 0.13); color: #3A2F4A; }
 .light #shelfedit.sheet.inpane, .light #langpick.sheet.inpane, .light #citypick.sheet.inpane, .light #about.sheet.inpane, .light #photopick.sheet.inpane, .light #sportspick.sheet.inpane { background: transparent; }
 .light #shelfedit.sheet.inpane .box, .light #langpick.sheet.inpane .box, .light #citypick.sheet.inpane .box, .light #about.sheet.inpane .box, .light #photopick.sheet.inpane .box, .light #sportspick.sheet.inpane .box { background: transparent; box-shadow: none; }
@@ -1505,6 +1524,9 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #banner .dots span.on { background: #B54A14; }
 .light .toggle::after { background: #584C6C; }
 .light .toggle.on::after { background: #FFFFFF; }
+/* Layout's drawing: the canvas's own lavenders for the small cards. */
+.light #settings .drawing .bar, .light #settings .drawing .card { background: #D9CBEE; }
+.light #settings .drawing .card.first { background: #7A5A8E; color: #FFFFFF; }
 /* The drawer is a page of its own: no black film over the light page when it opens. */
 .light.night.drawer-open #sky .lift { opacity: 0; }
 /* Sheets' own text was white; a typed field's too. */
