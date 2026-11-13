@@ -143,6 +143,19 @@ scenario('films card without a key: its button opens the TMDB key, Back returns 
   eq(await zone(), 'films', 'Back: on the films again');
 });
 
+scenario('Letterboxd card: tabs take the focus, Amigos without friends says where to add them', async () => {
+  await load({ language: 'pt', panelL: 'photos', panelR: 'letterboxd' });
+  await ev(`${B}.state.zone='top'; ${B}.state.top=6; 1`);
+  await move(0, 1);
+  eq([await zone(), await ev(`${B}.state.lrow`)], ['lbx', -1], 'down from the buttons: the Em alta tab');
+  await move(1, 0);
+  eq([await ev(`${B}.state.ltab`), await ev(`document.querySelector('#lbx .tab.on').textContent`)], [1, 'Amigos'], 'right: Amigos, picked');
+  yes(/Ajustes › Seções › Filmes/.test(await ev(`document.querySelector('#lbx .empty').textContent`)), 'where to add friends');
+  await move(-1, 0);
+  await move(-1, 0);
+  eq(await zone(), 'banner', 'left past Em alta: the photos');
+});
+
 scenario('gallery: open, browse, menu, view, back', async () => {
   await load();
   await toBanner();
