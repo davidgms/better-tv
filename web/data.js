@@ -873,13 +873,18 @@ var Data = (function () {
       if (err) { finish(null); return; }
       tmdb('/discover/movie?vote_count.gte=100&primary_release_date.gte=' + day(-3 * 365) + '&primary_release_date.lte=' + day(0) + common, function (e, r) {
         if (e) { finish(null); return; }
-        var films = (r.results || []).map(function (o) { return rtFilm(o.id, o.title, o.release_date); });
-        noteAll(films, function () {
-          detailed(films.filter(function (p) {   // Certified Fresh's rule for wide releases (its top critics aren't checked)
-            var n = notes[p.id];
-            return n && n.rt >= 75 && n.rtv >= 80;
-          }).sort(function (a, b) { return notes[b.id].rt - notes[a.id].rt || (b.year > a.year ? 1 : -1); }).slice(0, RT_ROWS));
-        });
+        // One page of 20, so at most 20 notes; it stops once RT_ROWS pass Certified Fresh's rule for wide releases
+        // (its top critics aren't checked).
+        var films = (r.results || []).map(function (o) { return rtFilm(o.id, o.title, o.release_date); }), passed = [], i = 0;
+        function good(p) { var n = notes[p.id]; return n && n.rt >= 75 && n.rtv >= 80; }
+        (function next() {
+          if (i >= films.length || passed.length >= RT_ROWS) {
+            detailed(passed.sort(function (a, b) { return notes[b.id].rt - notes[a.id].rt || (b.year > a.year ? 1 : -1); }));
+            return;
+          }
+          var p = films[i++];
+          noteAll([p], function () { if (good(p)) passed.push(p); next(); });
+        })();
       });
     });
   }

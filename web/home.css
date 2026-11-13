@@ -799,10 +799,10 @@ html, body, #sky { background: #0E0D10; }
 #settings .drawing .bar.top { left: 26px; top: 18px; width: 120px; }
 #settings .drawing .bar.shelf { left: 150px; top: 180px; width: 340px; height: 22px; }
 #settings .drawing .card {
-  position: absolute; top: 52px; height: 110px; line-height: 110px; border-radius: 6px; background: #34303D; color: #EDEBF0;
-  font-size: 20px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  padding: 0 8px; -webkit-box-sizing: border-box; box-sizing: border-box;
+  position: absolute; top: 52px; height: 110px; line-height: 30px; border-radius: 6px; background: #34303D; color: #EDEBF0;
+  font-size: 20px; font-weight: 600; text-align: center; padding: 25px 8px 0; -webkit-box-sizing: border-box; box-sizing: border-box;
 }
+#settings .drawing .card div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* the name, then its % */
 #settings .drawing .card.first { background: #5A4636; color: #FFFFFF; }
 #settings .ptitle, #shelfedit.sheet.inpane .box > .title, #langpick.sheet.inpane .box > .title, #citypick.sheet.inpane .box > .title, #lbfriends.sheet.inpane .box > .title,
 #about.sheet.inpane .box > .title, #photopick.sheet.inpane .box > .title, #sportspick.sheet.inpane .box > .title {

@@ -26,5 +26,9 @@ and TMDB. Decided on 2026-11-13.
 - Each tab only while the card is in the layout and the tab is picked, at most once a day (kept in `btv.rt`).
 - RT % per film with `GET /tmdb/movie/{id}` (the films card's notes, kept a week). MDBList's batch call
   (`POST /tmdb/movie`, 200 films) would be one request, but its CORS preflight answers 405, so the TV's page can't use it.
-- A day's worst case: Recentes 1 MDBList list + 8 notes + 8 TMDB details; Nos seus apps 2 TMDB + 20 notes + 8 TMDB
-  details. Notes are shared with the films card and stay a week, so most days ask far fewer.
+- Nos seus apps asks the notes one film at a time and stops once 8 films pass, so at most 20 notes (one discover
+  page) per refresh.
+- Worst case of MDBList calls a day, with no notes in the cache: Recentes 1 list + 8 notes, Nos seus apps 20 notes:
+  29. With a failing network, the list is tried again every 10 minutes (144 a day at most) and the notes stop for 10
+  minutes after a failure. MDBList's free key allows 1,000 calls a day; the films card adds about 2 notes per film shown.
+  Notes are kept a week and shared with the films card, so most days ask far fewer.

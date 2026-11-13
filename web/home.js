@@ -3484,7 +3484,9 @@
     el('div', 'bar top', mini);
     el('div', 'bar shelf', mini);
     kinds.forEach(function (k, i) {
-      var c = el('div', 'card' + (i ? '' : ' first'), mini, panelName(k) + ' · ' + (i ? 100 - pct : pct) + '%');
+      var c = el('div', 'card' + (i ? '' : ' first'), mini);
+      el('div', '', c, panelName(k));
+      el('div', '', c, (i ? 100 - pct : pct) + '%');
       c.style.left = (i ? 26 + wl + 6 : 26) + 'px';
       c.style.width = (kinds.length === 1 ? 588 : i ? 588 - wl - 6 : wl - 6) + 'px';
     });
