@@ -1066,18 +1066,19 @@
   // MARK: - Letterboxd: two tabs, Em alta (TMDB's trending films, with their Letterboxd note) and Amigos (the friends'
   // public diaries), four films each. The tabs take the focus first (focusing one picks it), then the rows.
 
-  var LB_ROWS = 4, lbShown = null, lbItems = [];
+  var LB_ROWS = 4, lbShown = null, lbItems = [], lbCols = 1;   // 2 columns of 4 when the card is 1100 px or wider
 
   /** The rows of the tab shown: {title, poster, lead, stars, tail, id, film (Em alta's, detailed)}. */
-  function lbRows() {
+  function lbRows(max) {
     if (st.ltab === 0) {
-      return Data.trending().slice(0, LB_ROWS).map(function (p) {
+      return Data.trending().slice(0, max).map(function (p) {
         var n = Data.note(p.id) || {}, app = p.app ? p.service || (Data.appFor(p.app) || {}).title : '';
         return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.lb != null ? '★ ' + Data.decimal(n.lb) : '',
           tail: (n.lb != null ? ' · ' : '') + (app || tr('not on your apps')), id: p.id, film: p};
       });
     }
-    return Data.friendsFeed().slice(0, LB_ROWS).map(function (e) {
+    if (!Prefs.lbFriends().length) return [];
+    return Data.friendsFeed().slice(0, max).map(function (e) {
       return {title: e.title, poster: e.poster, lead: e.user + ' ', stars: starsText(e.stars), tail: ' · ' + ago(e.at), id: e.id, entry: e};
     });
   }
@@ -1098,11 +1099,12 @@
   function renderLbx() {
     var box = $('lbx');
     if (box.style.display === 'none') return;
-    var rows = Data.hasKey() || st.ltab === 1 ? lbRows() : [], friends = Prefs.lbFriends().length;
-    var sig = JSON.stringify([st.ltab, Data.hasKey(), friends, I18N.lang, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
+    var cols = box.offsetWidth >= 1100 ? 2 : 1, rows = Data.hasKey() || st.ltab === 1 ? lbRows(cols * LB_ROWS) : [], friends = Prefs.lbFriends().length;
+    var sig = JSON.stringify([st.ltab, Data.hasKey(), friends, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
     if (sig === lbShown) return;
     lbShown = sig;
     lbItems = rows;
+    lbCols = cols;
     box.innerHTML = '';
     var head = el('div', 'head', box);
     el('div', 'name', head, 'Letterboxd');
@@ -1118,8 +1120,10 @@
       skeleton(box, true);
     }
     if (rows.length) skeleton(box, false);
+    var colW = Math.floor((box.clientWidth - 60 - 40 * (cols - 1)) / cols), col = null;   // the card's 30 px padding each side
     rows.forEach(function (r, i) {
-      var row = el('div', 'row', box);
+      if (i % LB_ROWS === 0) { col = el('div', 'col', box); col.style.width = colW + 'px'; }
+      var row = el('div', 'row', col);
       var poster = el('div', 'poster', row);
       if (r.poster) poster.style.backgroundImage = 'url("' + r.poster + '")';
       el('div', 'title', row, r.title);
@@ -1138,7 +1142,8 @@
     for (var j = 0; j < rows.length; j++) setClass(rows[j], 'focus', on && st.lrow === j);
   }
 
-  /** Up and down: the tabs, then the rows; left and right: the other tab, or past the tabs and the rows, the card beside. */
+  /** Up and down: the tabs, then the rows of a column; left and right: the other tab or the other column, then the card
+   *  beside. */
   function moveLbx(dx, dy) {
     var n = lbItems.length, tiles = $('tiles').children;
     if (st.lrow < 0) {   // on a tab: -1 Em alta, -2 Amigos
@@ -1148,10 +1153,13 @@
         besidePanel(dx);
       } else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
       else if (dy > 0) { if (n) st.lrow = 0; else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); } }
-    } else if (dx) besidePanel(dx);
-    else if (dy < 0) st.lrow = st.lrow ? st.lrow - 1 : -1 - st.ltab;
+    } else if (dx) {
+      var other = st.lrow + dx * LB_ROWS;
+      if (lbCols > 1 && other >= 0 && Math.floor(other / LB_ROWS) < lbCols) st.lrow = Math.min(other, n - 1);
+      else besidePanel(dx);
+    } else if (dy < 0) st.lrow = st.lrow % LB_ROWS ? st.lrow - 1 : -1 - st.ltab;
     else if (dy > 0) {
-      if (st.lrow < n - 1) st.lrow++;
+      if (st.lrow % LB_ROWS < LB_ROWS - 1 && st.lrow < n - 1) st.lrow++;
       else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($('lbx'))); }
     }
     updateFocus();
@@ -4478,7 +4486,10 @@
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
           else st.zone = panelAbove(centerX(tiles[st.shelf]));   // the card above it
-          if (st.zone === Z.LBX) st.lrow = lbItems.length ? lbItems.length - 1 : -1 - st.ltab;   // from below: its last row
+          if (st.zone === Z.LBX) {   // from below: the last row of the column above
+            var right = lbCols > 1 && lbItems.length > LB_ROWS && centerX(tiles[st.shelf]) > centerX($('lbx'));
+            st.lrow = lbItems.length ? Math.min(lbItems.length, right ? 2 * LB_ROWS : LB_ROWS) - 1 : -1 - st.ltab;
+          }
         }
         break;
       case Z.RECENT:   // on the shelf's row, left of the apps

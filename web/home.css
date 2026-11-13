@@ -1211,13 +1211,15 @@ html, body, #sky { background: #0E0D10; }
 }
 #lbx .tab.on { background: #3A1E10; border-color: #C8561E; }
 #lbx .tab.focus::after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 11px; border: 3px solid #E86A2C; }
+#lbx .col { display: inline-block; vertical-align: top; }
+#lbx .col + .col { margin-left: 40px; }
 #lbx .row { position: relative; height: 106px; margin-top: 6px; border-radius: 7px; }
 #lbx .row.focus { background: #34303D; }
 #lbx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
 #lbx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
 #lbx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lbx .row .line { position: absolute; left: 88px; right: 14px; top: 60px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#lbx .empty { margin: 150px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
+#lbx .empty { margin: 170px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
 #about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
 #filmsheet .box > .keys { position: absolute; left: 44px; right: 44px; bottom: 26px; }
 
