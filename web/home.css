@@ -597,6 +597,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #sports .team .name.roll span { display: inline-block; }
 #sports.still .team .name.roll span, #sports.under .team .name.roll span { -webkit-animation-play-state: paused; animation-play-state: paused; }
 #sports .league { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Under 600 px wide (Layout): a team per line, its name ending in "…", no "×" and no league; the row keeps its height. */
+#sports.narrow .teams { height: 72px; padding-top: 10px; white-space: normal; }
+#sports.narrow .teams i, #sports.narrow .league { display: none; }
+#sports.narrow .team { display: block; height: 34px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Loading placeholders: a dark shape with a soft light sweeping across. */
 .skel { overflow: hidden; color: transparent !important; }
@@ -787,7 +791,7 @@ html, body, #sky { background: #0E0D10; }
 #settings .pane { position: absolute; left: 531px; top: 102px; width: 919px; bottom: 76px; }
 #settings .pane .list { height: 665px; }
 /* Layout's drawing under its rows: the home small, its cards with their names and shares. */
-#settings .drawing { position: absolute; left: 24px; top: 382px; }
+#settings .drawing { position: absolute; left: 24px; }
 #settings .drawing .head, #settings .drawing .note { font-size: 22px; font-weight: 600; color: #A9A5B0; }
 #settings .drawing .note { margin-top: 12px; font-weight: 500; }
 #settings .drawing .mini { position: relative; width: 640px; height: 220px; margin-top: 12px; border-radius: 10px; background: #201E24; }

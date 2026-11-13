@@ -546,7 +546,8 @@
       e.style.display = i < 0 ? 'none' : '';
       if (i < 0) continue;
       e.style.left = (i ? 76 + wl + 36 : 76) + 'px';
-      e.style.width = (i ? 1732 - wl : wl) + 'px';
+      e.style.width = (kinds.length === 1 ? 1768 : i ? 1732 - wl : wl) + 'px';
+      setClass(e, 'narrow', parseInt(e.style.width, 10) < 600);   // games: a team per line, no league
     }
     if (kinds.indexOf('photos') >= 0) { bannerShown = null; renderBanner(); }
     if (kinds.indexOf('games') >= 0) { sportsShown = ''; renderSports(); }
@@ -2513,7 +2514,7 @@
   function fitTeams(row) {
     var teams = row.querySelector('.teams'), names = teams ? teams.querySelectorAll('.name') : [];
     if (!teams) return;
-    if (row.className === 'game') rollTeams(row);   // the home card: long names roll instead
+    if (row.className === 'game') { if (!hasClass($('sports'), 'narrow')) rollTeams(row); }   // the home card: long names roll instead (narrow: "…")
     else if (names.length < 2) return;   // a race: its name, the CSS ellipsis
     else squeeze(teams, names);
     var imgs = teams.querySelectorAll('img');
@@ -3029,6 +3030,7 @@
   /** Under Layout's rows: how the home looks, the cards drawn small with their names and shares. */
   function layoutDrawing(pane) {
     var kinds = panelKinds(), pct = kinds.length === 2 ? Prefs.split() : 100, box = el('div', 'drawing', pane);
+    box.style.top = 80 + rowsNow.length * 78 + 'px';   // right under the last row
     el('div', 'head', box, tr('How it looks'));
     var mini = el('div', 'mini', box), wl = Math.round(588 * pct / 100);
     el('div', 'bar top', mini);
@@ -3038,7 +3040,7 @@
       c.style.left = (i ? 26 + wl + 6 : 26) + 'px';
       c.style.width = (kinds.length === 1 ? 588 : i ? 588 - wl - 6 : wl - 6) + 'px';
     });
-    el('div', 'note', box, tr('60 / 40 is the size it always had.'));
+    if (kinds.length === 2) el('div', 'note', box, tr('60 / 40 is the size it always had.'));
   }
 
   /** A Seções button's rows (Layout, Próximos jogos, Clima, Cotações) in the pane, its name as the pane's title. */
