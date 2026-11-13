@@ -529,7 +529,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #clock { display: block; }
 #clock .date { display: inline-block; margin: 0 0 0 24px; vertical-align: 12px; }
 
-#banner, #sports, #films, #lbx {
+#banner, #sports, #films, #lbx, #rtx {
   position: absolute;
   top: 236px;
   height: 548px;
@@ -662,7 +662,7 @@ html, body, #sky { background: #0E0D10; }
 .round.focus::after, .key.focus::after, #sports .more.focus::after { opacity: 1; }
 
 /* The photos and the games: cards a step above the background, with a faint edge. */
-#banner, #sports, #films, #lbx { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+#banner, #sports, #films, #lbx, #rtx { background: #17161A; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 #banner .empty { color: #A9A5B0; }
 #banner .info { border-radius: 6px; background: rgba(14, 13, 16, 0.72); color: #EDEBF0; }
 #banner .dots, #films .dots { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 1; height: 10px; font-size: 0; text-align: center; }
@@ -701,8 +701,8 @@ html, body, #sky { background: #0E0D10; }
 /* The drawer as its own page: the header stays; the photos, games and apps go. */
 .drawer-open #home { -webkit-transform: none; transform: none; }
 .drawer-open #top { opacity: 1; }
-#banner, #sports, #films, #lbx, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
-.drawer-open #banner, .drawer-open #sports, .drawer-open #films, .drawer-open #lbx, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
+#banner, #sports, #films, #lbx, #rtx, #tiles, #recent, #shelfsep, #platter { -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
+.drawer-open #banner, .drawer-open #sports, .drawer-open #films, .drawer-open #lbx, .drawer-open #rtx, .drawer-open #tiles, .drawer-open #recent, .drawer-open #shelfsep, .drawer-open #platter {
   opacity: 0; pointer-events: none;
 }
 #drawer .row-title { top: 236px; }
@@ -1199,27 +1199,27 @@ html, body, #sky { background: #0E0D10; }
 #filmsheet .credits { position: absolute; left: 44px; right: 44px; top: 700px; font-size: 20px; font-weight: 500; color: #97939F; }
 #filmsheet .syn.short { max-height: 108px; }
 #filmsheet .friend { position: absolute; left: 344px; top: 384px; right: 44px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#filmsheet .friend .stars, #lbx .row .stars { color: #F08A4B; }
+#filmsheet .friend .stars, #lbx .row .stars, #rtx .row .stars { color: #F08A4B; }
 
 /* MARK: - Letterboxd (Layout): its name and two tabs, then four films (a small poster, the title, a muted line). */
-#lbx { padding: 26px 30px; -webkit-box-sizing: border-box; box-sizing: border-box; }
-#lbx .head { position: relative; height: 56px; white-space: nowrap; text-align: right; }
-#lbx .head .name { position: absolute; left: 0; top: 0; right: 260px; line-height: 56px; text-align: left; font-size: 26px; font-weight: 600; color: #EDEBF0; overflow: hidden; text-overflow: ellipsis; }
-#lbx .tab {
+#lbx, #rtx { padding: 26px 30px; -webkit-box-sizing: border-box; box-sizing: border-box; }
+#lbx .head, #rtx .head { position: relative; height: 56px; white-space: nowrap; text-align: right; }
+#lbx .head .name, #rtx .head .name { position: absolute; left: 0; top: 0; right: 260px; line-height: 56px; text-align: left; font-size: 26px; font-weight: 600; color: #EDEBF0; overflow: hidden; text-overflow: ellipsis; }
+#lbx .tab, #rtx .tab {
   position: relative; display: inline-block; height: 48px; line-height: 44px; margin: 4px 0 0 12px; padding: 0 20px; border-radius: 8px;
   border: 2px solid transparent; -webkit-box-sizing: border-box; box-sizing: border-box; font-size: 23px; font-weight: 600; background: #201E24; color: #EDEBF0;
 }
-#lbx .tab.on { background: #3A1E10; border-color: #C8561E; }
-#lbx .tab.focus::after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 11px; border: 3px solid #E86A2C; }
-#lbx .col { display: inline-block; vertical-align: top; }
-#lbx .col + .col { margin-left: 40px; }
-#lbx .row { position: relative; height: 106px; margin-top: 6px; border-radius: 7px; }
-#lbx .row.focus { background: #34303D; }
-#lbx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
-#lbx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
-#lbx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#lbx .row .line { position: absolute; left: 88px; right: 14px; top: 60px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#lbx .empty { margin: 170px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
+#lbx .tab.on, #rtx .tab.on { background: #3A1E10; border-color: #C8561E; }
+#lbx .tab.focus::after, #rtx .tab.focus::after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 11px; border: 3px solid #E86A2C; }
+#lbx .col, #rtx .col { display: inline-block; vertical-align: top; }
+#lbx .col + .col, #rtx .col + .col { margin-left: 40px; }
+#lbx .row, #rtx .row { position: relative; height: 106px; margin-top: 6px; border-radius: 7px; }
+#lbx .row.focus, #rtx .row.focus { background: #34303D; }
+#lbx .row.focus::after, #rtx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
+#lbx .row .poster, #rtx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
+#lbx .row .title, #rtx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbx .row .line, #rtx .row .line { position: absolute; left: 88px; right: 14px; top: 60px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbx .empty, #rtx .empty { margin: 170px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
 #about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
 #filmsheet .box > .keys { position: absolute; left: 44px; right: 44px; bottom: 26px; }
 
@@ -1360,7 +1360,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .round .dot.warn { background: #9A6200; }
 .light .round .dot.down { background: #C8261D; }
 .light .round::after, .light .key::after, .light #sports .more::after { border: 3px solid #9C7AE6; }
-.light #banner, .light #sports, .light #films, .light #lbx { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
+.light #banner, .light #sports, .light #films, .light #lbx, .light #rtx { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(60, 30, 90, 0.12); }
 .light #banner .empty { color: #3A2F4A; }
 .light #banner .info { background: rgba(14, 13, 16, 0.72); color: #1C1426; }
 .light #banner .dots span, .light #films .dots span { background: rgba(237, 235, 240, 0.45); box-shadow: 0 0 6px rgba(60, 30, 90, 0.2); }
@@ -1594,17 +1594,17 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #filmsheet .row { color: #1C1426; }
 .light #filmsheet .credits { color: #443954; }
 .light #filmsheet .friend { color: #3A2F4A; }
-.light #filmsheet .friend .stars, .light #lbx .row .stars { color: #D9581C; }
-.light #lbx .head .name { color: #1C1426; }
-.light #lbx .tab { border: 2px solid transparent; background: #ECE4F8; color: #1C1426; }
-.light #lbx .tab.on { background: #FADFD0; border-color: #C8561E; }
-.light #lbx .tab.focus::after { border: 3px solid #D9581C; }
-.light #lbx .row.focus { background: #ECE2F8; }
-.light #lbx .row.focus::after { border: 3px solid #D9581C; }
-.light #lbx .row .poster { background-color: #E6DBF4; }
-.light #lbx .row .title { color: #1C1426; }
-.light #lbx .row .line { color: #3A2F4A; }
-.light #lbx .empty { color: #3A2F4A; }
+.light #filmsheet .friend .stars, .light #lbx .row .stars, .light #rtx .row .stars { color: #D9581C; }
+.light #lbx .head .name, .light #rtx .head .name { color: #1C1426; }
+.light #lbx .tab, .light #rtx .tab { border: 2px solid transparent; background: #ECE4F8; color: #1C1426; }
+.light #lbx .tab.on, .light #rtx .tab.on { background: #FADFD0; border-color: #C8561E; }
+.light #lbx .tab.focus::after, .light #rtx .tab.focus::after { border: 3px solid #D9581C; }
+.light #lbx .row.focus, .light #rtx .row.focus { background: #ECE2F8; }
+.light #lbx .row.focus::after, .light #rtx .row.focus::after { border: 3px solid #D9581C; }
+.light #lbx .row .poster, .light #rtx .row .poster { background-color: #E6DBF4; }
+.light #lbx .row .title, .light #rtx .row .title { color: #1C1426; }
+.light #lbx .row .line, .light #rtx .row .line { color: #3A2F4A; }
+.light #lbx .empty, .light #rtx .empty { color: #3A2F4A; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
 .light #gamespage .gmenu .bell.on { fill: #D9581C; stroke: #D9581C; }
 .light #banner::before, .light #films::before { border: 3px solid #D9581C; }

@@ -132,7 +132,7 @@ scenario('layout: games on the left at 40 / 60, one card, moves between them', a
 });
 
 scenario('films card without a key: its button opens the TMDB key, Back returns to it', async () => {
-  await load({ language: 'pt', panelL: 'films', panelR: 'games' });
+  await load({ language: 'pt', panelL: 'films', panelR: 'games', tmdbKey: '' });   // '' wins over config.properties' key
   yes(await ev(`!!document.querySelector('#films .nokey .add')`), 'the Adicionar chave button');
   await ev(`${B}.state.zone='shelf'; ${B}.state.shelf=0; 1`);
   await move(0, -1);
@@ -141,6 +141,21 @@ scenario('films card without a key: its button opens the TMDB key, Back returns 
   eq(await zone(), 'key', 'OK opens the key sheet');
   await back(300);
   eq(await zone(), 'films', 'Back: on the films again');
+});
+
+scenario('Rotten Tomatoes card: asks for the keys, its tabs take the focus', async () => {
+  await load({ language: 'pt', panelL: 'photos', panelR: 'rottentomatoes', tmdbKey: '', mdbKey: '' });
+  eq(await ev(`document.querySelector('#rtx .empty').textContent`), 'Os filmes precisam de uma chave grátis do TMDB', 'no keys: the TMDB one first');
+  await load({ language: 'pt', panelL: 'photos', panelR: 'rottentomatoes', tmdbKey: 'x', mdbKey: '' });
+  eq(await ev(`document.querySelector('#rtx .empty').textContent`), 'O Rotten Tomatoes precisa de uma chave grátis do MDBList', 'no MDBList key');
+  await ev(`${B}.state.zone='top'; ${B}.state.top=6; 1`);
+  await move(0, 1);
+  eq([await zone(), await ev(`${B}.state.rrow`)], ['rtx', -1], 'down from the buttons: the Recentes tab');
+  await move(1, 0);
+  eq([await ev(`${B}.state.rtab`), await ev(`document.querySelector('#rtx .tab.on').textContent`)], [1, 'Nos seus apps'], 'right: Nos seus apps, picked');
+  await move(-1, 0);
+  await move(-1, 0);
+  eq(await zone(), 'banner', 'left past Recentes: the photos');
 });
 
 scenario('Letterboxd card: tabs take the focus, Amigos without friends says where to add them', async () => {
