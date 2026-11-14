@@ -1127,18 +1127,19 @@
     if (filmList().length > 1) showFilm(dx, true);
   }
 
-  // MARK: - List cards: Letterboxd and Rotten Tomatoes, two tabs each, four films a column. The tabs take the focus
-  // first (focusing one picks it), then the rows.
-
-  var LB_ROWS = 4;
+  // MARK: - List cards: Letterboxd (two tabs, four films a column) and Rotten Tomatoes (a highlight, then two films a
+  // column). The tabs (or the highlight) take the focus first, then the rows; focusing a tab picks it.
 
   /** Letterboxd: Em alta (TMDB's trending films, with their Letterboxd note) and Amigos (the friends' public diaries).
-   *  Rotten Tomatoes: Recentes (Certified Fresh lately) and Nos seus apps (well rated on the TV's apps). Each keeps
-   *  its tab and row in st, what it drew (shown), its rows (items) and its columns (2 of 4 from 1100 px wide). */
+   *  Rotten Tomatoes: the films Certified Fresh lately, the first one big (lead). Each keeps its tab and row in st, its
+   *  rows a column (per), what it drew (shown), its rows (items) and its columns (2 from 1100 px wide). */
   var lbx = {id: 'lbx', zone: Z.LBX, tabKey: 'ltab', rowKey: 'lrow', name: 'Letterboxd', tabs: function () { return [tr('lb|Trending'), tr('lb|Friends')]; },
-    rows: lbRows, empty: lbEmpty, shown: null, items: [], cols: 1};
-  var rtx = {id: 'rtx', zone: Z.RTX, tabKey: 'rtab', rowKey: 'rrow', name: 'Rotten Tomatoes', tabs: function () { return [tr('rt|Recent'), tr('rt|On your apps')]; },
-    rows: rtRows, empty: rtEmpty, shown: null, items: [], cols: 1};
+    rows: lbRows, empty: lbEmpty, per: 4, shown: null, items: [], cols: 1};
+  var rtx = {id: 'rtx', zone: Z.RTX, tabKey: 'rtab', rowKey: 'rrow', name: 'Rotten Tomatoes', tabs: function () { return []; },
+    sub: function () { return tr('New with the Certified Fresh seal'); }, lead: true, rows: rtRows, empty: rtEmpty, per: 2, shown: null, items: [], cols: 1};
+
+  /** Where the focus enters a card from above: its tab, or its first item. */
+  function listTop(c) { return c.tabs().length ? -1 - st[c.tabKey] : 0; }
 
   function listOf(zone) { return zone === Z.LBX ? lbx : zone === Z.RTX ? rtx : null; }
 
@@ -1165,18 +1166,17 @@
 
   /** "93% · 2024 · Prime Video" (without a % when RT has none). */
   function rtRows(tab, max) {
-    return (Data.rtFilms(tab ? 'apps' : 'recent') || []).slice(0, max).map(function (p) {
+    return (Data.rtFilms() || []).slice(0, max).map(function (p) {
       var n = Data.note(p.id) || {};
       return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.rt != null ? n.rt + '%' : '',
         tail: (n.rt != null ? ' · ' : '') + (p.year ? p.year + ' · ' : ''), where: p, id: p.id, film: p};
     });
   }
 
-  function rtEmpty(tab) {
+  function rtEmpty() {
     if (!Data.hasKey()) return tr('Films need a free TMDB key');
     if (!Data.hasMdbKey()) return tr('Rotten Tomatoes needs a free MDBList key');
-    var films = Data.rtFilms(tab ? 'apps' : 'recent');
-    return tab && films && !films.length ? tr('No films on your apps right now') : '';
+    return '';
   }
 
   /** Where to see the film: its app (icon and name), the cinemas (a camera), or "not on your apps". */
@@ -1203,7 +1203,8 @@
   function renderList(c) {
     var box = $(c.id);
     if (box.style.display === 'none') return;
-    var tab = st[c.tabKey], cols = box.offsetWidth >= 1100 ? 2 : 1, empty = c.empty(tab), rows = empty ? [] : c.rows(tab, cols * LB_ROWS);
+    var tab = st[c.tabKey], cols = box.offsetWidth >= 1100 ? 2 : 1, off = c.lead ? 1 : 0, empty = c.empty(tab);
+    var rows = empty ? [] : c.rows(tab, off + cols * c.per);
     var sig = JSON.stringify([tab, empty, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail, r.where && [r.where.app, r.where.cinema]]; })]);
     if (sig === c.shown) return;
     c.shown = sig;
@@ -1212,6 +1213,7 @@
     box.innerHTML = '';
     var head = el('div', 'head', box);
     el('div', 'name', head, c.name);
+    if (c.sub) el('div', 'sub', head, c.sub());
     c.tabs().forEach(function (t, i) {
       var node = el('div', 'tab' + (tab === i ? ' on' : ''), head, t);
       hover(node, c.zone, -1 - i);
@@ -1220,20 +1222,34 @@
     else if (!rows.length) skeleton(box, true);
     if (rows.length) skeleton(box, false);
     var colW = Math.floor((box.clientWidth - 60 - 40 * (cols - 1)) / cols), col = null;   // the card's 30 px padding each side
-    rows.forEach(function (r, i) {
-      if (i % LB_ROWS === 0) { col = el('div', 'col', box); col.style.width = colW + 'px'; }
+    if (off && rows.length) {   // the highlight: the film's backdrop (only this one), full width
+      var big = el('div', 'row lead', box);
+      if (rows[0].film && rows[0].film.backdrop) big.style.backgroundImage = 'url("' + Data.image(rows[0].film.backdrop, 'w780') + '")';
+      el('div', 'scrim', big);
+      el('div', 'tag', big, tr('Highlight'));
+      el('div', 'title', big, rows[0].title);
+      listLine(big, rows[0]);
+      hover(big, c.zone, 0);
+    }
+    rows.slice(off).forEach(function (r, k) {
+      if (k % c.per === 0) { col = el('div', 'col', box); col.style.width = colW + 'px'; }
       var row = el('div', 'row', col);
       var poster = el('div', 'poster', row);
       if (r.poster) poster.style.backgroundImage = 'url("' + r.poster + '")';
       el('div', 'title', row, r.title);
-      var line = el('div', 'line', row, r.lead);
-      if (r.stars) el('span', 'stars', line, r.stars);
-      line.appendChild(document.createTextNode(r.tail));
-      if (r.where) whereTo(line, r.where);
-      hover(row, c.zone, i);
+      listLine(row, r);
+      hover(row, c.zone, off + k);
     });
     st[c.rowKey] = Math.min(st[c.rowKey], rows.length - 1);
     updateFocus();
+  }
+
+  /** A row's second line: who and the stars or the %, then where to see it. */
+  function listLine(row, r) {
+    var line = el('div', 'line', row, r.lead);
+    if (r.stars) el('span', 'stars', line, r.stars);
+    line.appendChild(document.createTextNode(r.tail));
+    if (r.where) whereTo(line, r.where);
   }
 
   function focusList(c) {
@@ -1250,25 +1266,30 @@
     renderList(c);
   }
 
-  /** Up and down: the tabs, then the rows of a column; left and right: the other tab or the other column, then the card
-   *  beside. */
+  /** Up and down: the tabs (or the highlight), then the rows of a column; left and right: the other tab or the other
+   *  column, then the card beside. */
   function moveList(c, dx, dy) {
-    var n = c.items.length, tiles = $('tiles').children, row = st[c.rowKey], tab = st[c.tabKey];
+    var n = c.items.length, off = c.lead ? 1 : 0, per = c.per, row = st[c.rowKey], tab = st[c.tabKey];
+    function below() { if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest($('tiles').children, centerX($(c.id))); } }
     if (row < 0) {   // on a tab: -1 the first, -2 the second
       if (dx) {
         var to = -1 - tab + (dx > 0 ? -1 : 1);
         if (to === -1 || to === -2) { pickTab(c, -1 - to); return; }
         besidePanel(dx);
       } else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
-      else if (dy > 0) { if (n) st[c.rowKey] = 0; else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($(c.id))); } }
-    } else if (dx) {
-      var other = row + dx * LB_ROWS;
-      if (c.cols > 1 && other >= 0 && Math.floor(other / LB_ROWS) < c.cols) st[c.rowKey] = Math.min(other, n - 1);
-      else besidePanel(dx);
-    } else if (dy < 0) st[c.rowKey] = row % LB_ROWS ? row - 1 : -1 - tab;
-    else if (dy > 0) {
-      if (row % LB_ROWS < LB_ROWS - 1 && row < n - 1) st[c.rowKey]++;
-      else if (shelf.length) { st.zone = Z.SHELF; st.shelf = nearest(tiles, centerX($(c.id))); }
+      else if (dy > 0) { if (n) st[c.rowKey] = 0; else below(); }
+    } else if (row < off) {   // the highlight
+      if (dx) besidePanel(dx);
+      else if (dy < 0) { st.zone = Z.TOP; st.top = SETTINGS_BUTTON; }
+      else if (dy > 0) { if (n > off) st[c.rowKey] = off; else below(); }
+    } else {
+      var k = row - off, m = n - off;
+      if (dx) {
+        var other = k + dx * per;
+        if (c.cols > 1 && other >= 0 && Math.floor(other / per) < c.cols) st[c.rowKey] = off + Math.min(other, m - 1);
+        else besidePanel(dx);
+      } else if (dy < 0) st[c.rowKey] = k % per ? row - 1 : off ? 0 : -1 - tab;
+      else if (dy > 0) { if (k % per < per - 1 && k < m - 1) st[c.rowKey]++; else below(); }
     }
     updateFocus();
   }
@@ -4616,8 +4637,8 @@
           else st.zone = panelAbove(centerX(tiles[st.shelf]));   // the card above it
           var lc = listOf(st.zone);
           if (lc) {   // from below: the last row of the column above
-            var right = lc.cols > 1 && lc.items.length > LB_ROWS && centerX(tiles[st.shelf]) > centerX($(lc.id));
-            st[lc.rowKey] = lc.items.length ? Math.min(lc.items.length, right ? 2 * LB_ROWS : LB_ROWS) - 1 : -1 - st[lc.tabKey];
+            var off = lc.lead ? 1 : 0, m = lc.items.length - off, right = lc.cols > 1 && m > lc.per && centerX(tiles[st.shelf]) > centerX($(lc.id));
+            st[lc.rowKey] = m > 0 ? off + Math.min(m, right ? 2 * lc.per : lc.per) - 1 : lc.items.length ? 0 : listTop(lc);
           }
         }
         break;
@@ -4682,7 +4703,7 @@
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
           else st.zone = panelZones()[panelZones().length - 1];   // the card under the buttons
           var tc = listOf(st.zone);
-          if (tc) st[tc.rowKey] = -1 - st[tc.tabKey];   // from above: its tab
+          if (tc) st[tc.rowKey] = listTop(tc);   // from above: its tab or its highlight
         }
         break;
       case Z.DRAWER:

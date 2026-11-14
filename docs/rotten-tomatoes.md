@@ -1,34 +1,32 @@
 # The Rotten Tomatoes card
 
 Rotten Tomatoes has no open API (Fandango licenses it). The card gets everything through MDBList (the user's free key)
-and TMDB. Decided on 2026-11-13.
+and TMDB. First decided on 2026-11-13; made one list with a highlight the same day, after the user's feedback (the
+tabs crowded the name and "Recentes" was unclear).
 
-## Recentes
+## The list
 
 - Source: the public MDBList list `tbotcotw/recent-certified-fresh` (id 14604, "Certified Fresh - Recent": films
   Rotten Tomatoes certified in the last 90 days, about 60, rebuilt by MDBList every day).
   Found with `GET /lists/search?query=certified fresh`. The other candidates were the full Certified Fresh lists
   (`k0meta/certifiedfreshmovies`, 6,000+ films, too big for the TV) and `darktimes/certified-fresh-current-movies`.
-- Order: newest `added_at` first (the latest certified), not the release date: the list holds a few films with release
-  dates years ahead (a data error on MDBList's side), which are left out (release date after today).
+- Films with a release date after today are left out: the list holds a few with dates years ahead (a data error on
+  MDBList's side).
+- The newest 12 (by `added_at`, the latest certified) get TMDB's details: their app on the TV and whether they are only
+  in cinemas. Then the order is: on the TV's apps, then in cinemas, then the rest; each group latest first.
+- The first film is the highlight (its TMDB backdrop, w780, the only big image), then 2 rows (4 in two columns).
 
-## Nos seus apps
+## In cinemas
 
-- Source: TMDB discover on the TV's apps (Brazil's providers), popular films of the last 3 years with 100+ votes,
-  one page (20 films).
-- Filter: Rotten Tomatoes 75 % or more from 80 reviews or more, from each film's MDBList note. That is Rotten Tomatoes'
-  Certified Fresh rule for wide releases, without the top critics part (MDBList doesn't give it), so the card doesn't
-  write "Certified Fresh" in this tab.
-- Order: RT % (highest first), then year (newest first).
+A film is "in cinemas" when TMDB's `release_dates` for the TV's country has a theatrical release (types 2 and 3) in the
+last 120 days, no digital release (type 4) yet, and the film has no streaming (flatrate) offer in that country. It
+comes with the details call every film already makes (`append_to_response=release_dates`), so no extra request.
 
 ## Requests
 
-- Each tab only while the card is in the layout and the tab is picked, at most once a day (kept in `btv.rt`).
-- RT % per film with `GET /tmdb/movie/{id}` (the films card's notes, kept a week). MDBList's batch call
-  (`POST /tmdb/movie`, 200 films) would be one request, but its CORS preflight answers 405, so the TV's page can't use it.
-- Nos seus apps asks the notes one film at a time and stops once 8 films pass, so at most 20 notes (one discover
-  page) per refresh.
-- Worst case of MDBList calls a day, with no notes in the cache: Recentes 1 list + 8 notes, Nos seus apps 20 notes:
-  29. With a failing network, the list is tried again every 10 minutes (144 a day at most) and the notes stop for 10
-  minutes after a failure. MDBList's free key allows 1,000 calls a day; the films card adds about 2 notes per film shown.
-  Notes are kept a week and shared with the films card, so most days ask far fewer.
+- Asked only while the card is in the layout, at most once a day (kept in `btv.rt`).
+- RT % per film with `GET /tmdb/movie/{id}` (the films card's notes, kept a week), for the 5 films shown. MDBList's
+  batch call (`POST /tmdb/movie`, 200 films) would be one request, but its CORS preflight answers 405, so the TV's page
+  can't use it.
+- Worst case a day: 1 MDBList list call + 5 notes, and 12 TMDB details. MDBList's free key allows 1,000 calls a day.
+  With a failing network the list is tried again every 10 minutes and the notes stop for 10 minutes after a failure.
