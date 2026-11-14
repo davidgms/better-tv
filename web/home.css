@@ -1230,7 +1230,7 @@ html, body, #sky { background: #0E0D10; }
 #rtx .head { height: 64px; text-align: left; }
 #rtx .head .name { position: static; line-height: 34px; }
 #rtx .head .sub { line-height: 28px; font-size: 20px; font-weight: 500; color: #A9A5B0; overflow: hidden; text-overflow: ellipsis; }
-#rtx .row.lead { height: 150px; margin-top: 10px; border-radius: 8px; overflow: hidden; background-color: #26242B; background-size: cover; background-position: center; }
+#rtx .row.lead { height: 190px; margin-top: 10px; border-radius: 8px; overflow: hidden; background-color: #26242B; background-size: cover; background-position: center; }
 #rtx .row.lead.focus::after { border-radius: 8px; }
 #rtx .lead .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }
 #rtx .lead .tag { position: absolute; left: 16px; top: 14px; height: 30px; line-height: 30px; padding: 0 12px; border-radius: 6px; background: #B54A14; color: #FFFFFF; font-size: 17px; font-weight: 700; }
