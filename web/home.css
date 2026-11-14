@@ -1160,8 +1160,12 @@ html, body, #sky { background: #0E0D10; }
 #films .bd.late.in { opacity: 1; -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
 #films .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.8)); }
 #films .text { position: absolute; left: 44px; right: 44px; bottom: 78px; color: #FFFFFF; }
-#films .pill { display: inline-block; height: 36px; line-height: 36px; padding: 0 14px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); font-size: 21px; font-weight: 600; white-space: nowrap; }
-#films .pill .sq { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 3px; vertical-align: -1px; }
+#films .pill { height: 36px; line-height: 36px; font-size: 22px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+#films .pill .appic { width: 34px; height: 34px; margin-right: 12px; border-radius: 7px; vertical-align: top; }
+/* An app's small face (home.js appIcon): its mark, or its logo, on its color. */
+.appic { display: inline-block; overflow: hidden; }
+.appic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.appic .sym { display: block; width: 66%; height: 66%; margin: 17%; color: #FFFFFF; }
 #films .name { margin-top: 12px; height: 60px; line-height: 60px; font-size: 52px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #films .text.m .name { font-size: 42px; }
 #films .text.s .name { font-size: 34px; }
@@ -1194,7 +1198,12 @@ html, body, #sky { background: #0E0D10; }
 #filmsheet .syn.up { top: 160px; max-height: 252px; }
 #filmsheet .rows { position: absolute; left: 44px; right: 44px; top: 480px; }
 #filmsheet .row { height: 78px; line-height: 78px; font-size: 28px; color: #EDEBF0; }
-#filmsheet .row .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; border-radius: 6px; vertical-align: -7px; }
+#filmsheet .row .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; border-radius: 6px; vertical-align: -7px; overflow: hidden; }
+#filmsheet .row .sq img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#filmsheet .row .sq .sym { display: block; width: 22px; height: 22px; margin: 6px; color: #FFFFFF; }
+#filmsheet .cine { height: 78px; line-height: 78px; padding: 0 22px; font-size: 28px; color: #A9A5B0; }
+#filmsheet .cine .sq { display: inline-block; width: 34px; height: 34px; margin-right: 18px; vertical-align: -7px; }
+#filmsheet .cine .sym { display: block; width: 34px; height: 34px; }
 #filmsheet .credits { position: absolute; left: 44px; right: 44px; top: 700px; font-size: 20px; font-weight: 500; color: #97939F; }
 #filmsheet .syn.short { max-height: 108px; }
 #filmsheet .friend { position: absolute; left: 344px; top: 384px; right: 44px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1217,6 +1226,9 @@ html, body, #sky { background: #0E0D10; }
 #lbx .row.focus::after, #rtx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
 #lbx .row .poster, #rtx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
 #lbx .row .title, #rtx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbx .row .line .appic, #rtx .row .line .appic { width: 24px; height: 24px; margin-right: 8px; border-radius: 5px; vertical-align: -4px; }
+#lbx .row .line .cine, #rtx .row .line .cine { display: inline-block; margin-right: 8px; vertical-align: -4px; }
+#lbx .row .line .cine .sym, #rtx .row .line .cine .sym { display: block; width: 24px; height: 24px; }
 #lbx .row .line, #rtx .row .line { position: absolute; left: 88px; right: 14px; top: 60px; font-size: 22px; font-weight: 500; color: #A9A5B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lbx .empty, #rtx .empty { margin: 170px 40px 0; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.4; color: #A9A5B0; }
 #about .tmdb img { display: block; height: 16px; margin-bottom: 10px; }
@@ -1595,7 +1607,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light .when .bell { fill: #D9581C; stroke: #D9581C; }
 .light #films .scrim { background: linear-gradient(rgba(60, 30, 90, 0.0), rgba(60, 30, 90, 0.183) 40%, rgba(60, 30, 90, 0.2)); }
 .light #films .text { color: #FFFFFF; }
-.light #films .pill { background: rgba(60, 30, 90, 0.15); }
+.light .appic .sym { color: #FFFFFF; }
 .light #films .meta { color: #1C1426; }
 .light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
 .light #films .empty { color: #3A2F4A; }
@@ -1610,6 +1622,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #filmsheet .note .src { color: #3A2F4A; }
 .light #filmsheet .syn { color: #1C1426; }
 .light #filmsheet .row { color: #1C1426; }
+.light #filmsheet .row .sq .sym { color: #FFFFFF; }
+.light #filmsheet .cine { color: #3A2F4A; }
 .light #filmsheet .credits { color: #443954; }
 .light #filmsheet .friend { color: #3A2F4A; }
 .light #filmsheet .friend .stars, .light #lbx .row .stars, .light #rtx .row .stars { color: #D9581C; }
@@ -1710,7 +1724,6 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #banner .dots span, .light #films .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
 /* The films' text sits on the film's own backdrop, under a dark scrim: white in both modes. */
 .light #films .text, .light #films .notes .v { color: #FFFFFF; }
-.light #films .pill { background: rgba(0, 0, 0, 0.45); }
 .light #films .meta { color: rgba(255, 255, 255, 0.85); }
 .light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
 /* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */

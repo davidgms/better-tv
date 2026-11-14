@@ -551,7 +551,8 @@ var Data = (function () {
 
   /** Year, genre, runtime or seasons, the synopsis and the trailer, and the service it's on among the TV's apps. */
   function details(p, done) {
-    tmdb('/' + p.kind + '/' + p.id + '?language=' + lang() + '&append_to_response=watch/providers,images,videos&include_image_language=null,'
+    tmdb('/' + p.kind + '/' + p.id + '?language=' + lang() + '&append_to_response=watch/providers,images,videos'
+        + (p.kind === 'movie' ? ',release_dates' : '') + '&include_image_language=null,'
         + I18N.base + ',en&include_video_language=' + I18N.base + ',en', function (err, o) {
       if (err) { done(err); return; }
       var best = bestBackdrop(o.images);
@@ -578,12 +579,27 @@ var Data = (function () {
         var s = service(flat[i].provider_name, flat[i].provider_id);
         if (s && usable(s[1])) { p.app = s[1]; p.service = s[4]; }
       }
+      p.cinema = p.kind === 'movie' && !(flat && flat.length) && inCinemas(o.release_dates);
       p.meta = parts.join(' · ');   // the app shows on its own (the panel's pill, the sheet's row)
       title(p, o, function () {
         p.detailed = true;
         done(null);
       });
     });
+  }
+
+  /** In the country's cinemas now: out in theaters (TMDB's types 2 and 3) in the last 120 days and not yet out
+   *  digitally (type 4). Unclear (no dates for the country): not. */
+  function inCinemas(rd) {
+    var list = (rd && rd.results) || [], here = [], now = Date.now(), theaters = false;
+    for (var i = 0; i < list.length; i++) if (list[i].iso_3166_1 === REGION) here = list[i].release_dates || [];
+    for (var j = 0; j < here.length; j++) {
+      var t = Date.parse(here[j].release_date);
+      if (!(t <= now)) continue;   // not out yet (or no date)
+      if (here[j].type === 4) return false;
+      if ((here[j].type === 2 || here[j].type === 3) && now - t < 120 * 86400000) theaters = true;
+    }
+    return theaters;
   }
 
   /**

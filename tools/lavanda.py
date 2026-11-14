@@ -116,7 +116,6 @@ FIXES = """
 .light #banner .dots span, .light #films .dots span { background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
 /* The films' text sits on the film's own backdrop, under a dark scrim: white in both modes. */
 .light #films .text, .light #films .notes .v { color: #FFFFFF; }
-.light #films .pill { background: rgba(0, 0, 0, 0.45); }
 .light #films .meta { color: rgba(255, 255, 255, 0.85); }
 .light #films .notes .src { color: rgba(255, 255, 255, 0.78); }
 /* Apps exibidos: an app's menu floats with the plum shadow (its white edge would not show). */

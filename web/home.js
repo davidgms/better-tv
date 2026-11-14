@@ -1099,8 +1099,7 @@
     text.className = 'text ' + (w >= 900 ? 'l' : w >= 650 ? 'm' : 's');
     var pill = text.children[0];
     pill.innerHTML = '';
-    el('span', 'sq', pill).style.background = appColor(app);
-    pill.appendChild(document.createTextNode(trf('On {app}', {app: p.service || (app && app.title) || ''})));
+    whereTo(pill, p);
     text.children[1].textContent = p.title;
     text.children[2].textContent = p.meta;
     noteLine(text.children[3], p);
@@ -1120,12 +1119,6 @@
     var list = filmList();
     if (filmFront < 0 || !filmSlides.length) return;
     for (var i = 0; i < list.length; i++) if (list[i].id === filmShownId) noteLine(filmSlides[filmFront].lastChild.children[3], list[i]);
-  }
-
-  /** The app's own color (the shelf's brand colors), for its small square. */
-  function appColor(app) {
-    var k = app && shelfKey(app);
-    return k ? k[3][1] : (app && app.color) || '#3A3740';
   }
 
   /** Left and right on the films: browsing, the next or last one at once (round); else the card beside (if any). */
@@ -1155,7 +1148,7 @@
       return Data.trending().slice(0, max).map(function (p) {
         var n = Data.note(p.id) || {};
         return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.lb != null ? '★ ' + Data.decimal(n.lb) : '',
-          tail: (n.lb != null ? ' · ' : '') + appName(p), id: p.id, film: p};
+          tail: n.lb != null ? ' · ' : '', where: p, id: p.id, film: p};
       });
     }
     return Data.friendsFeed().slice(0, max).map(function (e) {
@@ -1175,7 +1168,7 @@
     return (Data.rtFilms(tab ? 'apps' : 'recent') || []).slice(0, max).map(function (p) {
       var n = Data.note(p.id) || {};
       return {title: p.title, poster: Data.image(p.poster, 'w92'), lead: '', stars: n.rt != null ? n.rt + '%' : '',
-        tail: (n.rt != null ? ' · ' : '') + (p.year ? p.year + ' · ' : '') + appName(p), id: p.id, film: p};
+        tail: (n.rt != null ? ' · ' : '') + (p.year ? p.year + ' · ' : ''), where: p, id: p.id, film: p};
     });
   }
 
@@ -1186,9 +1179,12 @@
     return tab && films && !films.length ? tr('No films on your apps right now') : '';
   }
 
-  /** The film's app on the TV, or "not on your apps". */
-  function appName(p) {
-    return (p.app ? p.service || (Data.appFor(p.app) || {}).title : '') || tr('not on your apps');
+  /** Where to see the film: its app (icon and name), the cinemas (a camera), or "not on your apps". */
+  function whereTo(line, p) {
+    var app = p.app && Data.appFor(p.app);
+    if (app) appIcon(app, 'appic', line);
+    else if (p.cinema) sym('videocam', el('span', 'cine', line));
+    line.appendChild(document.createTextNode(app ? p.service || app.title : p.cinema ? tr('In cinemas') : tr('not on your apps')));
   }
 
   /** 4.5 → ★★★★½ */
@@ -1208,7 +1204,7 @@
     var box = $(c.id);
     if (box.style.display === 'none') return;
     var tab = st[c.tabKey], cols = box.offsetWidth >= 1100 ? 2 : 1, empty = c.empty(tab), rows = empty ? [] : c.rows(tab, cols * LB_ROWS);
-    var sig = JSON.stringify([tab, empty, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail]; })]);
+    var sig = JSON.stringify([tab, empty, I18N.lang, cols, rows.map(function (r) { return [r.id, r.stars, r.tail, r.where && [r.where.app, r.where.cinema]]; })]);
     if (sig === c.shown) return;
     c.shown = sig;
     c.items = rows;
@@ -1233,6 +1229,7 @@
       var line = el('div', 'line', row, r.lead);
       if (r.stars) el('span', 'stars', line, r.stars);
       line.appendChild(document.createTextNode(r.tail));
+      if (r.where) whereTo(line, r.where);
       hover(row, c.zone, i);
     });
     st[c.rowKey] = Math.min(st[c.rowKey], rows.length - 1);
@@ -1367,8 +1364,8 @@
   /** The sheet's rows: Abrir na <app> (when it's on the TV), Trailer no YouTube (when it has one and the TV has YouTube). */
   function filmRows(p) {
     var rows = [], app = Data.appFor(p.app), yt = youtube();
-    if (app) rows.push({label: trf('Open on {app}', {app: p.service || app.title}), color: appColor(app), run: launcher(app.id, app.title)});
-    if (p.trailer && yt) rows.push({label: tr('Trailer on YouTube'), color: '#FF0000',
+    if (app) rows.push({label: trf('Open {app}', {app: p.service || app.title}), app: app, run: launcher(app.id, app.title)});
+    if (p.trailer && yt) rows.push({label: tr('Trailer on YouTube'), app: yt,
       run: launcher(yt.id, yt.title, {contentTarget: 'https://www.youtube.com/tv?v=' + p.trailer})});
     return rows;
   }
@@ -1407,9 +1404,14 @@
       if (fr.review) line.appendChild(document.createTextNode(' · “' + fr.review + '”'));
     }
     var rows = el('div', 'rows', box);
+    if (p.cinema && !p.app) {   // nothing to open: a line, not a row (the focus skips it)
+      var cine = el('div', 'cine', rows);   // not a .row: focusRows counts those
+      sym('videocam', el('span', 'sq', cine));
+      cine.appendChild(document.createTextNode(tr('Only in cinemas for now')));
+    }
     filmRows(p).forEach(function (r, i) {
       var row = el('div', 'row', rows);
-      el('span', 'sq', row).style.background = r.color;
+      appIcon(r.app, 'sq', row);
       row.appendChild(document.createTextNode(r.label));
       hover(row, Z.FILM, i);
     });
@@ -2333,6 +2335,16 @@
   }
 
   /** A mark's tile: the brand's color, its mark on it. */
+  /** An app's small face: its mark; else the logo lifted off its TV icon (or the icon); else its color. */
+  function appIcon(app, cls, parent) {
+    var mark = markFor(app.title);   // its small mark; the TV's icon is the full logo, words and all
+    if (mark) return markTile(mark, cls, parent);
+    var k = shelfKey(app), ic = el('span', cls, parent), src = (logos[app.id] && logos[app.id].src) || app.icon;
+    ic.style.background = k ? k[3][0] : app.color || '#3E3B44';
+    if (src) el('img', '', ic).src = src;
+    return ic;
+  }
+
   function markTile(mark, cls, parent) {
     var t = el('span', cls, parent), s;
     t.style.background = mark[1];
@@ -2435,13 +2447,7 @@
       var act = el('div', 'act', m);
       if (it.note) el('span', 'note', act, it.note);
       if (it.app) {
-        var mark = markFor(it.app.title);   // its small mark; the TV's icon is the full logo, words and all
-        if (mark) markTile(mark, 'ic', act);
-        else {
-          var k = shelfKey(it.app), ic = el('span', 'ic', act), src = (logos[it.app.id] && logos[it.app.id].src) || it.app.icon;
-          ic.style.background = k ? k[3][0] : it.app.color || '#3E3B44';
-          if (src) el('img', '', ic).src = src;
-        }
+        appIcon(it.app, 'ic', act);
         act.appendChild(document.createTextNode(it.label));
       } else if (it.remind) {
         bell(act, Prefs.reminded(gameId(g)));
