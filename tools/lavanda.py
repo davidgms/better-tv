@@ -46,7 +46,7 @@ PROPS = {"color", "background", "background-color", "background-image", "border"
          "border-bottom", "border-left", "border-right", "border-top-color", "border-bottom-color", "box-shadow",
          "fill", "stroke", "outline-color"}
 BODY = {"night", "drawer-open", "has-recent", "no-key", "no-picks"}   # classes on <body>, beside .light
-SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient")   # dark in both modes: the screensaver, dimming
+SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient|#films \.arrow")   # dark in both modes: the screensaver, dimming, the arrows on a film
 
 # By hand, after the made rules (same selectors, so they win by coming later).
 FIXES = """
@@ -94,8 +94,8 @@ FIXES = """
 /* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* The banner's chip sits on a photo: dark in both modes. */
-.light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
-.light #banner .chip .kc { border-color: #8C8894; }
+.light #banner .chip, .light #films .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
+.light #banner .chip .kc, .light #films .chip .kc { border-color: #8C8894; }
 /* The gallery: lavender page and scrims, white pills and menu. */
 .light #gallery { background: #E2D3F5; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(180deg, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); }

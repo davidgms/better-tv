@@ -350,7 +350,7 @@
   var Z = {TOP: 'top', CARDS: 'cards', RECENT: 'recent', FILMS: 'films', FILM: 'film', LBX: 'lbx', RTX: 'rtx', LBF: 'lbf', SPORTS: 'sports', SPORTSET: 'sportset', GAMES: 'games', FAVS: 'favs', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', PHOTOS: 'photos', BANNER: 'banner', GALLERY: 'gallery'};
   var WIFI_BUTTON = 3, MODE_BUTTON = 4, SAVER_BUTTON = 5, SETTINGS_BUTTON = 6;   // st.top: 0 to 2 the tabs (off with the picks), then the buttons on the right
   function firstButton() { return network ? WIFI_BUTTON : MODE_BUTTON; }   // no Wi-Fi button when the TV doesn't say
-  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, lrow: -1, ltab: 0, rrow: -1, rtab: 0, lbf: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
+  var st = {sect: 0, pane: false, sub: '', epop: -1, zone: Z.SHELF, top: 0, tab: 0, card: 0, sport: 0, stab: 0, sgame: -1, srow: 0, grow: 0, gkind: 0, gday: 0, gdrop: -1, gmenu: 'kind', gact: -1, ginfo: -1, fpos: 0, frow: 0, fbrowse: false, lrow: -1, ltab: 0, rrow: -1, rtab: 0, lbf: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, held: false, lang: 0, city: 0, key: 0};
   var cards = [];
 
   function sheetZone(z) { return z === Z.APPS || z === Z.SETTINGS || z === Z.EDIT || z === Z.LANG || z === Z.CITY || z === Z.KEY || z === Z.ABOUT || z === Z.PHOTOS || z === Z.SPORTSET || z === Z.GAMES || z === Z.FAVS || z === Z.GALLERY || z === Z.FILM || z === Z.LBF; }
@@ -372,7 +372,10 @@
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     setClass($('recent'), 'focus', st.zone === Z.RECENT);
     setClass($('banner'), 'focus', st.zone === Z.BANNER);
+    if (st.zone !== Z.FILMS && st.zone !== Z.FILM) st.fbrowse = false;   // browsing the films ends when the focus leaves
     setClass($('films'), 'focus', st.zone === Z.FILMS);
+    setClass($('films'), 'browse', st.zone === Z.FILMS && st.fbrowse);
+    filmChip();
     focusList(lbx);
     focusList(rtx);
     setClass(document.querySelector('#sports .more'), 'focus', st.zone === Z.SPORTS && st.sport === 0);
@@ -944,9 +947,11 @@
   }
 
   // MARK: - Films: one film at a time from the TV's own apps (TMDB), on its backdrop; a new one every 8 s, like the
-  // photos. Only the film on screen and the next one load (their backdrop and their notes).
+  // photos, unless the card has the focus. OK browses them (left and right, round), OK again opens the film, Back stops.
+  // Only the film on screen and the ones beside it load (their backdrop and their notes).
 
   var FILMS_EVERY = 8000, filmIndex = 0, filmTimer = 0, filmsShown = null, filmFront = -1, filmSlides = [], filmShownId = null;
+  var filmImgs = {};   // backdrop url → its Image, asked ahead
 
   function filmList() { return Data.hasKey() ? Data.films() : []; }
 
@@ -961,6 +966,7 @@
     filmSlides = [];
     filmFront = -1;
     filmShownId = null;
+    filmImgs = {};
     skeleton(box, false);
     if (!Data.hasKey()) {   // the first step: a key, typed on the TV
       var nk = el('div', 'nokey', box);
@@ -977,14 +983,21 @@
     filmSlides = [filmSlide(box), filmSlide(box)];
     var dots = el('div', 'dots', box);
     for (var d = 0; d < Math.min(list.length, 10) && list.length > 1; d++) el('span', '', dots);
+    el('div', 'arrow left', box);
+    el('div', 'arrow right', box);
+    el('div', 'keys chip', box);
+    filmChip();
     filmIndex = Math.min(filmIndex, list.length - 1);
     showFilm(0);
-    if (list.length > 1) filmTimer = setInterval(function () { if (st.zone !== Z.FILMS && !saverOn && !document.hidden) showFilm(1); }, FILMS_EVERY);
+    if (list.length > 1) filmTimer = setInterval(function () {
+      if (st.zone !== Z.FILMS && st.zone !== Z.FILM && !saverOn && !document.hidden) showFilm(1);
+    }, FILMS_EVERY);
   }
 
   function filmSlide(box) {
     var s = el('div', 'slide', box);
-    el('div', 'back', s);
+    el('div', 'bd', s);   // not 'back': the key hints' Back keycap has that class
+    el('div', 'bd late', s);   // a backdrop that came after its film showed, faded in over the last one
     el('div', 'scrim', s);
     var text = el('div', 'text', s);
     el('div', 'pill', text);
@@ -995,37 +1008,93 @@
     return s;
   }
 
-  /** The film dx away (0: the one shown), sliding in from that side; the next one's backdrop and notes are asked now. */
-  function showFilm(dx) {
-    var list = filmList(), box = $('films');
-    if (!list.length || !filmSlides.length) return;
-    filmIndex = (filmIndex + dx + list.length) % list.length;
-    var p = list[filmIndex], at = filmIndex, img = new Image(), wide = box.offsetWidth > 1100;
-    img.onload = img.onerror = function () {
-      if (at !== filmIndex || list[at] !== filmList()[at]) return;   // another film or a new list meanwhile
-      var next = filmSlides[filmFront < 0 ? 0 : 1 - filmFront], shown = filmFront < 0 ? null : filmSlides[filmFront];
-      fillFilm(next, p, img.src);
-      if (shown && dx) {
-        setClass(next, 'go', false);
-        slideTo(next, dx > 0 ? 100 : -100);
-        next.offsetWidth;   // the start place is drawn before it moves
-        setClass(next, 'go', true);
-        setClass(shown, 'go', true);
-        slideTo(shown, dx > 0 ? -100 : 100);
-      } else if (shown) slideTo(shown, 100);
-      slideTo(next, 0);
-      filmFront = filmSlides.indexOf(next);
-      filmShownId = p.id;
-      var dots = box.querySelector('.dots');
-      for (var k = 0; dots && k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % dots.children.length);
-      var after = list[(at + 1) % list.length];   // the next one, ready
-      if (after !== p) { new Image().src = Data.image(after.backdrop, wide ? 'w1280' : 'w780'); Data.note(after.id); }
-    };
-    img.src = Data.image(p.backdrop, wide ? 'w1280' : 'w780');
+  /** The focused card's chip: OK to browse; browsing, ◀▶ another film, OK to see it, Back to stop. */
+  function filmChip() {
+    var box = $('films'), bar = box.querySelector('.chip'), sig = st.fbrowse + I18N.lang + box.style.width;
+    if (!bar || bar.btvSig === sig) return;
+    bar.btvSig = sig;
+    bar.innerHTML = '';
+    if (st.fbrowse) sym('key_lr', prompt(bar, 'lr', tr('key|Another film')).firstChild);
+    prompt(bar, '', st.fbrowse ? tr('key|View') : tr('Choose a film')).firstChild.textContent = 'OK';
+    if (!st.fbrowse) return;
+    var leave = prompt(bar, 'back', tr('key|Leave'));
+    sym('key_back', leave.firstChild);
+    if (bar.offsetWidth > box.offsetWidth - 52) bar.removeChild(leave);   // a narrow card: Back works anyway, every screen has it
   }
 
-  function fillFilm(s, p, url) {
-    s.firstChild.style.backgroundImage = 'url("' + url + '")';
+  /** A film's backdrop, asked once. */
+  function filmImg(p) {
+    var url = Data.image(p.backdrop, $('films').offsetWidth > 1100 ? 'w1280' : 'w780');
+    if (!filmImgs[url]) { filmImgs[url] = new Image(); filmImgs[url].src = url; }
+    return filmImgs[url];
+  }
+
+  function loaded(img) { return img.complete && img.naturalWidth > 0; }
+
+  /** The film dx away (0: the one shown), sliding in from that side. The 8 s change waits for its backdrop; a key
+   *  doesn't (the last backdrop stays until the new one comes). */
+  function showFilm(dx, key) {
+    var list = filmList();
+    if (!list.length || !filmSlides.length) return;
+    filmIndex = (filmIndex + dx + list.length) % list.length;
+    var p = list[filmIndex], at = filmIndex, img = filmImg(p);
+    if (key || img.complete) { placeFilm(list, at, img, dx, key); return; }
+    function go() {
+      img.removeEventListener('load', go);
+      img.removeEventListener('error', go);
+      if (at === filmIndex && list[at] === filmList()[at] && filmShownId !== p.id) placeFilm(list, at, img, dx, false);
+    }
+    img.addEventListener('load', go);
+    img.addEventListener('error', go);
+  }
+
+  function placeFilm(list, at, img, dx, key) {
+    var p = list[at], next = filmSlides[filmFront < 0 ? 0 : 1 - filmFront], shown = filmFront < 0 ? null : filmSlides[filmFront];
+    if (shown) {   // a slide still moving ends at once: never two half cards with the card's background between them
+      setClass(shown, 'go', false);
+      setClass(next, 'go', false);
+      slideTo(shown, 0);
+      slideTo(next, 100);
+    }
+    fillFilm(next, p, img, shown);
+    if (shown && dx) {
+      setClass(next, 'fast', !!key);
+      setClass(shown, 'fast', !!key);
+      slideTo(next, dx > 0 ? 100 : -100);
+      next.offsetWidth;   // the start place is drawn before it moves
+      setClass(next, 'go', true);
+      setClass(shown, 'go', true);
+      slideTo(shown, dx > 0 ? -100 : 100);
+    } else if (shown) slideTo(shown, 100);
+    slideTo(next, 0);
+    filmFront = filmSlides.indexOf(next);
+    filmShownId = p.id;
+    var dots = $('films').querySelector('.dots');
+    for (var k = 0; dots && k < dots.children.length; k++) setClass(dots.children[k], 'on', k === at % dots.children.length);
+    var after = list[(at + 1) % list.length], before = list[(at - 1 + list.length) % list.length];   // the ones beside, ready
+    if (after !== p) { filmImg(after); Data.note(after.id); }
+    if (st.fbrowse && before !== p) { filmImg(before); Data.note(before.id); }
+  }
+
+  /** A slide's film. Without its backdrop yet, the one shown stays under it and the new one fades in when it comes. */
+  function fillFilm(s, p, img, shown) {
+    var back = s.children[0], late = s.children[1];
+    s.btvFilm = p.id;
+    setClass(late, 'in', false);
+    late.style.backgroundImage = '';
+    if (loaded(img) || !shown) back.style.backgroundImage = 'url("' + img.src + '")';
+    else {
+      var was = shown.children[1].className.indexOf(' in') >= 0 ? shown.children[1] : shown.children[0];
+      back.style.backgroundImage = was.style.backgroundImage;
+      var come = function () {
+        img.removeEventListener('load', come);
+        if (s.btvFilm !== p.id) return;
+        late.style.backgroundImage = 'url("' + img.src + '")';
+        late.offsetWidth;
+        setClass(late, 'in', true);
+      };
+      img.addEventListener('load', come);
+    }
     var text = s.lastChild, app = Data.appFor(p.app), w = $('films').offsetWidth;
     text.className = 'text ' + (w >= 900 ? 'l' : w >= 650 ? 'm' : 's');
     var pill = text.children[0];
@@ -1059,11 +1128,10 @@
     return k ? k[3][1] : (app && app.color) || '#3A3740';
   }
 
-  /** Left and right on the films: the next or last one at once; past either end, the card beside (if any). */
+  /** Left and right on the films: browsing, the next or last one at once (round); else the card beside (if any). */
   function moveFilms(dx) {
-    var list = filmList();
-    if (!list.length || (dx > 0 ? filmIndex >= list.length - 1 : filmIndex <= 0)) { besidePanel(dx); return; }
-    showFilm(dx);
+    if (!st.fbrowse) { besidePanel(dx); return; }
+    if (filmList().length > 1) showFilm(dx, true);
   }
 
   // MARK: - List cards: Letterboxd and Rotten Tomatoes, two tabs each, four films a column. The tabs take the focus
@@ -4463,7 +4531,15 @@
         return;
       case Z.FILMS:
         if (!Data.hasKey()) openKey('tmdb');
-        else openFilm(filmList()[filmIndex]);
+        else if (!filmList().length) return;
+        else if (st.fbrowse) openFilm(filmList()[filmIndex]);
+        else {   // browsing: the film before loads now too (the next one is ready already)
+          var fl = filmList(), before = fl[(filmIndex - 1 + fl.length) % fl.length];
+          st.fbrowse = true;
+          filmImg(before);
+          Data.note(before.id);
+          updateFocus();
+        }
         return;
       case Z.FILM:
         activateFilm();
@@ -4668,6 +4744,7 @@
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (st.zone === Z.PHOTOS) { closePhotos(); return; }
     if (st.zone === Z.FILM) { closeFilm(); return; }
+    if (st.zone === Z.FILMS && st.fbrowse) { st.fbrowse = false; updateFocus(); return; }
     if (st.zone === Z.LBF) { closeFriends(); return; }
     if (st.zone === Z.GALLERY) { galBack(); return; }
     if (sheetOpen()) { closeSheets(); return; }

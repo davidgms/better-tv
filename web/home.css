@@ -1154,11 +1154,10 @@ html, body, #sky { background: #0E0D10; }
 /* MARK: - Films (Layout): a film at a time on its backdrop, its app, title, year and notes over a bottom scrim. */
 #films .slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
 #films .slide.go { -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1); }
-.lite #films .slide.go {
-  -webkit-transition: -webkit-transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
-  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) !important;
-}
-#films .back { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: cover; background-position: center top; }
+#films .slide.go.fast { -webkit-transition: -webkit-transform 0.3s ease-out; transition: transform 0.3s ease-out; }   /* a key: quick */
+#films .bd { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: cover; background-position: center top; }
+#films .bd.late { opacity: 0; }
+#films .bd.late.in { opacity: 1; -webkit-transition: opacity 0.2s; transition: opacity 0.2s; }
 #films .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.8)); }
 #films .text { position: absolute; left: 44px; right: 44px; bottom: 78px; color: #FFFFFF; }
 #films .pill { display: inline-block; height: 36px; line-height: 36px; padding: 0 14px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); font-size: 21px; font-weight: 600; white-space: nowrap; }
@@ -1238,6 +1237,25 @@ html, body, #sky { background: #0E0D10; }
   background: rgba(14, 13, 16, 0.8); color: #EDEBF0; line-height: 54px; opacity: 0;
 }
 #banner .chip .prompt { height: 54px; margin-right: 0; }
+/* The films card: the same chip (OK to browse); browsing, a plum ring and round arrows inside its sides. */
+#films .chip {
+  position: absolute; right: 24px; bottom: 20px; z-index: 2; height: 54px; padding: 0 20px 0 10px; border-radius: 6px;
+  background: rgba(14, 13, 16, 0.8); color: #EDEBF0; line-height: 54px; opacity: 0;
+}
+#films .chip .prompt { height: 54px; }
+#films .chip .prompt:last-child { margin-right: 0; }
+#films.focus .chip { opacity: 1; }
+#films.browse .chip { top: 18px; right: 26px; bottom: auto; }   /* browsing: top right, the dots stay at the bottom */
+#films.browse::before { border-color: #A07CEB; }
+#films .arrow { position: absolute; top: 111px; z-index: 2; width: 56px; height: 56px; border-radius: 28px; background: rgba(0, 0, 0, 0.55); display: none; }
+#films .arrow.left { left: 20px; }
+#films .arrow.right { right: 20px; }
+#films .arrow::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -12px; border: solid #FFFFFF;
+  border-width: 0 4px 4px 0; -webkit-transform: rotate(-45deg); transform: rotate(-45deg);
+}
+#films .arrow.left::after { margin-left: -5px; -webkit-transform: rotate(135deg); transform: rotate(135deg); }
+#films.browse .arrow { display: block; }
 
 /* MARK: - Gallery: the photos full screen, over the home (under the screensaver). A photo slides in by transform; the
    parts (scrims, pills, strip, key hints) fade after 5 s with no key. */
@@ -1610,6 +1628,8 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #banner::before, .light #films::before { border: 3px solid #D9581C; }
 .light #banner::after, .light #films::after { border: 2px solid #E2D3F5; }
 .light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #1C1426; }
+.light #films .chip { background: rgba(14, 13, 16, 0.8); color: #1C1426; }
+.light #films.browse::before { border-color: #9C7AE6; }
 .light #gallery { background: #0A090C; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(10, 9, 12, 0.7) 0%, rgba(10, 9, 12, 0.5) 35%, rgba(10, 9, 12, 0.22) 70%, rgba(10, 9, 12, 0.06) 90%, rgba(10, 9, 12, 0) 100%); background: linear-gradient(180deg, rgba(10, 9, 12, 0.7) 0%, rgba(10, 9, 12, 0.5) 35%, rgba(10, 9, 12, 0.22) 70%, rgba(10, 9, 12, 0.06) 90%, rgba(10, 9, 12, 0) 100%); }
 .light #gallery .scrim.bottom { background: -webkit-linear-gradient(bottom, rgba(10, 9, 12, 0.9) 0%, rgba(10, 9, 12, 0.78) 30%, rgba(10, 9, 12, 0.5) 58%, rgba(10, 9, 12, 0.18) 84%, rgba(10, 9, 12, 0.05) 94%, rgba(10, 9, 12, 0) 100%); background: linear-gradient(0deg, rgba(10, 9, 12, 0.9) 0%, rgba(10, 9, 12, 0.78) 30%, rgba(10, 9, 12, 0.5) 58%, rgba(10, 9, 12, 0.18) 84%, rgba(10, 9, 12, 0.05) 94%, rgba(10, 9, 12, 0) 100%); }
@@ -1668,8 +1688,8 @@ body.light, .light #sky { background: #E2D3F5; }
 /* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
 /* The banner's chip sits on a photo: dark in both modes. */
-.light #banner .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
-.light #banner .chip .kc { border-color: #8C8894; }
+.light #banner .chip, .light #films .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
+.light #banner .chip .kc, .light #films .chip .kc { border-color: #8C8894; }
 /* The gallery: lavender page and scrims, white pills and menu. */
 .light #gallery { background: #E2D3F5; }
 .light #gallery .scrim.top { background: -webkit-linear-gradient(top, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); background: linear-gradient(180deg, rgba(226, 211, 245, 0.75) 0%, rgba(226, 211, 245, 0.54) 35%, rgba(226, 211, 245, 0.24) 70%, rgba(226, 211, 245, 0.07) 90%, rgba(226, 211, 245, 0) 100%); }
