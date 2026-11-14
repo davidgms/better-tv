@@ -1183,7 +1183,7 @@
   function whereTo(line, p) {
     var app = p.app && Data.appFor(p.app);
     if (app) appIcon(app, 'appic', line);
-    else if (p.cinema) sym('movie', el('span', 'cine', line));
+    else if (p.cinema) sym('videocam', el('span', 'cine', line));
     line.appendChild(document.createTextNode(app ? p.service || app.title : p.cinema ? tr('In cinemas') : tr('not on your apps')));
   }
 
@@ -1406,7 +1406,7 @@
     var rows = el('div', 'rows', box);
     if (p.cinema && !p.app) {   // nothing to open: a line, not a row (the focus skips it)
       var cine = el('div', 'cine', rows);   // not a .row: focusRows counts those
-      sym('movie', el('span', 'sq', cine));
+      sym('videocam', el('span', 'sq', cine));
       cine.appendChild(document.createTextNode(tr('Only in cinemas for now')));
     }
     filmRows(p).forEach(function (r, i) {
