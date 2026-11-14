@@ -850,66 +850,41 @@ var Data = (function () {
     }, done);
   }
 
-  // MARK: - Rotten Tomatoes card: Recentes (MDBList's list of the films Certified Fresh in the last 90 days, newest
-  // first) and Nos seus apps (TMDB's popular films of the last 3 years on the TV's apps, kept when RT gives them 75 %
-  // or more from 80 reviews or more). Each tab is asked at most once a day, only while the card shows it.
+  // MARK: - Rotten Tomatoes card: MDBList's list of the films Certified Fresh in the last 90 days (tbotcotw/
+  // recent-certified-fresh), the latest first: the ones on the TV's apps, then the ones in cinemas, then the rest. Asked
+  // at most once a day, only while the card shows; the newest 12 are detailed (their app), the first 5 get their notes.
 
-  var RT_LIST = 14604, RT_ROWS = 8, rt = stored('rt') || {}, rtAsking = {}, rtFailedAt = {};   // tbotcotw/recent-certified-fresh
+  var RT_LIST = 14604, RT_DETAILED = 12, RT_SHOWN = 5, rt = stored('rt') || {}, rtAsking = false, rtFailedAt = 0;
 
-  function rtFilm(id, title, date) {
-    return {id: id, kind: 'movie', title: title, year: (date || '').slice(0, 4), backdrop: '', poster: '', meta: '', app: null, detailed: false};
-  }
-
-  /** The films of the tab, newest first or best first, detailed (their app on the TV) with their notes. */
-  function rtFetch(tab) {
-    rtAsking[tab] = true;
+  function rtFetch() {
+    rtAsking = true;
     function finish(films) {
-      delete rtAsking[tab];
-      if (films) { rt[tab] = {at: Date.now(), lang: I18N.lang, films: films}; store('rt', rt); } else rtFailedAt[tab] = Date.now();
+      rtAsking = false;
+      if (films) { rt = {list: {at: Date.now(), lang: I18N.lang, films: films}}; store('rt', rt); } else rtFailedAt = Date.now();
       changed();
     }
-    function detailed(films) {
-      each(films, function (p, next) { details(p, function () { next(); }); }, function () {
-        finish(films.filter(function (p) { return p.detailed; }));
-      });
-    }
-    if (tab === 'recent') {
-      get(MDB + '/lists/' + RT_LIST + '/items?limit=100&apikey=' + encodeURIComponent(MKEY), {}, function (err, o) {
-        if (err) { finish(null); return; }
-        var today = day(0), films = ((o && o.movies) || []).filter(function (m) {   // not the ones still to come out
-          return m.ids && m.ids.tmdb && m.release_date && m.release_date <= today;
-        }).sort(function (a, b) { return (b.added_at || '') < (a.added_at || '') ? -1 : 1; }).slice(0, RT_ROWS).map(function (m) {   // the latest Certified Fresh first
-          return rtFilm(m.ids.tmdb, m.title, m.release_date);
-        });
-        noteAll(films, function () { detailed(films); });
-      });
-      return;
-    }
-    onApps(function (err, common) {
+    get(MDB + '/lists/' + RT_LIST + '/items?limit=100&apikey=' + encodeURIComponent(MKEY), {}, function (err, o) {
       if (err) { finish(null); return; }
-      tmdb('/discover/movie?vote_count.gte=100&primary_release_date.gte=' + day(-3 * 365) + '&primary_release_date.lte=' + day(0) + common, function (e, r) {
-        if (e) { finish(null); return; }
-        // One page of 20, so at most 20 notes; it stops once RT_ROWS pass Certified Fresh's rule for wide releases
-        // (its top critics aren't checked).
-        var films = (r.results || []).map(function (o) { return rtFilm(o.id, o.title, o.release_date); }), passed = [], i = 0;
-        function good(p) { var n = notes[p.id]; return n && n.rt >= 75 && n.rtv >= 80; }
-        (function next() {
-          if (i >= films.length || passed.length >= RT_ROWS) {
-            detailed(passed.sort(function (a, b) { return notes[b.id].rt - notes[a.id].rt || (b.year > a.year ? 1 : -1); }));
-            return;
-          }
-          var p = films[i++];
-          noteAll([p], function () { if (good(p)) passed.push(p); next(); });
-        })();
+      var today = day(0), films = ((o && o.movies) || []).filter(function (m) {   // not the ones still to come out
+        return m.ids && m.ids.tmdb && m.release_date && m.release_date <= today;
+      }).sort(function (a, b) { return (b.added_at || '') < (a.added_at || '') ? -1 : 1; }).slice(0, RT_DETAILED).map(function (m, i) {
+        return {id: m.ids.tmdb, kind: 'movie', title: m.title, year: m.release_date.slice(0, 4), backdrop: '', poster: '', meta: '',
+          app: null, detailed: false, order: i};
+      });
+      each(films, function (p, next) { details(p, function () { next(); }); }, function () {
+        var group = function (p) { return p.app ? 0 : p.cinema ? 1 : 2; };
+        films = films.filter(function (p) { return p.detailed; }).sort(function (a, b) { return group(a) - group(b) || a.order - b.order; });
+        noteAll(films.slice(0, RT_SHOWN), function () { finish(films); });
       });
     });
   }
 
-  /** A tab's films ('recent' or 'apps'): null until the first answer. Asks again after a day (10 min after a failure). */
-  function rtFilms(tab) {
-    var c = rt[tab];
-    if (KEY && MKEY && (!c || !fresh(c.at, 86400000) || c.lang !== I18N.lang) && !rtAsking[tab]
-        && !(rtFailedAt[tab] && fresh(rtFailedAt[tab], 10 * 60000))) rtFetch(tab);
+  /** The card's films, detailed, in their order; null until the first answer. Asks again after a day (10 min after a
+   *  failure). */
+  function rtFilms() {
+    var c = rt.list;
+    if (KEY && MKEY && (!c || !fresh(c.at, 86400000) || c.lang !== I18N.lang) && !rtAsking
+        && !(rtFailedAt && fresh(rtFailedAt, 10 * 60000))) rtFetch();
     return c ? c.films : null;
   }
 
@@ -1775,7 +1750,7 @@ var Data = (function () {
       return null;
     },
     film: film,
-    /** The Rotten Tomatoes card's films of a tab ('recent' or 'apps'), detailed; null while the first answer comes. */
+    /** The Rotten Tomatoes card's films, detailed; null while the first answer comes. */
     rtFilms: rtFilms,
     /** Whether a Letterboxd user has a public diary: done(true), done(false) for none, done(null) when it couldn't ask. */
     checkFriend: function (user, done) {

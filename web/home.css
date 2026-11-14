@@ -1226,6 +1226,16 @@ html, body, #sky { background: #0E0D10; }
 #lbx .row.focus::after, #rtx .row.focus::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 7px; border: 3px solid #E86A2C; }
 #lbx .row .poster, #rtx .row .poster { position: absolute; left: 12px; top: 11px; width: 56px; height: 84px; border-radius: 5px; background-color: #26242B; background-size: cover; background-position: center; }
 #lbx .row .title, #rtx .row .title { position: absolute; left: 88px; right: 14px; top: 20px; font-size: 26px; font-weight: 600; color: #EDEBF0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Rotten Tomatoes: a two-line head (no tabs), then the highlight: the first film on its backdrop, full width. */
+#rtx .head { height: 64px; text-align: left; }
+#rtx .head .name { position: static; line-height: 34px; }
+#rtx .head .sub { line-height: 28px; font-size: 20px; font-weight: 500; color: #A9A5B0; overflow: hidden; text-overflow: ellipsis; }
+#rtx .row.lead { height: 150px; margin-top: 10px; border-radius: 8px; overflow: hidden; background-color: #26242B; background-size: cover; background-position: center; }
+#rtx .row.lead.focus::after { border-radius: 8px; }
+#rtx .lead .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }
+#rtx .lead .tag { position: absolute; left: 16px; top: 14px; height: 30px; line-height: 30px; padding: 0 12px; border-radius: 6px; background: #B54A14; color: #FFFFFF; font-size: 17px; font-weight: 700; }
+#rtx .row.lead .title { left: 20px; right: 20px; top: auto; bottom: 44px; line-height: 36px; font-size: 30px; font-weight: 700; color: #FFFFFF; }
+#rtx .row.lead .line { left: 20px; right: 20px; top: auto; bottom: 12px; line-height: 28px; font-size: 21px; color: rgba(255, 255, 255, 0.85); }
 #lbx .row .line .appic, #rtx .row .line .appic { width: 24px; height: 24px; margin-right: 8px; border-radius: 5px; vertical-align: -4px; }
 #lbx .row .line .cine, #rtx .row .line .cine { display: inline-block; margin-right: 8px; vertical-align: -4px; }
 #lbx .row .line .cine .sym, #rtx .row .line .cine .sym { display: block; width: 24px; height: 24px; }
@@ -1635,6 +1645,7 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #lbx .row.focus::after, .light #rtx .row.focus::after { border: 3px solid #D9581C; }
 .light #lbx .row .poster, .light #rtx .row .poster { background-color: #E6DBF4; }
 .light #lbx .row .title, .light #rtx .row .title { color: #1C1426; }
+.light #rtx .head .sub { color: #3A2F4A; }
 .light #lbx .row .line, .light #rtx .row .line { color: #3A2F4A; }
 .light #lbx .empty, .light #rtx .empty { color: #3A2F4A; }
 .light #gamespage .gmenu .bell { fill: none; stroke: #3A2F4A; }
@@ -1701,6 +1712,10 @@ body.light, .light #sky { background: #E2D3F5; }
 .light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
 /* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
+/* The Rotten Tomatoes highlight: white text on its film, in both modes. */
+.light #rtx .row.lead .title { color: #FFFFFF; }
+.light #rtx .row.lead .line { color: rgba(255, 255, 255, 0.85); }
+.light #rtx .row.lead .stars { color: #F08A4B; }
 /* The banner's chip sits on a photo: dark in both modes. */
 .light #banner .chip, .light #films .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
 .light #banner .chip .kc, .light #films .chip .kc { border-color: #8C8894; }

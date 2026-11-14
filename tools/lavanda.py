@@ -46,7 +46,7 @@ PROPS = {"color", "background", "background-color", "background-image", "border"
          "border-bottom", "border-left", "border-right", "border-top-color", "border-bottom-color", "box-shadow",
          "fill", "stroke", "outline-color"}
 BODY = {"night", "drawer-open", "has-recent", "no-key", "no-picks"}   # classes on <body>, beside .light
-SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient|#films \.arrow")   # dark in both modes: the screensaver, dimming, the arrows on a film
+SKIP = re.compile(r"^(html|\.lite)\b|#saver|#dim\b|#ambient|#films \.arrow|#rtx \.(row\.)?lead")   # dark in both modes: the screensaver, dimming, the arrows on a film, the RT highlight
 
 # By hand, after the made rules (same selectors, so they win by coming later).
 FIXES = """
@@ -93,6 +93,10 @@ FIXES = """
 .light #favpage .fcard.ghost::after { box-shadow: -25px 32px 0 -3px #ECE4F8; }
 /* The Wi-Fi button's dot is ringed with the button's white. */
 .light.night .round:not(.focus) .dot { box-shadow: 0 0 0 2.5px #FFFFFF; }
+/* The Rotten Tomatoes highlight: white text on its film, in both modes. */
+.light #rtx .row.lead .title { color: #FFFFFF; }
+.light #rtx .row.lead .line { color: rgba(255, 255, 255, 0.85); }
+.light #rtx .row.lead .stars { color: #F08A4B; }
 /* The banner's chip sits on a photo: dark in both modes. */
 .light #banner .chip, .light #films .chip { background: rgba(14, 13, 16, 0.8); color: #EDEBF0; }
 .light #banner .chip .kc, .light #films .chip .kc { border-color: #8C8894; }
