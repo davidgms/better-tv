@@ -1010,13 +1010,16 @@
 
   /** The focused card's chip: OK to browse; browsing, ◀▶ another film, OK to see it, Back to stop. */
   function filmChip() {
-    var bar = $('films').querySelector('.chip'), sig = st.fbrowse + I18N.lang;
+    var box = $('films'), bar = box.querySelector('.chip'), sig = st.fbrowse + I18N.lang + box.style.width;
     if (!bar || bar.btvSig === sig) return;
     bar.btvSig = sig;
     bar.innerHTML = '';
     if (st.fbrowse) sym('key_lr', prompt(bar, 'lr', tr('key|Another film')).firstChild);
     prompt(bar, '', st.fbrowse ? tr('key|View') : tr('Choose a film')).firstChild.textContent = 'OK';
-    if (st.fbrowse) sym('key_back', prompt(bar, 'back', tr('key|Leave')).firstChild);
+    if (!st.fbrowse) return;
+    var leave = prompt(bar, 'back', tr('key|Leave'));
+    sym('key_back', leave.firstChild);
+    if (bar.offsetWidth > box.offsetWidth - 52) bar.removeChild(leave);   // a narrow card: Back works anyway, every screen has it
   }
 
   /** A film's backdrop, asked once. */

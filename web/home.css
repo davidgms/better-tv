@@ -1245,8 +1245,9 @@ html, body, #sky { background: #0E0D10; }
 #films .chip .prompt { height: 54px; }
 #films .chip .prompt:last-child { margin-right: 0; }
 #films.focus .chip { opacity: 1; }
+#films.browse .chip { top: 18px; right: 26px; bottom: auto; }   /* browsing: top right, the dots stay at the bottom */
 #films.browse::before { border-color: #A07CEB; }
-#films .arrow { position: absolute; top: 50%; z-index: 2; width: 56px; height: 56px; margin-top: -28px; border-radius: 28px; background: rgba(0, 0, 0, 0.55); display: none; }
+#films .arrow { position: absolute; top: 111px; z-index: 2; width: 56px; height: 56px; border-radius: 28px; background: rgba(0, 0, 0, 0.55); display: none; }
 #films .arrow.left { left: 20px; }
 #films .arrow.right { right: 20px; }
 #films .arrow::after {
