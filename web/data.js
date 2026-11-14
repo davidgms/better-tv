@@ -395,7 +395,7 @@ var Data = (function () {
   /** Service name on TMDB (part of it, lowercase) → our key, how to find its app on the TV (id, name), its name. */
   var SERVICES = [
     ['netflix', 'netflix', /^netflix$/, /netflix/i, 'Netflix'],
-    ['prime video', 'prime', /^amazon$/, /prime video|amazon/i, 'Prime Video'],
+    ['prime video', 'prime', /^amazon$/, /prime video|^amazon$/i, 'Prime Video'],   // not "Amazon Alexa"
     ['disney', 'disney', /disney/, /disney/i, 'Disney+'],
     ['hulu', 'hulu', /^hulu/, /hulu/i, 'Hulu'],
     ['paramount', 'paramount', /paramount|cbs/, /paramount/i, 'Paramount+'],
@@ -422,9 +422,9 @@ var Data = (function () {
   function appFor(key) {
     for (var s = 0; s < SERVICES.length; s++) {
       if (SERVICES[s][1] !== key) continue;
-      for (var i = 0; i < installed.length; i++) {
-        if (SERVICES[s][2].test(installed[i].id) || SERVICES[s][3].test(installed[i].title)) return installed[i];
-      }
+      // By name first: Brazil's old Star+ app (com.disney.alch…) has "disney" in its id, Disney+ has it in its name
+      for (var i = 0; i < installed.length; i++) if (SERVICES[s][3].test(installed[i].title)) return installed[i];
+      for (var j = 0; j < installed.length; j++) if (SERVICES[s][2].test(installed[j].id)) return installed[j];
     }
     return null;
   }
