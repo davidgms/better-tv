@@ -207,7 +207,7 @@ function watchForeground(onApp) {
 // through a terminal (on a pipe its output waits in a buffer), so it runs under script(1).
 var SAVER = 'luna://com.webos.service.tvpower/power/', SELF = 'io.bettertv.homehelper';
 
-/** take() for each request from the TV: true keeps LG's screensaver away (the caller shows Better TV's). */
+/** take(done) for each request from the TV: done(true) keeps LG's screensaver away (the caller shows Better TV's). */
 function watchSaver(take) {
   var c = cp.spawn('script', ['-qc', 'luna-send-pub -i ' + SAVER + "registerScreenSaverRequest '" +
     JSON.stringify({ subscribe: true, clientName: SELF }) + "'", '/dev/null']), buf = '';
@@ -219,13 +219,23 @@ function watchSaver(take) {
       var m = null;
       try { m = JSON.parse(line); } catch (e) {}
       if (!m || m.timestamp === undefined) return;
-      var ours = take();
-      cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
-        JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
+      take(function (ours) {
+        cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
+          JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
+      });
     });
   });
   c.on('error', function (e) { log('screensaver watch: ' + e.code); });
   c.on('exit', function () { setTimeout(function () { watchSaver(take); }, 60000); });
+}
+
+/** done(true) while a video plays in front: LG asks during a film too, and the film's app answers for itself. */
+function playing(done) {
+  cp.execFile('script', ['-qc', "luna-send-pub -n 1 luna://com.webos.media/getForegroundAppInfo '{}'", '/dev/null'],
+    { timeout: 5000 }, function (e, out) {
+      if (!/"returnValue"\s*:\s*true/.test(out)) log('video check failed: ' + (e ? e.code || e.message : String(out).trim().slice(0, 200)));
+      done(!/"returnValue"\s*:\s*true/.test(out) || /"playState"\s*:\s*"playing"/.test(out));   // no answer: don't risk it
+    });
 }
 
 /** Better TV's screensaver setting, from the copy of its settings (photos.js keeps it): 'photos', 'clock' or 'off'. */
@@ -298,13 +308,20 @@ function main() {
   // LG offers the Developer Mode app's update when it opens, and an update can turn Developer Mode off (the TV then
   // removes both apps). The helper can't read the TV's prompt, so it warns each time that app comes to the front.
   var warnedAt = 0, front = '';
-  watchSaver(function () {
-    // Over another app (not Better TV, which answers for itself): Better TV opens on its screensaver, and a button
-    // takes the person back to that app.
-    if (!front || front === APP || saverSetting(dir + '/btv-settings.json') === 'off') return false;
-    log('screensaver over ' + front + ': Better TV');
-    launch({ saver: true, from: front });
-    return true;
+  setTimeout(function () { playing(function (busy) { log('video check: ' + (busy ? 'busy' : 'ok')); }); }, 5000);
+  watchSaver(function (done) {
+    // Over another app, with no video playing: Better TV opens on its screensaver, and a button takes the person back
+    // to that app. Over Better TV, a "no" too: LG asks again every 3 minutes, and the page's own answer can be missing
+    // (seen on the TV: LG's came over ours).
+    var from = front;
+    if (!from || saverSetting(dir + '/btv-settings.json') === 'off') return done(false);
+    if (from === APP) return done(true);
+    playing(function (busy) {
+      if (busy || from !== front) return done(false);
+      log('screensaver over ' + from + ': Better TV');
+      launch({ saver: true, from: from });
+      done(true);
+    });
   });
   watchForeground(function (id) {
     front = id;
