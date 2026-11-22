@@ -45,7 +45,7 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
   installs it over SSH, `service/` a JS service for the remote control API, `apps.py` the app list for webOS 3.
 - `webos/home-helper/`: a native Developer Mode app (`io.bettertv.homehelper`) that makes Better TV the home screen:
   it reads the remote's Home key from `/dev/input` (listen only, never grabs), watches the app in front through the
-  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes. It also asks Liquipedia for the home screen
+  remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes, and on its screensaver when LG's would show over another app. It also asks Liquipedia for the home screen
   (`wiki.js`: the app's own User-Agent, Liquipedia's pace, team logos kept on the TV). A persist
   activity (made by `install.py --helper`) starts it about a minute after the TV starts. Its log, pid and pairing key
   are in `/media/developer/temp/btv-home-helper.*` (the app's own folder is read-only), with the photos and a copy of
@@ -86,6 +86,8 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
 - The TV's icon urls (`http://127.0.0.1:3000/resources/<hash>/...`) change at every restart: Better TV keeps the
   logos it lifts per app id (`btv.logos` in localStorage).
 - A native app runs as its own uid in the `compositor` group, so it can read `/dev/input/event*`. Node is v16.
+- `tvpower/power/registerScreenSaverRequest` is open to Developer Mode apps: any client answering `ack: false` keeps LG's
+  screensaver away. `luna-send-pub` prints only to a terminal (run it under `script -qc ... /dev/null` to read it).
 - `luna-send-pub activitymanager/create` with `persist: true` and a launch callback fires once per TV start.
 - A native app can listen on a LAN port (tested: the computer reached a server on the TV).
 - Debugging the page: `ssh -f -N -L 9998:127.0.0.1:9998 -i ~/.ssh/bettertv_webos_<IP> -p 9922 -o

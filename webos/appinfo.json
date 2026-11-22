@@ -1,6 +1,6 @@
 {
   "id": "io.bettertv",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "vendor": "Better TV",
   "type": "web",
   "main": "index.html",

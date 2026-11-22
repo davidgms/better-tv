@@ -27,9 +27,10 @@ function log(text) {
   try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + text + '\n'); } catch (e) {}
 }
 
-/** The decisions: home() for each Home key press, foreground(appId) for each app that comes to the front. */
-function helper(launch, now) {
-  var pending = null, last = -Infinity, stayOnLG = false, noneSince = null;
+/** The decisions: home() for each Home key press, foreground(appId) for each app that comes to the front.
+ *  watching(): the foreground watch is on, so LG Home landing on top is seen (and opens Better TV) without a 2nd open. */
+function helper(launch, now, watching) {
+  var pending = null, last = -Infinity, stayOnLG = false, noneSince = null, current = '';
   var ASLEEP = 3000;   // no app in front this long: the TV was off (between apps it's a moment)
   return {
     home: function () {
@@ -45,9 +46,13 @@ function helper(launch, now) {
       }
       stayOnLG = false;
       launch();
-      pending = setTimeout(function () { pending = null; launch(); }, DELAY);
+      pending = setTimeout(function () {
+        pending = null;
+        if (!watching || !watching() || current === LG_HOME) launch();   // LG Home after it lands: foreground() opens it
+      }, DELAY);
     },
     foreground: function (id) {
+      current = id;
       if (!id) { if (noneSince === null) noneSince = now(); return; }
       var woke = noneSince !== null && now() - noneSince >= ASLEEP;
       if (woke) stayOnLG = false;   // a double Home lasts until the TV sleeps
@@ -64,9 +69,9 @@ function helper(launch, now) {
 
 var apiLaunch = null;   // set while the remote control API is connected: opening through it skips starting a process
 
-function launch() {
-  if (apiLaunch) { apiLaunch(); return; }
-  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.applicationManager/launch', JSON.stringify({ id: APP })],
+function launch(params) {
+  if (apiLaunch) { apiLaunch(params); return; }
+  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.applicationManager/launch', JSON.stringify(params ? { id: APP, params: params } : { id: APP })],
     { timeout: 5000 }, function (error, out) { log('launch ' + APP + ': ' + (error ? String(error) : out.trim())); });
 }
 
@@ -123,7 +128,7 @@ function watchForeground(onApp) {
   try { key = fs.readFileSync(KEY, 'utf8').trim(); } catch (e) {}
   var socket = net.connect(3000, '127.0.0.1'), buf = Buffer.alloc(0), open = false, text = '', refused = false;
   function send(obj) { socket.write(frame(JSON.stringify(obj))); }
-  var sentAt = 0;
+  var sentAt = 0, lastParams;
   function onMessage(m) {
     if (m.type === 'registered') {
       if (m.payload['client-key'] !== key) {
@@ -132,13 +137,14 @@ function watchForeground(onApp) {
         catch (e) { log('paired, but cannot keep the key in ' + KEY + ': ' + e.code); }
       }
       send({ type: 'subscribe', id: 'fg', uri: 'ssap://com.webos.applicationManager/getForegroundAppInfo' });
-      apiLaunch = function () {
+      apiLaunch = function (params) {
         sentAt = Date.now();
-        send({ type: 'request', id: 'launch', uri: 'ssap://system.launcher/launch', payload: { id: APP } });
+        lastParams = params;
+        send({ type: 'request', id: 'launch', uri: 'ssap://system.launcher/launch', payload: params ? { id: APP, params: params } : { id: APP } });
       };
     } else if (m.id === 'launch') {
       log('launch ' + APP + ' (API, ' + (Date.now() - sentAt) + ' ms): ' + (m.type === 'error' ? m.error : 'ok'));
-      if (m.type === 'error') { apiLaunch = null; launch(); }   // without the LAUNCH permission: the usual way
+      if (m.type === 'error') { apiLaunch = null; launch(lastParams); }   // without the LAUNCH permission: the usual way
     } else if (m.id === 'fg' && m.payload && typeof m.payload.appId === 'string') {
       log('foreground ' + (m.payload.appId || '(none)'));
       onApp(m.payload.appId);
@@ -196,6 +202,38 @@ function watchForeground(onApp) {
   });
 }
 
+// LG's screensaver, over any app: Better TV's instead. The TV asks each client that subscribed before it shows its own,
+// and one "no" keeps it away (Better TV's page answers for itself while it's in front). luna-send-pub only writes
+// through a terminal (on a pipe its output waits in a buffer), so it runs under script(1).
+var SAVER = 'luna://com.webos.service.tvpower/power/', SELF = 'io.bettertv.homehelper';
+
+/** take() for each request from the TV: true keeps LG's screensaver away (the caller shows Better TV's). */
+function watchSaver(take) {
+  var c = cp.spawn('script', ['-qc', 'luna-send-pub -i ' + SAVER + "registerScreenSaverRequest '" +
+    JSON.stringify({ subscribe: true, clientName: SELF }) + "'", '/dev/null']), buf = '';
+  c.stdout.setEncoding('utf8');
+  c.stdout.on('data', function (d) {
+    var lines = (buf + d).split(/\r?\n/);
+    buf = lines.pop();
+    lines.forEach(function (line) {
+      var m = null;
+      try { m = JSON.parse(line); } catch (e) {}
+      if (!m || m.timestamp === undefined) return;
+      var ours = take();
+      cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
+        JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
+    });
+  });
+  c.on('error', function (e) { log('screensaver watch: ' + e.code); });
+  c.on('exit', function () { setTimeout(function () { watchSaver(take); }, 60000); });
+}
+
+/** Better TV's screensaver setting, from the copy of its settings (photos.js keeps it): 'photos', 'clock' or 'off'. */
+function saverSetting(file) {
+  try { return JSON.parse(JSON.parse(fs.readFileSync(file, 'utf8')).keys['btv.prefs']).saver || 'photos'; }
+  catch (e) { return 'photos'; }
+}
+
 // Developer Mode's EXTEND, once a day: when the session runs out (about 40 days) the TV removes Better TV and this
 // helper. The same call the Developer Mode app makes, with the TV's own session token (never logged).
 var DEV_TOKEN = '/var/luna/preferences/devmode_enabled';
@@ -242,7 +280,7 @@ function main() {
     cp.spawn(process.execPath, [__filename], { detached: true, stdio: 'ignore' }).unref();
     process.kill(process.pid, 'SIGKILL');
   });
-  var h = helper(launch, Date.now);
+  var h = helper(launch, Date.now, function () { return !!apiLaunch; });
   var list = remotes();
   log('start pid ' + process.pid + ', arch ' + process.arch + ', delay ' + DELAY + ' ms, devices: ' +
     list.map(function (d) { return d.path + ' ' + d.name; }).join(', '));
@@ -259,8 +297,17 @@ function main() {
     dir + '/btv-settings.json').listen();
   // LG offers the Developer Mode app's update when it opens, and an update can turn Developer Mode off (the TV then
   // removes both apps). The helper can't read the TV's prompt, so it warns each time that app comes to the front.
-  var warnedAt = 0;
+  var warnedAt = 0, front = '';
+  watchSaver(function () {
+    // Over another app (not Better TV, which answers for itself): Better TV opens on its screensaver, and a button
+    // takes the person back to that app.
+    if (!front || front === APP || saverSetting(dir + '/btv-settings.json') === 'off') return false;
+    log('screensaver over ' + front + ': Better TV');
+    launch({ saver: true, from: front });
+    return true;
+  });
   watchForeground(function (id) {
+    front = id;
     h.foreground(id);
     if (id !== 'com.palmdts.devmode' || Date.now() - warnedAt < 10 * 60000) return;
     warnedAt = Date.now();
@@ -305,7 +352,19 @@ function test() {
       assert.strictEqual(launched, 8, 'waking up on an input opens Better TV');
       h.foreground(''); clock += 500; h.foreground('com.webos.app.hdmi1');
       assert.strictEqual(launched, 8, 'a moment without an app keeps the input');
+      var seen = true, w = helper(function () { launched++; }, function () { return clock; }, function () { return seen; });
+      launched = 0;
+      w.foreground('youtube.leanback.v4'); clock += 5000; w.home();
+      setTimeout(function () {
+        assert.strictEqual(launched, 1, 'watching: one open per press, not a second one after the delay');
+        w.foreground(LG_HOME);
+        assert.strictEqual(launched, 2, 'and LG Home landing later opens it once');
+        w.foreground(APP); clock += 5000; w.home(); w.foreground(LG_HOME);
+        setTimeout(function () {
+          assert.strictEqual(launched, 4, 'LG Home landing during the delay: opened when the delay ends');
       testPhotos(function () { testReminders(function () { testWiki(function () { console.log('home-helper self-check passed'); }); }); });
+        }, DELAY + 50);
+      }, DELAY + 50);
     }, DELAY + 50);
   }, DELAY + 50);
 }
