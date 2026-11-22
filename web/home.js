@@ -5251,6 +5251,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { saverFrom = ''; hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
+    TV.holdScreenSaver();
     idleAt = Date.now();
     loadPhotos();
     renderClock();

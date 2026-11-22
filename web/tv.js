@@ -43,8 +43,18 @@ var TV = (function () {
   // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
   var saverBridge = null;
 
+  var saverHold = null;
+
+  // Called again without arguments each time the page comes back to the front: after a spell in the background the TV
+  // no longer asks this subscription (seen on the TV: LG's came over ours), so it starts anew.
   function holdScreenSaver(hold, held) {
-    if (!webos || saverBridge) return;
+    if (hold) saverHold = {hold: hold, held: held};
+    if (!webos || !saverHold) return;
+    hold = saverHold.hold;
+    held = saverHold.held;
+    if (saverBridge) try { saverBridge.cancel(); } catch (e) {}
+    // A name of its own each time: the TV refuses one it already has (-3 "The client is already registered").
+    var name = self + '.' + Date.now();
     saverBridge = new window.PalmServiceBridge();
     saverBridge.onservicecallback = function (message) {
       var m = null;
@@ -52,11 +62,11 @@ var TV = (function () {
       if (!m || m.timestamp === undefined) return;
       var wait = !document.hidden && hold();
       luna('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
-          {clientName: self, ack: !wait, timestamp: m.timestamp});
+          {clientName: name, ack: !wait, timestamp: m.timestamp});
       if (wait && held) held();   // ours takes over now
     };
     saverBridge.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest',
-        JSON.stringify({subscribe: true, clientName: self}));
+        JSON.stringify({subscribe: true, clientName: name}));
   }
 
   // webOS 6 gives Developer Mode apps only the "public" group, which leaves out listLaunchPoints. The remote control

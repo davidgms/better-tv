@@ -218,10 +218,13 @@ function watchSaver(take) {
     lines.forEach(function (line) {
       var m = null;
       try { m = JSON.parse(line); } catch (e) {}
+      if (line.trim()) log('PROBE got ' + line.trim().slice(0, 200));
       if (!m || m.timestamp === undefined) return;
       take(function (ours) {
         cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
-          JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
+          JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function (e, out) {
+            log('PROBE ' + line.trim() + ' ack ' + !ours + ': ' + (e ? e.code || e.message : String(out).trim()));
+          });
       });
     });
   });
@@ -321,6 +324,12 @@ function main() {
       log('screensaver over ' + from + ': Better TV');
       launch({ saver: true, from: from });
       done(true);
+      // A closed Better TV takes a while to start, and LG's screensaver can come up first and keep it under: again.
+      setTimeout(function () {
+        if (front === APP || front !== from) return;
+        log('screensaver: Better TV not in front, opening it again');
+        launch({ saver: true, from: from });
+      }, 4000);
     });
   });
   watchForeground(function (id) {
