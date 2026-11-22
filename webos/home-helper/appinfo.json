@@ -1,6 +1,6 @@
 {
   "id": "io.bettertv.homehelper",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "vendor": "Better TV",
   "type": "native",
   "main": "start",

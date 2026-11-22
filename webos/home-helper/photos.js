@@ -185,6 +185,7 @@ function photos(dir, log, disk, remind, lp, settings) {
       if (big) return json(res, 413, { error: 'size' });
       var q;
       try { q = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'json' }); }
+      if (q && typeof q.devmode === 'string') remind.devmode = q.devmode.slice(0, 300);   // in the home screen's language
       json(res, 200, { list: remind.set(q && q.list) }, origin);
     });
   }

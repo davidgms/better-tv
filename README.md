@@ -57,6 +57,9 @@ my LG TV at 192.168.1.50. I live in Lisbon."*
 the Developer Mode app now and then and press it. If it runs out, the TV removes the apps; installing again brings them
 back.
 
+**Warning:** an update of LG's Developer Mode app can turn Developer Mode off, and then the TV removes Better TV with
+its photos and settings. Before updating it, back up: `python3 webos/install.py 192.168.1.50 --backup`.
+
 **First time?** [docs/first-install.md](docs/first-install.md) lists the choices: the TV's address changing, Developer
 Mode switching off, the keys for the film cards.
 
