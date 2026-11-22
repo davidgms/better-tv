@@ -74,8 +74,9 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
    later installs run from your terminal.
 5. **Home helper:** `python3 webos/home-helper/build.py && python3 webos/install.py <IP> --helper`. The TV asks once
    to allow "Better TV Home helper" (at the next Home press if the prompt timed out).
-6. **Tell them:** Developer Mode lasts a limited time; *EXTEND* in that app renews it (if it runs out, the TV removes
-   both apps; installing again brings them back).
+6. **Tell them:** Developer Mode lasts a limited time; the helper renews it every day (the same call as *EXTEND* in
+   that app). If it runs out or a Developer Mode app update turns it off, the TV removes both apps; installing again
+   brings them back.
 
 ## webOS facts (tested on a 50QNED80SRA, webOS 25 / 10.3.2-33)
 
