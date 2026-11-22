@@ -562,17 +562,21 @@ var Data = (function () {
       p.overview = o.overview || '';
       p.imdb = o.imdb_id || '';
       p.trailer = trailer(o.videos);
-      if (date) parts.push(date.slice(0, 4));
+      // The screensaver's details: year, length, TMDB's score and up to 3 genres.
+      p.year = date.slice(0, 4);
+      p.length = '';
+      p.vote = o.vote_count >= 20 ? o.vote_average : 0;   // a handful of votes says little
+      p.genres = (o.genres || []).slice(0, 3).map(function (g) { return genre(g.name); });
+      if (date) parts.push(p.year);
       if (p.kind === 'tv') parts.push(tr('Series'));
-      if (o.genres && o.genres.length) {
-        parts.push(genre(o.genres[0].name));
-      }
+      if (p.genres.length) parts.push(p.genres[0]);
       if (p.kind === 'movie' && o.runtime > 0) {
         var h = Math.floor(o.runtime / 60), m = o.runtime % 60;
-        parts.push(h ? trf('{h}h {m}m', {h: h, m: m}) : trf('{m}m', {m: m}));
+        p.length = h ? trf('{h}h {m}m', {h: h, m: m}) : trf('{m}m', {m: m});
       } else if (p.kind === 'tv' && o.number_of_seasons > 0) {
-        parts.push(plural('plural|one:{n} season|other:{n} seasons', o.number_of_seasons));
+        p.length = plural('plural|one:{n} season|other:{n} seasons', o.number_of_seasons);
       }
+      if (p.length) parts.push(p.length);
       var wp = o['watch/providers'], here = wp && wp.results && wp.results[REGION], flat = here && here.flatrate;
       p.app = null;
       for (var i = 0; flat && i < flat.length && !p.app; i++) {
@@ -697,7 +701,7 @@ var Data = (function () {
     if (st === stamp && failedAt && t - failedAt < 10 * 60000 && t >= failedAt) return;
     var stale = st !== stamp || p !== period || t - listAt > 6 * 3600000 || t < listAt || !picks.length || listLang !== I18N.lang;
     var wanted = all(), missing = false;
-    for (var i = 0; i < wanted.length; i++) missing = missing || !wanted[i].detailed;
+    for (var i = 0; i < wanted.length; i++) missing = missing || !wanted[i].detailed || !wanted[i].genres;
     if (!stale && !missing) return;
     fetchingRecs = true;
     stamp = st;
@@ -708,7 +712,7 @@ var Data = (function () {
       changed();
     }
     function detailWanted() {
-      var todo = all().filter(function (x) { return !x.detailed; });
+      var todo = all().filter(function (x) { return !x.detailed || !x.genres; });   // genres: picks kept from before they came
       each(todo, function (x, next) { details(x, function () { next(); }); }, function () { finish(null); });
     }
     if (stale) {
