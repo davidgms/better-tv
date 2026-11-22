@@ -202,8 +202,9 @@ function watchForeground(onApp) {
   });
 }
 
-// LG's screensaver, over any app: Better TV's instead. The TV asks each client that subscribed before it shows its own,
-// and one "no" keeps it away (Better TV's page answers for itself while it's in front). luna-send-pub only writes
+// LG's screensaver, over any app: Better TV's instead. The TV asks each client that subscribed before it shows its own
+// (about every 3 minutes), a "no" keeps it away and any "yes" lets it in (Better TV's page stays silent in the
+// background). luna-send-pub only writes
 // through a terminal (on a pipe its output waits in a buffer), so it runs under script(1).
 var SAVER = 'luna://com.webos.service.tvpower/power/', SELF = 'io.bettertv.homehelper';
 
@@ -218,13 +219,10 @@ function watchSaver(take) {
     lines.forEach(function (line) {
       var m = null;
       try { m = JSON.parse(line); } catch (e) {}
-      if (line.trim()) log('PROBE got ' + line.trim().slice(0, 200));
       if (!m || m.timestamp === undefined) return;
       take(function (ours) {
         cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
-          JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function (e, out) {
-            log('PROBE ' + line.trim() + ' ack ' + !ours + ': ' + (e ? e.code || e.message : String(out).trim()));
-          });
+          JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
       });
     });
   });

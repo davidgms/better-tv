@@ -5101,12 +5101,13 @@
     return true;
   }
 
-  /** Opened by the helper for the screensaver ({saver: true, from: appId}): ours at once, on fresh photos. */
+  /** Opened by the helper for the screensaver ({saver: true, from: appId}): ours at once. */
   function saverLaunch(e) {
     var p = e && e.detail;
     try { if (!p || typeof p === 'string') p = JSON.parse(p || window.PalmSystem.launchParams || '{}'); } catch (x) { p = null; }
     if (!p || !p.saver) return false;
     saverFrom = typeof p.from === 'string' ? p.from : '';
+    if (saverPhotos().length) startSaver();   // at once with what it has (no home screen first), else on the list
     loadPhotos(function () { startSaver(); });
     return true;
   }

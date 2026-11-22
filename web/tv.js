@@ -40,7 +40,7 @@ var TV = (function () {
   luna('luna://com.webos.applicationManager/launch', {id: 'io.bettertv.homehelper'});
 
   // LG's own screensaver asks every subscribed app first. While Better TV is on screen and its own screensaver will
-  // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
+  // take over (`hold`, from home.js), it says no; with Off, yes.
   var saverBridge = null;
 
   var saverHold = null;
@@ -59,8 +59,10 @@ var TV = (function () {
     saverBridge.onservicecallback = function (message) {
       var m = null;
       try { m = JSON.parse(message); } catch (e) {}
-      if (!m || m.timestamp === undefined) return;
-      var wait = !document.hidden && hold();
+      // In the background, no answer at all: one "yes" is enough for LG's to start, and the helper says no there and
+      // opens ours (home-helper.js watchSaver). Seen on the TV: our own yes from the background let LG's in.
+      if (!m || m.timestamp === undefined || document.hidden) return;
+      var wait = hold();
       luna('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
           {clientName: name, ack: !wait, timestamp: m.timestamp});
       if (wait && held) held();   // ours takes over now

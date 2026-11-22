@@ -86,8 +86,9 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
 - The TV's icon urls (`http://127.0.0.1:3000/resources/<hash>/...`) change at every restart: Better TV keeps the
   logos it lifts per app id (`btv.logos` in localStorage).
 - A native app runs as its own uid in the `compositor` group, so it can read `/dev/input/event*`. Node is v16.
-- `tvpower/power/registerScreenSaverRequest` is open to Developer Mode apps: any client answering `ack: false` keeps LG's
-  screensaver away. `luna-send-pub` prints only to a terminal (run it under `script -qc ... /dev/null` to read it).
+- `tvpower/power/registerScreenSaverRequest` is open to Developer Mode apps. LG asks every client about every 3 minutes,
+  even during a film (`com.webos.media/getForegroundAppInfo` gives `playState`); a "no" keeps its screensaver away,
+  any "yes" lets it in. A `clientName` can't register twice (-3 "already registered"). `luna-send-pub` prints only to a terminal (run it under `script -qc ... /dev/null` to read it).
 - `luna-send-pub activitymanager/create` with `persist: true` and a launch callback fires once per TV start.
 - A native app can listen on a LAN port (tested: the computer reached a server on the TV).
 - Debugging the page: `ssh -f -N -L 9998:127.0.0.1:9998 -i ~/.ssh/bettertv_webos_<IP> -p 9922 -o
