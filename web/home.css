@@ -476,7 +476,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lite #saver { -webkit-transition: opacity 1.2s, visibility 0s 1.2s !important; transition: opacity 1.2s, visibility 0s 1.2s !important; }
 .lite #saver.on { -webkit-transition-delay: 0s !important; transition-delay: 0s !important; }
 /* The banner's slides: the person's own photos. */
-#saver.mine .shade, #saver.mine .clock { display: none; }
+#saver.mine .shade, #saver.mine .film { display: none; }
 /* A tall photo: whole, on its own blurred colors (as in the banner), slowly zooming. A wide one: it fills the screen. */
 #saver .photo .fill { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; }
 #saver .photo .pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: contain; background-position: center; background-repeat: no-repeat; }
@@ -484,19 +484,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #saver .photo.wide .fill { display: none; }
 #saver .photo.wide .pic { background-size: cover; }
 #saver .photo.on { opacity: 1; }
-#saver .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55)); background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55)); }
-#saver .clock {
-  position: absolute;
-  left: 80px;
-  bottom: 90px;
-  padding: 26px 46px 30px;
-  color: #FFF;
-  white-space: nowrap;
-}
-#saver .clock .time { font-size: 150px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
-#saver .clock .date { margin-top: 10px; font-size: 34px; font-weight: 500; color: rgba(255, 255, 255, 0.82); }
-#saver .clock .title { margin-top: 18px; font-size: 26px; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
-#saver .clock .hint { margin-top: 8px; font-size: 22px; color: rgba(255, 255, 255, 0.55); }
+/* Version A (temp/saver-canvas): the clock top right, the film's details bottom left over a shade from the left. */
+#saver .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  background: -webkit-linear-gradient(top, rgba(8, 7, 10, 0) 61%, rgba(8, 7, 10, 0.7)), -webkit-linear-gradient(left, rgba(8, 7, 10, 0.88), rgba(8, 7, 10, 0.6) 34%, rgba(8, 7, 10, 0) 62%);
+  background: linear-gradient(rgba(8, 7, 10, 0) 61%, rgba(8, 7, 10, 0.7)), linear-gradient(90deg, rgba(8, 7, 10, 0.88), rgba(8, 7, 10, 0.6) 34%, rgba(8, 7, 10, 0) 62%); }
+#saver .top { position: absolute; right: 0; top: 0; width: 1100px; height: 520px; background: -webkit-radial-gradient(100% 0, ellipse cover, rgba(8, 7, 10, 0.62), rgba(8, 7, 10, 0) 70%); background: radial-gradient(ellipse farthest-corner at 100% 0, rgba(8, 7, 10, 0.62), rgba(8, 7, 10, 0) 70%); }
+#saver .clock { position: absolute; top: 64px; right: 88px; text-align: right; color: #FFF; white-space: nowrap; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4); }
+#saver .clock .time { font-size: 104px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#saver .clock .date { margin-top: 10px; font-size: 28px; color: rgba(255, 255, 255, 0.82); }
+#saver .film { position: absolute; left: 100px; bottom: 112px; width: 860px; color: #FFF; opacity: 1; -webkit-transition: opacity 0.6s; transition: opacity 0.6s; }
+#saver .film.out { opacity: 0; }
+#saver .film .from { height: 36px; line-height: 36px; margin-bottom: 18px; font-size: 22px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.88); white-space: nowrap; }
+#saver .film .from .appic, #saver .film .from .cine { display: inline-block; width: 36px; height: 36px; margin-right: 14px; vertical-align: top; border-radius: 8px; }
+#saver .film .from .appic img, #saver .film .from .cine .sym { width: 36px; height: 36px; }
+#saver .film .title { font-size: 96px; font-weight: 700; line-height: 1.02; letter-spacing: -0.02em; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.45); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#saver .film .facts { margin-top: 22px; font-size: 28px; color: rgba(255, 255, 255, 0.88); }
+#saver .film .facts span + span { margin-left: 18px; }
+#saver .film .facts .vote { color: #F0B84B; font-weight: 600; }
+#saver .film .about { margin-top: 22px; font-size: 29px; line-height: 1.45; font-weight: 300; color: rgba(255, 255, 255, 0.9); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#saver .film .genres { margin-top: 22px; }
+#saver .film .genres:empty { display: none; }
+#saver .film .genres span { display: inline-block; margin-right: 12px; padding: 8px 18px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.4); font-size: 22px; }
+#saver .film .hint { margin-top: 22px; font-size: 21px; color: rgba(255, 255, 255, 0.6); }
 
 /* MARK: - Toast */
 
@@ -889,7 +898,6 @@ html, body, #sky { background: #0E0D10; }
 }
 /* The toast: below the header, so it never covers the time or the buttons. */
 #toast { top: 156px; border-radius: 8px; color: #EDEBF0; background: #28262D; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-#saver .clock { border-radius: 12px; background: rgba(14, 13, 16, 0.62); box-shadow: none; }
 
 /* The games page: full screen, two dropdowns and a search on top, then the games. */
 #gamespage .box { position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; }

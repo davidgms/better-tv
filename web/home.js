@@ -4957,11 +4957,11 @@
     setClass(s, 'mine', !!(photos.length && photos[0].url));
     var a = saverLayer(s), b = saverLayer(s);
     el('div', 'shade', s);
-    var clock = el('div', 'clock', s);
+    el('div', 'top', s);
+    var clock = el('div', 'clock', s);   // top right, over your photos too
     el('div', 'time', clock);
     el('div', 'date', clock);
-    el('div', 'title', clock);
-    var hint = el('div', 'hint', clock);
+    var film = el('div', 'film', s), swap = 0;   // bottom left, the film's details (not over your photos)
     var front = a, fails = 0, gen = ++saverGen;   // gen: a photo still loading when the saver was hidden and shown again is dropped
     function next() {
       if (!saverOn || gen !== saverGen) return;
@@ -4988,11 +4988,13 @@
         setClass(back, 'on', true);
         setClass(front, 'on', false);
         front = back;
-        clock.children[2].textContent = p.title || '';
         saverPick = p.url ? null : p;
         // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
         var target = saverPick && Prefs.saverWatch() ? pickTarget(p) : null;
-        hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}) : '';
+        // The old details fade out, the new ones in, while the photos cross.
+        setClass(film, 'out', true);
+        clearTimeout(swap);
+        swap = setTimeout(function () { saverFilm(film, saverPick, target); setClass(film, 'out', false); }, 600);
         saverTimer = setTimeout(next, SAVER_SHOW);
       }
       img.onload = function () { if (img.decode) img.decode().then(go, go); else go(); };   // decoded before it shows
@@ -5003,6 +5005,23 @@
     }
     setClass(s, 'on', true);
     next();
+  }
+
+  /** The film's block: where it is, the title, score, year, length, synopsis, genres and the OK hint (what's known). */
+  function saverFilm(box, p, target) {
+    box.innerHTML = '';
+    if (!p) return;
+    if (p.detailed && (p.app || p.cinema)) whereTo(el('div', 'from', box), p);
+    el('div', 'title', box, p.title || '');
+    if (!p.detailed) return;   // the rest comes with its details
+    var facts = el('div', 'facts', box);
+    if (p.vote) el('span', 'vote', facts, '★ ' + Data.decimal(p.vote));
+    if (p.year) el('span', '', facts, p.year);
+    if (p.length) el('span', '', facts, p.length);
+    if (p.overview) el('div', 'about', box, p.overview);
+    var genres = el('div', 'genres', box);
+    (p.genres || []).forEach(function (g) { el('span', '', genres, g); });
+    if (target) el('div', 'hint', box, trf('Press OK to watch on {app} · any other button to close', {app: target.app.title}));
   }
 
   function tickSaverClock(clock) {
