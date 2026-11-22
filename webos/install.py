@@ -4,6 +4,7 @@
     python3 webos/install.py 192.168.1.50              # install or update, then open it
     python3 webos/install.py 192.168.1.50 --uninstall  # remove it
     python3 webos/install.py 192.168.1.50 --helper     # the Home helper instead (webos/home-helper); --uninstall too
+    python3 webos/install.py 192.168.1.50 --backup     # only the backup below: before updating the Developer Mode app
 
 Before the first install, on the TV: install "Developer Mode" from the LG Content Store, sign in with a free LG
 developer account (webostv.developer.lge.com), turn on Dev Mode Status (the TV restarts), then turn on Key Server.
@@ -113,8 +114,9 @@ def backup(ip, key):
     """The TV's photos and settings copy into backup.local/. Photos already there aren't copied again (each is written
     once); a wiped TV (no photo folder) leaves the backup as it is."""
     listing = ssh(ip, key, 'cd %s/btv-photos && ls' % KEPT)
-    if listing.returncode != 0:
-        return   # no folder: a TV wiped by Developer Mode, or no helper yet
+    if listing.returncode != 0:   # no folder: a TV wiped by Developer Mode, or no helper yet
+        print('No photos on the TV to back up; backup.local/ stays as it is.')
+        return
     names = [n for n in listing.stdout.split() if not n.endswith('.part')]
     local = os.path.join(BACKUP, 'btv-photos')
     os.makedirs(local, exist_ok=True)
@@ -172,7 +174,11 @@ def main():
     try:
         backup(ip, key)
     except Exception as e:   # a backup that fails never stops an install
+        if '--backup' in sys.argv:
+            sys.exit('The backup failed: %s' % e)
         print('No backup this time (%s).' % e)
+    if '--backup' in sys.argv:
+        return
 
     if '--uninstall' in sys.argv:
         out = luna(ip, key, 'luna://com.webos.appInstallService/dev/remove', {'id': APP_ID}, replies=3, wait=30)
@@ -221,6 +227,8 @@ def main():
     print('Tip: while Better TV is open, hold a number key on the remote to open it with that key from anywhere.')
     print('Developer Mode lasts about 40 days: the Home helper presses EXTEND every day; without it, open the Developer Mode')
     print('app now and then and press EXTEND.')
+    print('Warning: if Developer Mode turns off (an update of the Developer Mode app can do it), the TV removes Better TV,')
+    print('the helper, the phone\'s photos and the settings. Before updating that app, back up: python3 webos/install.py %s --backup' % ip)
 
 
 if __name__ == '__main__':

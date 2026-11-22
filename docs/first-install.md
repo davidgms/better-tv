@@ -3,6 +3,24 @@
 Things worth knowing the first time Better TV goes on a TV. Each one says what happens, and the ways to handle it, so
 you can pick the one that suits you.
 
+## Warning: back up before updating the Developer Mode app
+
+**Risk:** an update of LG's Developer Mode app can turn Developer Mode off. The TV then removes Better TV and the Home
+helper, with everything kept on the TV: the photos sent from a phone, the settings made on the TV (city, shelf,
+favorite teams, keys typed on the TV) and the remote control API's permission. Without a recent backup, they are gone:
+the photos are only on the phone they came from, and the settings must be made again by hand.
+
+**Before you update the Developer Mode app** (LG offers it when the app opens; the helper shows a warning each time it
+does), make a full backup on the computer:
+
+```bash
+python3 webos/install.py <IP> --backup
+```
+
+It copies the photos and settings to `backup.local/` (every install does the same). `config.properties` and
+`photos.local/` are already on the computer. After the update, if the apps are gone, follow "Developer Mode can switch
+off" below: installing again puts everything back.
+
 ## The TV's IP address changes
 
 Most home routers give the TV a new address (IP) now and then, often after the TV or the router restarts.

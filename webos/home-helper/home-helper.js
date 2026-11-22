@@ -250,7 +250,6 @@ function main() {
   list.forEach(function (d) { listen(d, onHome); });
   // A remote that reconnects gets a new device: look again now and then (a read of one small file).
   setInterval(function () { remotes().forEach(function (d) { listen(d, onHome); }); }, 5 * 60000);
-  watchForeground(h.foreground);
   setTimeout(keepDevMode, 2 * 60000);   // after the TV's network is up
   // Photos, game reminders and a copy of the home screen's settings are kept next to the log (the app's own folder is
   // read-only, and the TV's own storage is read-only to Developer Mode apps). webos/install.py copies them to the
@@ -258,6 +257,15 @@ function main() {
   var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
   require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log),
     dir + '/btv-settings.json').listen();
+  // LG offers the Developer Mode app's update when it opens, and an update can turn Developer Mode off (the TV then
+  // removes both apps). The helper can't read the TV's prompt, so it warns each time that app comes to the front.
+  var warnedAt = 0;
+  watchForeground(function (id) {
+    h.foreground(id);
+    if (id !== 'com.palmdts.devmode' || Date.now() - warnedAt < 10 * 60000) return;
+    warnedAt = Date.now();
+    toast(remind.devmode || 'Updating Developer Mode can remove Better TV with its photos and settings. Ask for a backup first.');
+  });
 }
 
 function test() {

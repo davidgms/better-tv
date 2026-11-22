@@ -1877,7 +1877,8 @@
     try {
       x.open('POST', HELPER + '/api/remind');
       x.setRequestHeader('Content-Type', 'text/plain');   // a simple request: no preflight
-      x.send(JSON.stringify({list: list}));
+      // The helper shows this when the Developer Mode app opens, where LG offers its update (home-helper.js).
+      x.send(JSON.stringify({list: list, devmode: tr('Updating Developer Mode can remove Better TV with its photos and settings. Ask for a backup first.')}));
     } catch (e) { if (done) done(false); }
   }
 
