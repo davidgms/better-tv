@@ -43,7 +43,12 @@ var TV = (function () {
   // take over (`hold`, from home.js), it says no; with Off, yes.
   var saverBridge = null;
 
-  var saverHold = null;
+  var saverHold = null, saverLog = [];   // the last screensaver events, for the inspector (TV.saverLog)
+
+  function saverNote(text) {
+    saverLog.push(new Date().toISOString().slice(11, 19) + ' ' + text + (document.hidden ? ' (hidden)' : ''));
+    if (saverLog.length > 20) saverLog.shift();
+  }
 
   // Called again without arguments each time the page comes back to the front: after a spell in the background the TV
   // no longer asks this subscription (seen on the TV: LG's came over ours), so it starts anew.
@@ -59,14 +64,17 @@ var TV = (function () {
     saverBridge.onservicecallback = function (message) {
       var m = null;
       try { m = JSON.parse(message); } catch (e) {}
+      saverNote(name.slice(-5) + ' ' + String(message).replace(/\s+/g, ' ').slice(0, 120));
       // In the background, no answer at all: one "yes" is enough for LG's to start, and the helper says no there and
       // opens ours (home-helper.js watchSaver). Seen on the TV: our own yes from the background let LG's in.
       if (!m || m.timestamp === undefined || document.hidden) return;
       var wait = hold();
+      saverNote('answer ' + (wait ? 'no' : 'yes'));
       luna('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
           {clientName: name, ack: !wait, timestamp: m.timestamp});
       if (wait && held) held();   // ours takes over now
     };
+    saverNote('register ' + name.slice(-5));
     saverBridge.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest',
         JSON.stringify({subscribe: true, clientName: name}));
   }
@@ -346,6 +354,7 @@ var TV = (function () {
 
     /** LG: keeps the TV's screensaver away while ours will take over (`hold` says when). */
     holdScreenSaver: holdScreenSaver,
+    saverLog: saverLog,
 
     /** Back on the first screen: back to wherever the person came from. */
     back: function () {

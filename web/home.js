@@ -5107,9 +5107,14 @@
     try { if (!p || typeof p === 'string') p = JSON.parse(p || window.PalmSystem.launchParams || '{}'); } catch (x) { p = null; }
     if (!p || !p.saver) return false;
     saverFrom = typeof p.from === 'string' ? p.from : '';
-    if (saverPhotos().length) startSaver();   // at once with what it has (no home screen first), else on the list
-    loadPhotos(function () { startSaver(); });
+    startSaver();   // at once (no home screen first): the clock until the films come in (Data.onChange below)
+    loadPhotos(saverPhotosIn);
     return true;
+  }
+
+  /** Opened by the helper on the clock for want of photos: the photos' screensaver once they're in. */
+  function saverPhotosIn() {
+    if (saverFrom && ambientOn && saverMode() !== 'clock' && saverPhotos().length) { hideAmbient(); showSaver(); }
   }
 
   // MARK: - Keys
@@ -5216,6 +5221,7 @@
   }
 
   Data.onChange(function () {
+    saverPhotosIn();
     renderStatus();
     renderSports();
     renderFilms();

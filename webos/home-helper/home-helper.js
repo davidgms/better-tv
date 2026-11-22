@@ -221,6 +221,7 @@ function watchSaver(take) {
       try { m = JSON.parse(line); } catch (e) {}
       if (!m || m.timestamp === undefined) return;
       take(function (ours) {
+        log('LG asked for its screensaver: ' + (ours ? 'no' : 'yes'));
         cp.execFile('luna-send-pub', ['-n', '1', SAVER + 'responseScreenSaverRequest',
           JSON.stringify({ clientName: SELF, ack: !ours, timestamp: m.timestamp })], { timeout: 5000 }, function () {});
       });
