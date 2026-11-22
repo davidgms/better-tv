@@ -4573,7 +4573,7 @@
     switch (st.zone) {
       case Z.TOP:
         if (st.top === SETTINGS_BUTTON) openSettings();
-        else if (st.top === SAVER_BUTTON) startSaver(true);
+        else if (st.top === SAVER_BUTTON) startSaver();
         else if (st.top === MODE_BUTTON) { Prefs.set('theme', Prefs.light() ? 'dark' : 'light'); applyTheme(); }
         return;
       case Z.SPORTS:   // 0 the games page's button, 1 the star filter left of it
@@ -5013,9 +5013,10 @@
 
   /** Ours, when it has something to show (without photos, LG's shows instead). now: the header's button, which shows
    *  the clock when there are no photos. */
-  function startSaver(now) {
+  function startSaver() {
     if (saverOn || ambientOn) return;
-    if (saverMode() === 'clock' || (now && !saverPhotos().length)) showAmbient(); else if (saverPhotos().length) showSaver();
+    // No photos yet (a new install, before the picks load): Better TV's clock rather than LG's.
+    if (saverMode() === 'clock' || !saverPhotos().length) showAmbient(); else showSaver();
   }
 
   function hideSaver() {
@@ -5224,7 +5225,7 @@
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits whenever ours will show (over a sheet too), not without photos: with Off, LG's runs. Ours
   // starts at its own time (Wait in Home Settings), so LG asking early (every 3 min) doesn't start it before then.
-  TV.holdScreenSaver(function () { return saverMode() === 'clock' || (saverMode() === 'photos' && saverPhotos().length > 0); },
+  TV.holdScreenSaver(function () { return saverMode() !== 'off'; },
     function () { if (Date.now() - idleAt >= Prefs.saverAfter() * 60000) startSaver(); });
   fit();
   applyDim();
