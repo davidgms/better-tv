@@ -56,6 +56,9 @@ my LG TV at 192.168.1.50. I live in Lisbon."*
 **Developer Mode** lasts a limited time: open the Developer Mode app now and then and press **EXTEND**. If it runs out,
 the TV removes the apps; installing again brings them back.
 
+**First time?** [docs/first-install.md](docs/first-install.md) lists the choices: the TV's address changing, Developer
+Mode switching off, the keys for the film cards.
+
 **To remove it:** `python3 webos/install.py 192.168.1.50 --uninstall`, and the same with `--helper` for the helper.
 
 ## Settings
