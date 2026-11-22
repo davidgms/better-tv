@@ -13,15 +13,19 @@ The first time, this downloads the TV's key from its Key Server and asks for tha
 not stored). The unlocked key is kept in ~/.ssh/bettertv_webos_<IP>, so updates need neither. The app is copied over
 SSH (port 9922) and installed with the TV's own installer (com.webos.appInstallService), the way LG's tools do it.
 On a TV that isn't 4K (Full HD or HD), it goes in at 1280 x 720, the size those TVs draw apps at (--1080p: as built).
+Each run first copies the photos sent from a phone and the home screen's settings from the TV to backup.local/:
+when Developer Mode turns off the TV wipes them with the apps, and --helper puts them back.
 Install flow based on FreeMyTvWebOS by danielthejoker18 (MIT). Needs Python 3 and OpenSSH (ssh, ssh-keygen).
 """
 import getpass
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 
@@ -35,6 +39,9 @@ IPK = os.path.join(ROOT, 'HomeHelper-webos.ipk' if HELPER else 'BetterTV-webos.i
 with open(os.path.join(ROOT, 'webos', 'home-helper' if HELPER else '', 'appinfo.json'), encoding='utf-8') as f:
     APP_ID = json.load(f)['id']
 TEMP = '/media/developer/temp/bettertv.ipk'
+KEPT = '/media/developer/temp'   # the helper's photos and the settings copy (webos/home-helper)
+BACKUP = os.path.join(ROOT, 'backup.local')
+KEPT_FILES = ('btv-settings.json', 'btv-reminders.json')
 SSH_OPTS = ['-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=' + os.devnull, '-o', 'LogLevel=ERROR',
             '-o', 'HostKeyAlgorithms=+ssh-rsa', '-o', 'PubkeyAcceptedKeyTypes=+ssh-rsa', '-p', '9922']
 
@@ -102,6 +109,58 @@ def luna(ip, key, uri, payload, replies=1, wait=20):
     return out
 
 
+def backup(ip, key):
+    """The TV's photos and settings copy into backup.local/. Photos already there aren't copied again (each is written
+    once); a wiped TV (no photo folder) leaves the backup as it is."""
+    listing = ssh(ip, key, 'cd %s/btv-photos && ls' % KEPT)
+    if listing.returncode != 0:
+        return   # no folder: a TV wiped by Developer Mode, or no helper yet
+    names = [n for n in listing.stdout.split() if not n.endswith('.part')]
+    local = os.path.join(BACKUP, 'btv-photos')
+    os.makedirs(local, exist_ok=True)
+    have = set(os.listdir(local))
+    want = [n for n in names if n not in have or n == 'order.json']   # the order changes; the rest is written once
+    if want:
+        out = ssh(ip, key, 'cd %s/btv-photos && tar cf - %s' % (KEPT, ' '.join("'%s'" % n for n in want if "'" not in n)), data=b'')
+        with tarfile.open(fileobj=io.BytesIO(out.stdout)) as tar:
+            for m in tar.getmembers():   # plain files of this folder only
+                if m.isfile() and '/' not in m.name and m.name in want:
+                    with open(os.path.join(local, m.name), 'wb') as f:
+                        f.write(tar.extractfile(m).read())
+    for n in have - set(names):
+        os.remove(os.path.join(local, n))   # deleted on the phone
+    for name in KEPT_FILES:
+        out = ssh(ip, key, 'cat %s/%s 2>/dev/null' % (KEPT, name), data=b'')
+        if out.returncode == 0 and out.stdout:
+            with open(os.path.join(BACKUP, name), 'wb') as f:
+                f.write(out.stdout)
+    print('Backup of the TV\'s photos and settings: %d photos in backup.local/.' % len([n for n in names if is_photo(n)]))
+
+
+def is_photo(name):
+    return re.match(r'^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$', name) is not None
+
+
+def restore(ip, key):
+    """backup.local/ back on a TV that has lost it (Developer Mode turned off), before the helper starts."""
+    local = os.path.join(BACKUP, 'btv-photos')
+    files = sorted(os.listdir(local)) if os.path.isdir(local) else []
+    if files and ssh(ip, key, '[ -d %s/btv-photos ]' % KEPT).returncode != 0:
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode='w') as tar:
+            for n in files:
+                tar.add(os.path.join(local, n), arcname=n)
+        # Open to the helper, which runs as its own user.
+        ssh(ip, key, 'mkdir -p {0}/btv-photos && cd {0}/btv-photos && tar xf - && chmod 777 . && chmod 666 *'.format(KEPT),
+            data=buf.getvalue())
+        print('Put back %d photos from backup.local/.' % len([n for n in files if is_photo(n)]))
+    for name in KEPT_FILES:
+        path = os.path.join(BACKUP, name)
+        if os.path.isfile(path):
+            with open(path, 'rb') as f:
+                ssh(ip, key, '[ -e {0}/{1} ] || {{ cat > {0}/{1} && chmod 666 {0}/{1}; }}'.format(KEPT, name), data=f.read())
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if not args or not re.match(r'^\d{1,3}(\.\d{1,3}){3}$', args[0]):
@@ -110,6 +169,10 @@ def main():
     if not shutil.which('ssh') or not shutil.which('ssh-keygen'):
         sys.exit('OpenSSH (ssh and ssh-keygen) is needed.')
     key = fetch_key(ip)
+    try:
+        backup(ip, key)
+    except Exception as e:   # a backup that fails never stops an install
+        print('No backup this time (%s).' % e)
 
     if '--uninstall' in sys.argv:
         out = luna(ip, key, 'luna://com.webos.appInstallService/dev/remove', {'id': APP_ID}, replies=3, wait=30)
@@ -138,6 +201,8 @@ def main():
     if '"state":"installed"' not in out:
         sys.exit('The TV didn\'t finish installing. It said:\n' + out.strip())
     ssh(ip, key, 'rm -f ' + TEMP)
+    if HELPER:
+        restore(ip, key)
     luna(ip, key, 'luna://com.webos.applicationManager/launch', {'id': APP_ID})
     if HELPER:
         # A kept (persist) activity starts the helper again after the TV restarts, about a minute after it's on.

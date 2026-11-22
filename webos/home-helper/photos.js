@@ -17,8 +17,8 @@ var NAME = /^[a-z0-9-]{1,64}\.(jpg|jpeg|png|webp)$/;
 var TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 /** dir: where the photos go. disk(done): done(error, {total, free}) in bytes (df by default). remind: reminders.js's,
- *  lp: wiki.js's. */
-function photos(dir, log, disk, remind, lp) {
+ *  lp: wiki.js's. settings: the file that keeps the home screen's settings (GET and POST /api/settings). */
+function photos(dir, log, disk, remind, lp, settings) {
   var token = crypto.randomBytes(16).toString('hex');
   var inFlight = 0;   // bytes of uploads under way: the reserve counts them before they land
   disk = disk || cached(df(dir), 5000);
@@ -189,6 +189,33 @@ function photos(dir, log, disk, remind, lp) {
     });
   }
 
+  function sendSettings(res, origin) {
+    var body;
+    try { body = fs.readFileSync(settings, 'utf8'); } catch (e) { return json(res, 404, { error: 'none' }, origin); }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': origin || '*' });
+    res.end(body);
+  }
+
+  /** {keys: {name: string}}: the whole set, written in one go (a power cut leaves the old file). */
+  function keepSettings(req, res, origin) {
+    var body = '', big = false;
+    req.setEncoding('utf8');
+    req.on('data', function (c) { body += c; if (body.length > 256 * 1024) { big = true; req.destroy(); } });
+    req.on('end', function () {
+      if (big) return json(res, 413, { error: 'size' }, origin);
+      var q;
+      try { q = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'json' }, origin); }
+      var keys = q && q.keys, ok = keys && typeof keys === 'object' && !Array.isArray(keys) &&
+        Object.keys(keys).every(function (k) { return /^btv\.[a-zA-Z]{1,32}$/.test(k) && typeof keys[k] === 'string'; });
+      if (!ok) return json(res, 400, { error: 'keys' }, origin);
+      try {
+        fs.writeFileSync(settings + '.part', JSON.stringify({ keys: keys }));   // readable by the SSH user, for the backup
+        fs.renameSync(settings + '.part', settings);
+      } catch (e) { log('settings file: ' + e.code); return json(res, 500, { error: e.code }, origin); }
+      json(res, 200, { ok: true }, origin);
+    });
+  }
+
   /** One change from the phone's page: a new order, photos off or on the TV, photos deleted. */
   function edit(req, res) {
     var body = '', big = false;
@@ -267,6 +294,11 @@ function photos(dir, log, disk, remind, lp) {
     if (local && req.method === 'POST' && url === '/api/remind' && remind) {
       if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
       return reminderList(req, res, origin);
+    }
+    // A copy of the home screen's settings: the TV deletes the app's localStorage with the app.
+    if (local && settings && url === '/api/settings' && (req.method === 'GET' || req.method === 'POST')) {
+      if (origin && !/^(null|file:)/.test(origin)) return json(res, 403, { error: 'origin' });
+      return req.method === 'GET' ? sendSettings(res, origin) : keepSettings(req, res, origin);
     }
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)$/.exec(url))) return sendPhoto(res, m[1]);
     if (local && req.method === 'GET' && (m = /^\/photos\/([^/]+)\/thumb$/.exec(url))) return sendPhoto(res, m[1], true);   // the gallery's strip
