@@ -37,6 +37,15 @@ This happens when:
   TV's side can stop that. Turning off automatic app updates in the TV's settings would, but then no app updates
   by itself.
 
+- **LG's other rules** (LG's forum, 2024): at a restart, Developer Mode turns off if the TV restarted ten times without
+  network, or if the same LG developer account signed in to Developer Mode on another TV (one TV per account; use
+  another free account for a second TV).
+
+Why YouTube and the other store apps stay: they come from the LG Content Store, signed by LG, and install like any
+app. Developer Mode apps live in a separate developer area that belongs to the Developer Mode session; when the session
+ends, the TV empties that whole area. The only ways around it are publishing on the Content Store (LG reviews it, and
+the Home helper, a native app, can't go there) or rooting the TV (no public way for 2025 firmware as of 2026-11).
+
 Nothing is lost on the computer. To bring them back: open Developer Mode, turn *Dev Mode Status* on (the TV
 restarts), turn *Key Server* on, read the IP, then install both again:
 
