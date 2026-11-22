@@ -252,9 +252,12 @@ function main() {
   setInterval(function () { remotes().forEach(function (d) { listen(d, onHome); }); }, 5 * 60000);
   watchForeground(h.foreground);
   setTimeout(keepDevMode, 2 * 60000);   // after the TV's network is up
-  // Photos and game reminders are kept next to the log (the app's own folder is read-only).
+  // Photos, game reminders and a copy of the home screen's settings are kept next to the log (the app's own folder is
+  // read-only, and the TV's own storage is read-only to Developer Mode apps). webos/install.py copies them to the
+  // computer at each install and puts them back after Developer Mode wiped them.
   var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
-  require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log)).listen();
+  require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log),
+    dir + '/btv-settings.json').listen();
 }
 
 function test() {
@@ -367,7 +370,7 @@ function testPhotos(done) {
   var assert = require('assert'), http = require('http'), os = require('os'), path = require('path');
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'btv-photos-'));
   var free = 600 * 1024 * 1024;
-  var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); }, null, { image: function (u, cb) { cb(404); } });
+  var p = require('./photos').photos(dir, function () {}, function (cb) { cb(null, { total: 4e9, free: free }); }, null, { image: function (u, cb) { cb(404); } }, dir + '.settings');
   function call(method, url, body, type, cb, origin, host) {
     var headers = body ? { 'Content-Type': type || 'image/jpeg', 'Content-Length': body.length } : {};
     if (origin) headers.Origin = origin;
@@ -387,6 +390,23 @@ function testPhotos(done) {
       assert.strictEqual(code, 404, 'a wrong token gets nothing');
       call('GET', u, null, null, function (code) {
         assert.strictEqual(code, 302, 'the page moves to .../<token>/, where its font is found');
+      });
+      var kept = JSON.stringify({ keys: { 'btv.prefs': '{"cards":5}' } });
+      call('GET', '/api/settings', null, null, function (code) {
+        assert.strictEqual(code, 404, 'no settings kept yet');
+        call('POST', '/api/settings', Buffer.from(kept), 'text/plain', function (code) {
+          assert.strictEqual(code, 200, 'the home screen keeps its settings');
+          call('GET', '/api/settings', null, null, function (code, body) {
+            assert.strictEqual(body, kept, 'and gets them back');
+            call('POST', '/api/settings', Buffer.from('{"keys":{"other":"x"}}'), 'text/plain', function (code) {
+              assert.strictEqual(code, 400, 'only btv. keys');
+              call('GET', '/api/settings', null, null, function (code) {
+                assert.strictEqual(code, 403, 'a web page gets nothing');
+                fs.unlinkSync(dir + '.settings');
+              }, 'http://evil.example');
+            });
+          });
+        }, 'null');
       });
       call('POST', u + '/photos?date=2018-03-25&place=S%C3%A3o%20Jos%C3%A9%0A%2C%20PR', jpeg, null, function (code, body) {
         assert.strictEqual(code, 200, 'a photo goes in');

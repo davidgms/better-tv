@@ -18,6 +18,7 @@ __pycache__/
 tools/.i18n-cache.json
 temp/
 photos.local/
+backup.local/
 webos/home-helper/*.log
 
 # Agent worktrees

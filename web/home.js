@@ -833,8 +833,47 @@
         for (var n in s.info || {}) photoInfo[HELPER + '/photos/' + n] = s.info[n];
       }
       renderBanner();
+      if (s) keepSettings();
       if (done) done(s);
     });
+  }
+
+  // The TV deletes an app's localStorage with the app (Developer Mode turning off removes it). The helper keeps a copy
+  // in the TV's own storage (photos.js, /api/settings): a new install takes it back once, then each change goes there.
+  var KEPT = ['btv.prefs', 'btv.lists', 'btv.recent', 'btv.light', 'btv.ssapKey', 'btv.ssapRefused'], keptSent = null;
+
+  function settingsCall(method, body, done) {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () { if (x.readyState === 4) done(x.status, x.responseText); };
+    x.timeout = 3000;
+    try {
+      x.open(method, HELPER + '/api/settings');
+      if (body) x.setRequestHeader('Content-Type', 'text/plain');   // a simple request: no preflight
+      x.send(body);
+    } catch (e) { done(0, ''); }
+  }
+
+  function keepSettings() {
+    var flag = null;
+    try { flag = localStorage.getItem('btv.kept'); } catch (e) { return; }
+    if (!flag) {
+      // The first time this install meets the helper: a copy from an install before wins.
+      settingsCall('GET', null, function (code, text) {
+        var keys = null;
+        try { keys = code === 200 ? JSON.parse(text).keys : null; } catch (e) {}
+        if (code !== 200 && code !== 404) return;   // no answer: ask again next time
+        try {
+          for (var k in keys || {}) if (KEPT.indexOf(k) >= 0) localStorage.setItem(k, keys[k]);
+          localStorage.setItem('btv.kept', '1');
+        } catch (e) { return; }
+        if (keys) location.reload(); else keepSettings();
+      });
+      return;
+    }
+    var now = {};
+    KEPT.forEach(function (k) { var v = localStorage.getItem(k); if (v !== null) now[k] = v; });
+    now = JSON.stringify({keys: now});
+    if (now !== keptSent) settingsCall('POST', now, function (code) { if (code === 200) keptSent = now; });
   }
 
   /** The person's own photos: the ones packed with the app, then the ones sent from a phone. */

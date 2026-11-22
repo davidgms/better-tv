@@ -48,14 +48,15 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
   remote control API on 127.0.0.1:3000 (paired once on the TV) and opens Better TV when LG Home comes up or the TV wakes. It also asks Liquipedia for the home screen
   (`wiki.js`: the app's own User-Agent, Liquipedia's pace, team logos kept on the TV). A persist
   activity (made by `install.py --helper`) starts it about a minute after the TV starts. Its log, pid and pairing key
-  are in `/media/developer/temp/btv-home-helper.*` (the app's own folder is read-only). An update restarts it by
+  are in `/media/developer/temp/btv-home-helper.*` (the app's own folder is read-only), with the photos and a copy of
+  the home screen's settings. An update restarts it by
   itself (it watches its file): the Developer Mode user can't kill its process.
 - `assets/`: translations (`i18n/`), symbols, the font, the coin logos.
 - `tools/`: `check.sh` (run before every push), `translate.py`, `webapp.py` (what the package holds), `make_zones.py`.
 
 ## Always
 
-- Never commit `config.properties`, `photos.local/`, any key, or `temp/`.
+- Never commit `config.properties`, `photos.local/`, `backup.local/`, any key, or `temp/`.
 - The TMDB key is theirs and secret: they paste it in `config.properties` or type it on the TV. Never print it.
 - Don't change the TV's picture, sound, network or account settings.
 - Keep a way back: two quick Home presses stay on LG Home; `install.py --helper --uninstall` removes the helper.

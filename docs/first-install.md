@@ -54,8 +54,18 @@ python3 webos/build.py && python3 webos/install.py <IP>
 python3 webos/home-helper/build.py && python3 webos/install.py <IP> --helper
 ```
 
-The TV asks again to allow "Better TV Home helper": choose **Allow**. Settings typed on the TV may be lost; the ones
-in `config.properties` come back with the install.
+The TV asks again to allow "Better TV Home helper": choose **Allow**.
+
+**The photos and settings come back too,** from the last backup. Nothing on the TV outlives Developer Mode (the TV's
+own storage is read-only to its apps), so the copy lives on the computer:
+
+- The home screen sends a copy of its settings to the helper whenever they change (the TV deletes an app's
+  localStorage with the app).
+- Every `webos/install.py` run first copies the phone's photos and that settings copy from the TV to `backup.local/`
+  (new photos only, so it's quick). It never empties the backup when the TV has been wiped.
+- `--helper` on a wiped TV puts them back before the helper starts, and the home screen takes its settings back once.
+
+So the backup is as recent as the last install. Photos sent after it are lost in a wipe (they are still on the phone).
 
 **Sign that it happened:** Home opens LG's home again instead of Better TV.
 
@@ -80,7 +90,12 @@ Keys are private: keep them in `config.properties` (never shared or committed) o
 
 ## Photos for the banner (optional)
 
-Put pictures in `photos.local/` on the computer, then build and install again. They are copied into the app.
+Two ways:
+
+- **From a phone** (the photo page's QR code on the TV): they live on the TV, with a copy in `backup.local/` at each
+  install.
+- **From the computer:** put pictures in `photos.local/`, then build and install again. They are packed into the app,
+  so they come back with any install; keep it to a few, since they make the app bigger.
 
 ## Removing everything
 
