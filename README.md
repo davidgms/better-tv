@@ -53,8 +53,9 @@ my LG TV at 192.168.1.50. I live in Lisbon."*
 
 **Photos for the banner:** put them in `photos.local/` and build and install again.
 
-**Developer Mode** lasts a limited time: open the Developer Mode app now and then and press **EXTEND**. If it runs out,
-the TV removes the apps; installing again brings them back.
+**Developer Mode** lasts a limited time. The Home helper presses **EXTEND** for you every day; without the helper, open
+the Developer Mode app now and then and press it. If it runs out, the TV removes the apps; installing again brings them
+back.
 
 **First time?** [docs/first-install.md](docs/first-install.md) lists the choices: the TV's address changing, Developer
 Mode switching off, the keys for the film cards.

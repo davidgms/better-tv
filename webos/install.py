@@ -154,7 +154,8 @@ def main():
         return
     print('Installed and open on the TV.')
     print('Tip: while Better TV is open, hold a number key on the remote to open it with that key from anywhere.')
-    print('Developer Mode lasts about 40 days: open the Developer Mode app now and then and press EXTEND.')
+    print('Developer Mode lasts about 40 days: the Home helper presses EXTEND every day; without it, open the Developer Mode')
+    print('app now and then and press EXTEND.')
 
 
 if __name__ == '__main__':

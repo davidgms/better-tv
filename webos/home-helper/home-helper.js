@@ -196,6 +196,36 @@ function watchForeground(onApp) {
   });
 }
 
+// Developer Mode's EXTEND, once a day: when the session runs out (about 40 days) the TV removes Better TV and this
+// helper. The same call the Developer Mode app makes, with the TV's own session token (never logged).
+var DEV_TOKEN = '/var/luna/preferences/devmode_enabled';
+var DEV_RESET = 'https://developer.lge.com/secure/ResetDevModeSession.dev?sessionToken=';
+var HOUR = 3600000, DAY = 24 * HOUR;
+
+function keepDevMode() {
+  var token = '', done = false;
+  try { token = fs.readFileSync(DEV_TOKEN, 'utf8').trim(); } catch (e) {}
+  if (!/^[0-9a-f]{64}$/i.test(token)) { log('dev mode: no session token'); return setTimeout(keepDevMode, DAY); }
+  function next(text, wait) {
+    if (done) return;
+    done = true;
+    log('dev mode: ' + text);
+    setTimeout(keepDevMode, wait);
+  }
+  require('https').get(DEV_RESET + token, { timeout: 20000 }, function (res) {
+    var body = '';
+    res.setEncoding('utf8');
+    res.on('data', function (c) { body += c; });
+    res.on('end', function () {
+      var r = {};
+      try { r = JSON.parse(body); } catch (e) {}
+      if (r.result === 'success') next('extended', DAY);   // back to about 1000 hours
+      else next('extend failed: ' + res.statusCode + ' ' + (r.errorCode || '') + ' ' + (r.errorMsg || ''), HOUR);
+    });
+  }).on('timeout', function () { this.destroy(new Error('timeout')); })
+    .on('error', function (e) { next('extend failed: ' + e.message, HOUR); });
+}
+
 function main() {
   // Nothing may stop the helper (the Home key): log and go on.
   process.on('uncaughtException', function (e) { log('uncaught: ' + (e && e.stack || e)); });
@@ -221,6 +251,7 @@ function main() {
   // A remote that reconnects gets a new device: look again now and then (a read of one small file).
   setInterval(function () { remotes().forEach(function (d) { listen(d, onHome); }); }, 5 * 60000);
   watchForeground(h.foreground);
+  setTimeout(keepDevMode, 2 * 60000);   // after the TV's network is up
   // Photos and game reminders are kept next to the log (the app's own folder is read-only).
   var dir = require('path').dirname(LOG), remind = require('./reminders').reminders(dir + '/btv-reminders.json', toast, log);
   require('./photos').photos(dir + '/btv-photos', log, null, remind, require('./wiki').wiki(dir + '/btv-logos', log)).listen();

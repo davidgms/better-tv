@@ -30,8 +30,12 @@ With an AI assistant, telling it the new address is enough: it copies the key an
 Better TV runs as a Developer Mode app. When Developer Mode is off, the TV removes Better TV and the Home helper.
 This happens when:
 
-- **The session runs out.** It lasts about 40 days. Open the Developer Mode app now and then and press **EXTEND**.
-- **The Developer Mode app updates itself.** An update can turn *Dev Mode Status* off without asking.
+- **The session runs out.** It lasts about 40 days. The Home helper presses **EXTEND** for you once a day (the same
+  call the Developer Mode app makes; its log says `dev mode: extended`). Without the helper, open the Developer Mode
+  app now and then and press **EXTEND**.
+- **The Developer Mode app updates itself.** An update can turn *Dev Mode Status* off without asking. Nothing on the
+  TV's side can stop that. Turning off automatic app updates in the TV's settings would, but then no app updates
+  by itself.
 
 Nothing is lost on the computer. To bring them back: open Developer Mode, turn *Dev Mode Status* on (the TV
 restarts), turn *Key Server* on, read the IP, then install both again:
