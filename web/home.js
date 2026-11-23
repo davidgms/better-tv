@@ -5132,7 +5132,13 @@
     else return;
     e.preventDefault();
   });
-  document.addEventListener('mousemove', function () { poke(); });
+  // Only a real move: the TV sends mousemove without one when an app opens (seen: ours went back to Amazon 5 s in).
+  var mouseAt = '';
+  document.addEventListener('mousemove', function (e) {
+    var at = e.screenX + ',' + e.screenY;
+    if (mouseAt && at !== mouseAt) poke();
+    mouseAt = at;
+  });
 
   /**
    * In a text field, the keys type (← → move in the text, Delete erases). OK or the keyboard's Done searches (or saves); Back,

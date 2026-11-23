@@ -43,11 +43,14 @@ var TV = (function () {
   // take over (`hold`, from home.js), it says no; with Off, yes.
   var saverBridge = null;
 
-  var saverHold = null, saverLog = [];   // the last screensaver events, for the inspector (TV.saverLog)
+  // The last screensaver events, for the inspector (TV.saverLog). Kept in localStorage: the TV may restart the page.
+  var saverHold = null, saverLog = [];
+  try { saverLog = JSON.parse(localStorage.getItem('btv.saverLog')) || []; } catch (e) {}
 
   function saverNote(text) {
-    saverLog.push(new Date().toISOString().slice(11, 19) + ' ' + text + (document.hidden ? ' (hidden)' : ''));
-    if (saverLog.length > 20) saverLog.shift();
+    saverLog.push(new Date().toISOString().slice(5, 19) + ' ' + text + (document.hidden ? ' (hidden)' : ''));
+    if (saverLog.length > 30) saverLog.shift();
+    try { localStorage.setItem('btv.saverLog', JSON.stringify(saverLog)); } catch (e) {}
   }
 
   // Called again without arguments each time the page comes back to the front: after a spell in the background the TV
