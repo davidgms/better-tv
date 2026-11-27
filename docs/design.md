@@ -1,5 +1,7 @@
 # Better TV design: Graphite
 
+Every screen, color and shape, with pictures: [design-system.md](design-system.md). This page keeps the reasons.
+
 The look of the home screen, the drawer, the sheets and the games page (the `MARK: - Graphite` block at the end of
 `web/home.css`). It replaced "Dusk" on 2026-11-05. The layout did not change: only colors, surfaces, focus,
 corners and feedback, plus a few labels and one spacing fix.
