@@ -15,9 +15,22 @@ Your apps, your photos, films and games, laid out the way you want. No root. Fre
   <img src=".github/hero-dark.jpg" width="880" alt="The Better TV home screen: the clock, a films card, a Letterboxd list and a shelf of apps">
 </picture>
 
-[What you get](#what-you-get) · [Screens](#screens) · [Install](#install) · [No LG TV?](#no-lg-tv-make-it-yours) · [Design system](docs/design-system.md)
+[Before and after](#before-and-after) · [What you get](#what-you-get) · [Screens](#screens) · [Install](#install) · [No LG TV?](#no-lg-tv-make-it-yours) · [Design system](docs/design-system.md)
 
 </div>
+
+## Before and after
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screens/lg-home.jpg" alt="LG's own home screen: a big promo banner, category buttons, a long row of apps and LG's own cards"></td>
+<td width="50%"><img src="docs/screens/dark/home.jpg" alt="The Better TV home screen: the clock, your photo, the next games and your apps"></td>
+</tr>
+<tr>
+<td align="center"><b>Before:</b> LG's home. Promos, LG's own services and a long row of apps.</td>
+<td align="center"><b>After:</b> Better TV. Your photos, your games, your apps. Nothing else.</td>
+</tr>
+</table>
 
 ## Made to be shared
 
