@@ -30,18 +30,16 @@ ads, no tracking.
 
 ## What you get
 
-| | |
-|---|---|
-| 🏠 **The real home screen** | The *Home helper* opens Better TV when you press Home and when the TV turns on. Press Home twice to stay on LG's. |
-| 🧩 **Your layout** | Pick one or two panels: photos, films, Letterboxd, Rotten Tomatoes, next games. Split them from 30/70 to 70/30. |
-| 📺 **Your apps, your order** | Up to ten apps on the shelf, each on its own brand color. Hide the rest. |
-| 🎬 **Films** | What's new, where to watch it, scores from Rotten Tomatoes, IMDb and Letterboxd. Needs a free TMDB key. |
-| ⚽ **Next games** | Football, basketball, American football, tennis, motorsport, esports and more. Star your teams. |
-| 🖼️ **Your photos** | In a banner, full screen and in the screensaver. With the Home helper, send them from your phone with a QR code. |
-| 🌙 **Screensaver** | Your photos, or films with their plot and score, or a clock with the weather. |
-| 🌤️ **Drawer** | Press ↓: TV inputs, weather, prices, CPU and RAM. |
-| 🎨 **Dark and light** | Graphite (dark) and Lavanda (light), one button away. 26 languages. |
-| ⚡ **Fast** | Made for slow TV chips. Logos and lists are kept between starts, so the home shows at once. |
+- 🏠 **The real home screen.** The *Home helper* opens Better TV when you press Home and when the TV turns on. Press Home twice to stay on LG's.
+- 🧩 **Your layout.** Pick one or two panels: photos, films, Letterboxd, Rotten Tomatoes, next games. Split them from 30/70 to 70/30.
+- 📺 **Your apps, your order.** Up to ten apps on the shelf, each on its own brand color. Hide the rest.
+- 🎬 **Films.** What's new, where to watch it, scores from Rotten Tomatoes, IMDb and Letterboxd. Needs a free TMDB key.
+- ⚽ **Next games.** Football, basketball, American football, tennis, motorsport, esports and more. Star your teams.
+- 🖼️ **Your photos.** In a banner, full screen and in the screensaver. With the Home helper, send them from your phone with a QR code.
+- 🌙 **Screensaver.** Your photos, or films with their plot and score, or a clock with the weather.
+- 🌤️ **Drawer.** Press ↓: TV inputs, weather, prices, CPU and RAM.
+- 🎨 **Dark and light.** Graphite (dark) and Lavanda (light), one button away. 26 languages.
+- ⚡ **Fast.** Made for slow TV chips. Logos and lists are kept between starts, so the home shows at once.
 
 ## Screens
 
