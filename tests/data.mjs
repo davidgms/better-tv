@@ -198,6 +198,19 @@ test('gym-scores: a throwing waiter does not stop the others', () => {
   reqs.find(r => /meets\.json/.test(r.url)).answer(200, []);
   eq(Object.keys(sports2(p).failed || {}), []);
 });
+test('sports: one match from a team and its league shows once', () => {
+  // ESPN names it "Nottm Forest" in Chelsea's schedule and "Nottingham Forest" in the Premier League's scoreboard.
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0, 16) + 'Z';
+  const { p, reqs } = net({ leaguesOn: ['eng.1'], favTeams: [{ k: 'football:chelsea', kind: 'football', name: 'Chelsea', id: '363' }], quotes: false });
+  run(`Data.refresh()`, p);
+  reqs.find(r => /teams\/363\/schedule/.test(r.url)).answer(200, { events: [{ id: '401879225', date, competitions: [{ competitors: [
+    { homeAway: 'home', team: { id: '393', shortDisplayName: 'Nottm Forest' } }, { homeAway: 'away', team: { id: '363', shortDisplayName: 'Chelsea' } }] }] }] });
+  reqs.find(r => /league=eng\.1/.test(r.url)).answer(200, { sports: [{ leagues: [{ name: 'Premier League', events: [{ id: '401879225', date, competitors: [
+    { homeAway: 'home', displayName: 'Nottingham Forest' }, { homeAway: 'away', displayName: 'Chelsea' }] }] }] }] });
+  eq(sports2(p).games.length, 2, 'both sources kept');
+  eq(run(`Data.sports(['football']).length`, p), 1, 'home card');
+  eq(run(`Data.allGames().length`, p), 1, 'games page');
+});
 test('refresh does nothing while the page is hidden', () => {
   const { p, reqs } = net();
   p.document.hidden = true;
