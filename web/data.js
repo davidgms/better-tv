@@ -1079,7 +1079,7 @@ var Data = (function () {
       var c = ev[i].competitions && ev[i].competitions[0], teams = (c && c.competitors) || [];
       if (teams.length !== 2 || (c.status && c.status.type && c.status.type.state === 'post')) continue;
       if (teams[0].homeAway === 'away') teams = [teams[1], teams[0]];
-      out.push({t: utc(ev[i].date), a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
+      out.push({t: utc(ev[i].date), espn: ev[i].id, a: teams[0].team.shortDisplayName, b: teams[1].team.shortDisplayName,
         aId: kind === 'football' ? teams[0].team.id : '', bId: kind === 'football' ? teams[1].team.id : '',   // ids: football's logos
         aLogo: teamLogo(teams[0].team), bLogo: teamLogo(teams[1].team),
         league: leagueName(ev[i].league), kind: kind || 'football', group: team});
@@ -1103,7 +1103,7 @@ var Data = (function () {
     var league = body.sports[0] && body.sports[0].leagues && body.sports[0].leagues[0];
     var out = [], ev = (league && league.events) || [];
     for (var i = 0; i < ev.length; i++) {
-      var teams = ev[i].competitors || [], g = {t: utc(ev[i].date), league: leagueName(league), kind: game.kind, group: id};
+      var teams = ev[i].competitors || [], g = {t: utc(ev[i].date), espn: ev[i].id, league: leagueName(league), kind: game.kind, group: id};
       // Where to watch, when ESPN knows (US sports, with the US channels): national ones first, three at most.
       var tv = (ev[i].broadcasts || []).slice().sort(function (x, y) { return (y.isNational ? 1 : 0) - (x.isNational ? 1 : 0); });
       if (tv.length) { g.watch = tv.slice(0, 3).map(function (b) { return b.shortName || b.name; }).join(' · '); g.watchIn = tv[0].region || ''; }
@@ -1120,6 +1120,10 @@ var Data = (function () {
     }
     return out;
   }
+
+  /** One key per match. ESPN's id when there is one: a team's schedule and its league's scoreboard name the same match
+   *  differently ("Nottm Forest" and "Nottingham Forest"), so time and name alone showed it twice. */
+  function gameKey(g) { return g.espn ? 'espn' + g.espn : g.t + g.a; }
 
   /** ESPN's 500 px logo, asked at 96 px. */
   function espnSmall(url) {
@@ -1665,10 +1669,10 @@ var Data = (function () {
       for (var i = 0; i < games.length; i++) {
         var g = games[i], team = teams.indexOf(g.group) >= 0;
         // a derby comes twice; a championship turned off since the last fetch goes at once
-        if (on.indexOf(g.kind) < 0 || gone(g, since) || seen[g.t + g.a] || (!team && leagues.indexOf(g.group) < 0)) continue;
+        if (on.indexOf(g.kind) < 0 || gone(g, since) || seen[gameKey(g)] || (!team && leagues.indexOf(g.group) < 0)) continue;
         if (team ? on.length > 1 && seen[g.group] : (count[g.group] || 0) >= each) continue;   // each team's next game
         count[g.group] = (count[g.group] || 0) + 1;
-        seen[g.group] = seen[g.t + g.a] = true;
+        seen[g.group] = seen[gameKey(g)] = true;
         out.push(g);
       }
       return out;
@@ -1680,8 +1684,8 @@ var Data = (function () {
       for (var k in opened) if (opened.hasOwnProperty(k)) games = games.concat(opened[k].games);
       games.sort(function (x, y) { return x.t - y.t; });
       return games.filter(function (g) {
-        if (gone(g, since) || seen[g.t + g.a]) return false;
-        return (seen[g.t + g.a] = true);
+        if (gone(g, since) || seen[gameKey(g)]) return false;
+        return (seen[gameKey(g)] = true);
       });
     },
     /** The championships to pick from (Home Settings → Next games). */
