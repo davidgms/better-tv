@@ -5084,14 +5084,38 @@
     setClass($('ambient'), 'on', false);
   }
 
+  // The helper opens Better TV on its screensaver when LG's would show over another app (home-helper.js watchSaver):
+  // a button then goes back to that app.
+  var saverFrom = '';
+
   function poke(ok) {
     idleAt = Date.now();
-    if (ambientOn) { hideAmbient(); return true; }
+    var from = saverFrom;
+    saverFrom = '';
+    if (ambientOn) { hideAmbient(); if (from) TV.launch(from); return true; }
     if (!saverOn) return false;
     var target = ok && Prefs.saverWatch() ? pickTarget(saverPick) : null;
     hideSaver();
     if (target) launcher(target.app.id, target.app.title, target.params)();
+    else if (from) TV.launch(from);
     return true;
+  }
+
+  /** Opened by the helper for the screensaver ({saver: true, from: appId}): ours at once. */
+  function saverLaunch(e) {
+    var p = e && e.detail;
+    try { if (!p || typeof p === 'string') p = JSON.parse(p || window.PalmSystem.launchParams || '{}'); } catch (x) { p = null; }
+    if (!p || !p.saver) return false;
+    saverFrom = typeof p.from === 'string' ? p.from : '';
+    if (saverMode() === 'off' && saverFrom) { TV.launch(saverFrom); saverFrom = ''; return true; }   // the helper's copy of the settings was old
+    startSaver();   // at once (no home screen first): the clock until the films come in (Data.onChange below)
+    loadPhotos(saverPhotosIn);
+    return true;
+  }
+
+  /** Opened by the helper on the clock for want of photos: the photos' screensaver once they're in. */
+  function saverPhotosIn() {
+    if (saverFrom && ambientOn && saverMode() !== 'clock' && saverPhotos().length) { hideAmbient(); showSaver(); }
   }
 
   // MARK: - Keys
@@ -5109,7 +5133,13 @@
     else return;
     e.preventDefault();
   });
-  document.addEventListener('mousemove', function () { poke(); });
+  // Only a real move: the TV sends mousemove without one when an app opens (seen: ours went back to Amazon 5 s in).
+  var mouseAt = '';
+  document.addEventListener('mousemove', function (e) {
+    var at = e.screenX + ',' + e.screenY;
+    if (mouseAt && at !== mouseAt) poke();
+    mouseAt = at;
+  });
 
   /**
    * In a text field, the keys type (← → move in the text, Delete erases). OK or the keyboard's Done searches (or saves); Back,
@@ -5198,6 +5228,7 @@
   }
 
   Data.onChange(function () {
+    saverPhotosIn();
     renderStatus();
     renderSports();
     renderFilms();
@@ -5216,10 +5247,12 @@
     updateFocus();
   }
 
-  function reopened() {
+  function reopened(e) {
     // LG: with handlesRelaunch the app has to come to the front itself, or opening it again while it runs shows nothing.
     if (window.PalmSystem && window.PalmSystem.activate) window.PalmSystem.activate();
     reset();
+    saverFrom = '';
+    if (saverLaunch(e)) return;
     loadApps(function (changed) { if (changed) { renderShelf(); renderDrawer(); } restInDrawer(); Data.refresh(); });
   }
 
@@ -5230,7 +5263,7 @@
   var PHOTOS_EVERY = 20000;
   setInterval(function () { if (!document.hidden && st.zone !== Z.PHOTOS) loadPhotos(); }, PHOTOS_EVERY);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
+    if (document.hidden) { saverFrom = ''; mouseAt = ''; hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
     idleAt = Date.now();
     loadPhotos();
@@ -5271,7 +5304,7 @@
     if (had !== !!n) { renderTop(); updateFocus(); } else showNet();
     askWifi();
   });
-  loadPhotos();
+  if (!saverLaunch()) loadPhotos();
   sendReminders();   // the helper keeps them too (a file): this puts it in step with ours, one local request
   loadApps(function (changed) {
     if (changed) renderAll();

@@ -39,25 +39,63 @@ var TV = (function () {
   // Opening Better TV after a restart brings it back. Not installed, the call just fails.
   luna('luna://com.webos.applicationManager/launch', {id: 'io.bettertv.homehelper'});
 
-  // LG's own screensaver asks every subscribed app first. While Better TV is on screen and its own screensaver will
-  // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
-  var saverBridge = null;
+  // LG's own screensaver asks every signed-up client about every 3 minutes ("state": "Active"), and shows on any "yes"
+  // or when one says nothing for about 5 s (seen on the TV). So the page is signed up only while it is in front, where
+  // it always answers: no while ours will take over (`hold`, from home.js), yes with Off. In the background it signs
+  // out and the Home helper answers alone (home-helper.js watchSaver). Signing out takes {subscribe: false}: a bridge's
+  // cancel() leaves the name signed up and silent, which let LG's in over ours.
+  var SAVER = 'luna://com.webos.service.tvpower/power/registerScreenSaverRequest';
+  var saverHold = null, saverBridge = null, saverName = '', saverLog = [];
 
+  // The last screensaver events, for the inspector (TV.saverLog). Kept in localStorage: the TV may restart the page.
+  try { saverLog = JSON.parse(localStorage.getItem('btv.saverLog')) || []; } catch (e) {}
+
+  function saverNote(text) {
+    saverLog.push(new Date().toISOString().slice(5, 19) + ' ' + text + (document.hidden ? ' (hidden)' : ''));
+    if (saverLog.length > 30) saverLog.shift();
+    try { localStorage.setItem('btv.saverLog', JSON.stringify(saverLog)); } catch (e) {}
+  }
+
+  function saverSignOut(name, tries) {
+    luna(SAVER, {subscribe: false, clientName: name}, function (r) {
+      saverNote('sign out ' + name.slice(-5) + (r ? '' : ' failed'));
+      if (!r && tries) setTimeout(function () { saverSignOut(name, tries - 1); }, 5000);   // "busy" while LG asks
+    });
+  }
+
+  /** Signs up while the page is in front (again at each return: hold() is kept), out in the background. */
   function holdScreenSaver(hold, held) {
-    if (!webos || saverBridge) return;
-    saverBridge = new window.PalmServiceBridge();
-    saverBridge.onservicecallback = function (message) {
+    if (hold) saverHold = {hold: hold, held: held};
+    if (!webos || !saverHold) return;
+    if (saverBridge) try { saverBridge.cancel(); } catch (e) {}
+    saverBridge = null;
+    if (saverName) saverSignOut(saverName, 3);
+    saverName = '';
+    if (document.hidden) return;
+    // A name of its own each time: the TV refuses one it already has (-3 "The client is already registered").
+    var name = saverName = self + '.' + Date.now(), bridge = saverBridge = new window.PalmServiceBridge();
+    bridge.onservicecallback = function (message) {
       var m = null;
       try { m = JSON.parse(message); } catch (e) {}
-      if (!m || m.timestamp === undefined) return;
-      var wait = !document.hidden && hold();
+      saverNote(name.slice(-5) + ' ' + String(message).replace(/\s+/g, ' ').slice(0, 120));
+      if (bridge !== saverBridge) return;
+      if (m && m.returnValue === false) {   // -2 "busy" while LG asks: once more in a moment
+        saverName = '';
+        setTimeout(function () { if (bridge === saverBridge) holdScreenSaver(); }, 5000);
+        return;
+      }
+      if (!m || m.timestamp === undefined || document.hidden) return;
+      var wait = saverHold.hold();
+      saverNote('answer ' + (wait ? 'no' : 'yes'));
       luna('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
-          {clientName: self, ack: !wait, timestamp: m.timestamp});
-      if (wait && held) held();   // ours takes over now
+          {clientName: name, ack: !wait, timestamp: m.timestamp});
+      if (wait && saverHold.held) saverHold.held();   // ours takes over now
     };
-    saverBridge.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest',
-        JSON.stringify({subscribe: true, clientName: self}));
+    saverNote('register ' + name.slice(-5));
+    bridge.call(SAVER, JSON.stringify({subscribe: true, clientName: name}));
   }
+
+  document.addEventListener('visibilitychange', function () { holdScreenSaver(); });
 
   // webOS 6 gives Developer Mode apps only the "public" group, which leaves out listLaunchPoints. The remote control
   // API on 127.0.0.1:3000 (the one LG's phone app uses) lists them instead. The TV asks once and the key it gives back
@@ -334,6 +372,7 @@ var TV = (function () {
 
     /** LG: keeps the TV's screensaver away while ours will take over (`hold` says when). */
     holdScreenSaver: holdScreenSaver,
+    saverLog: saverLog,
 
     /** Back on the first screen: back to wherever the person came from. */
     back: function () {
