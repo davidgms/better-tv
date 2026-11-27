@@ -5107,6 +5107,7 @@
     try { if (!p || typeof p === 'string') p = JSON.parse(p || window.PalmSystem.launchParams || '{}'); } catch (x) { p = null; }
     if (!p || !p.saver) return false;
     saverFrom = typeof p.from === 'string' ? p.from : '';
+    if (saverMode() === 'off' && saverFrom) { TV.launch(saverFrom); saverFrom = ''; return true; }   // the helper's copy of the settings was old
     startSaver();   // at once (no home screen first): the clock until the films come in (Data.onChange below)
     loadPhotos(saverPhotosIn);
     return true;
@@ -5262,9 +5263,8 @@
   var PHOTOS_EVERY = 20000;
   setInterval(function () { if (!document.hidden && st.zone !== Z.PHOTOS) loadPhotos(); }, PHOTOS_EVERY);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { saverFrom = ''; hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
+    if (document.hidden) { saverFrom = ''; mouseAt = ''; hideSaver(); hideAmbient(); galPause(); photosGen++; clearTimeout(photosTimer); return; }   // stops My Photos' polling
     if (st.zone === Z.PHOTOS) openPhotos();   // and back
-    TV.holdScreenSaver();
     idleAt = Date.now();
     loadPhotos();
     renderClock();
