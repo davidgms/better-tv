@@ -70,8 +70,9 @@ function helper(launch, now, watching) {
 var apiLaunch = null;   // set while the remote control API is connected: opening through it skips starting a process
 
 function launch(params) {
+  params = Object.assign({ at: Date.now() }, params);   // a fresh open: a page the TV reloaded comes to the front (web/home.js)
   if (apiLaunch) { apiLaunch(params); return; }
-  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.applicationManager/launch', JSON.stringify(params ? { id: APP, params: params } : { id: APP })],
+  cp.execFile('luna-send-pub', ['-n', '1', 'luna://com.webos.applicationManager/launch', JSON.stringify({ id: APP, params: params })],
     { timeout: 5000 }, function (error, out) { log('launch ' + APP + ': ' + (error ? String(error) : out.trim())); });
 }
 
@@ -140,7 +141,7 @@ function watchForeground(onApp) {
       apiLaunch = function (params) {
         sentAt = Date.now();
         lastParams = params;
-        send({ type: 'request', id: 'launch', uri: 'ssap://system.launcher/launch', payload: params ? { id: APP, params: params } : { id: APP } });
+        send({ type: 'request', id: 'launch', uri: 'ssap://system.launcher/launch', payload: { id: APP, params: params } });
       };
     } else if (m.id === 'launch') {
       log('launch ' + APP + ' (API, ' + (Date.now() - sentAt) + ' ms): ' + (m.type === 'error' ? m.error : 'ok'));

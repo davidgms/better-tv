@@ -22,6 +22,15 @@ the TV itself say, and what Better TV does with it.
   It shows as a `flutter-client -i com.webos.app.screensaver` process (`ps`).
 - An update killed the helper with SIGKILL, but its `script`/`luna-send-pub` child lived on, still signed up.
 
+## webOS 11.2.0 (43.22.73, December 2026)
+
+- `PalmServiceBridge.cancel()` now signs the client out: registering the same name again works, and a
+  `subscribe: false` after it answers -19 "The client is not registered". The page's sign-out after `cancel()` so
+  logs "failed", which is harmless.
+- The page in the background is frozen. When the TV reloads it (after a crash, or at the next open) it stays under
+  the app in front, signed up while it thinks it is visible, and can't answer: LG's screensaver came in. The fix is
+  the same as for Home: the helper stamps each open and the page calls `PalmSystem.activate()` for a fresh stamp.
+
 ## Possibilities, checked
 
 | Idea | Source | True on this TV? |
