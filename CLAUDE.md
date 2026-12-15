@@ -79,8 +79,13 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
    that app). If it runs out or a Developer Mode app update turns it off, the TV removes both apps; installing again
    brings them back.
 
-## webOS facts (tested on a 50QNED80SRA, webOS 25 / 10.3.2-33)
+## webOS facts (tested on a 50QNED80SRA, webOS 25 / 10.3.2-33, then webOS 11.2.0 / 43.22.73 from 2026-12)
 
+- webOS 11 (Chrome 132): a page in the background is frozen (its timers stop). The TV can drop it and load it again,
+  by itself (a crash) or at the next open, and that page is not put in front: it must call `PalmSystem.activate()`.
+  It can't tell the two apart (same `launchParams`, `launchReason`), so the helper stamps each open (`at`) and the
+  page comes up only for a fresh stamp. A bridge's `cancel()` now signs a screensaver client out (a later
+  `subscribe: false` answers -19 "not registered").
 - Developer Mode apps are denied `listLaunchPoints`, `getForegroundAppInfo`, `closeByAppId` and the settings service.
   The remote control API (SSAP, ws://127.0.0.1:3000, Origin `file://`) gives them after the TV's one-time prompt.
 - The TV's icon urls (`http://127.0.0.1:3000/resources/<hash>/...`) change at every restart: Better TV keeps the
@@ -88,7 +93,7 @@ repo (`gh repo set-default davidgms/better-tv`): left alone it opens PRs on the 
 - A native app runs as its own uid in the `compositor` group, so it can read `/dev/input/event*`. Node is v16.
 - `tvpower/power/registerScreenSaverRequest` is open to Developer Mode apps. LG asks every client about every 3 minutes,
   even during a film (`com.webos.media/getForegroundAppInfo` gives `playState`); a "no" keeps its screensaver away,
-  any "yes" lets it in, and so does a client silent for about 5 s. A bridge's `cancel()` leaves the name signed up and
+  any "yes" lets it in, and so does a client silent for about 5 s. On webOS 10 a bridge's `cancel()` left the name signed up and
   silent; `{subscribe: false, clientName}` signs it out (docs/screensaver.md). A `clientName` can't register twice (-3 "already registered"). `luna-send-pub` prints only to a terminal (run it under `script -qc ... /dev/null` to read it).
 - `luna-send-pub activitymanager/create` with `persist: true` and a launch callback fires once per TV start.
 - A native app can listen on a LAN port (tested: the computer reached a server on the TV).

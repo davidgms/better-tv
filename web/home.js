@@ -5304,6 +5304,10 @@
     if (had !== !!n) { renderTop(); updateFocus(); } else showNet();
     askWifi();
   });
+  // webOS 11 can drop the page in the background and load it again when Better TV is opened, and then leaves it under
+  // LG Home (seen on the TV): the page has to come to the front itself. Only when the Home helper just asked (`at`, its
+  // clock): the TV also reloads a crashed page by itself, with the last params, and that must not cover a film.
+  try { if (Date.now() - JSON.parse(window.PalmSystem.launchParams).at < 20000) window.PalmSystem.activate(); } catch (e) {}
   if (!saverLaunch()) loadPhotos();
   sendReminders();   // the helper keeps them too (a file): this puts it in step with ours, one local request
   loadApps(function (changed) {
